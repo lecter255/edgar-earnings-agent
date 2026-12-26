@@ -1,11 +1,11 @@
 import { z } from "zod";
-import { COMPANIES, type Company, findCompany, type Metric } from "../sec/companies.ts";
-import { type Edgar, type Filing, indexUrl, quarterOf } from "../sec/edgar.ts";
-import { type Fact, quarterlySeries, type SeriesPoint } from "../sec/facts.ts";
+import { change, display } from "../format.ts";
+import { COMPANIES, type Company, findCompany } from "../sec/companies.ts";
+import { type Edgar, type Filing, quarterOf } from "../sec/edgar.ts";
 import { computedMetrics, type Figure, formulaOf, quarterFigures } from "../sec/figures.ts";
 import { periodLabel, quarterIndex, toPeriod } from "../sec/periods.ts";
 import { SECTIONS, type SectionId } from "../sec/sections.ts";
-import { change, display } from "./format.ts";
+import { latestRelease, metricSeries } from "../sec/series.ts";
 
 /** A mistake the caller can fix. The message says how. */
 export class ToolError extends Error {}
@@ -131,17 +131,11 @@ async function findFilings(edgar: Edgar, input: ToolInput<"find_filings">) {
   };
 }
 
-/** The newest quarter with a readable release. Companies sometimes file an early estimate first. */
-async function latestRelease(edgar: Edgar, asOfDate?: string) {
-  const [newest] = await edgar.releaseFilings(asOfDate);
-  if (!newest)
+async function requireLatest(edgar: Edgar, asOfDate?: string) {
+  const release = await latestRelease(edgar, asOfDate);
+  if (!release)
     throw new ToolError(`No earnings release found for ${edgar.company.name}${asOfDate ? ` by ${asOfDate}` : ""}.`);
-  const index = quarterIndex(toPeriod(newest.filed, 3, edgar.company.fiscalYearEndMonth));
-  for (let back = 0; back < 4; back++) {
-    const release = await edgar.release(index - back, asOfDate);
-    if (release) return release;
-  }
-  throw new ToolError(`Couldn’t read a recent earnings release for ${edgar.company.name}.`);
+  return release;
 }
 
 function parseQuarter(text: string): number | "latest" {
@@ -175,9 +169,9 @@ async function getEarningsRelease(edgar: Edgar, input: ToolInput<"get_earnings_r
   const { ticker, name, notReported, segments } = edgar.company;
   const wanted = parseQuarter(input.quarter);
   const release =
-    wanted === "latest" ? await latestRelease(edgar, input.as_of) : await edgar.release(wanted, input.as_of);
+    wanted === "latest" ? await requireLatest(edgar, input.as_of) : await edgar.release(wanted, input.as_of);
   if (!release) {
-    const latest = await latestRelease(edgar, input.as_of);
+    const latest = await requireLatest(edgar, input.as_of);
     throw new ToolError(
       `No earnings release for ${label(wanted as number)} was found${input.as_of ? ` by ${input.as_of}` : ""}. The newest is ${periodLabel(latest.period)}, filed ${latest.filed}.`,
     );
@@ -213,45 +207,6 @@ async function getEarningsRelease(edgar: Edgar, input: ToolInput<"get_earnings_r
   };
 }
 
-interface Point {
-  quarter: number;
-  value: number;
-  precision: number;
-  before: number | null;
-  url: string;
-  derived: boolean;
-}
-
-/** The SEC's data API is one request for years of history, but it has whole-company figures only, and only
- * once the 10-Q is filed. */
-async function pointsFromFacts(edgar: Edgar, metric: Metric, count: number, asOfDate?: string): Promise<Point[]> {
-  if (!metric.concepts) return [];
-  const byConcept: Fact[][] = [];
-  for (const concept of metric.concepts) byConcept.push(await edgar.facts(concept));
-  const options = {
-    fiscalYearEndMonth: edgar.company.fiscalYearEndMonth,
-    count: count + 5,
-    additive: metric.unit === "USD",
-    ...(asOfDate ? { asOf: asOfDate } : {}),
-  };
-  // Companies switch concepts now and then. The first in the list to have a quarter supplies it.
-  const points = new Map<number, SeriesPoint>();
-  for (const facts of byConcept) {
-    for (const point of quarterlySeries(facts, options)) {
-      const index = quarterIndex(point.period);
-      if (!points.has(index)) points.set(index, point);
-    }
-  }
-  return [...points].map(([index, point]) => ({
-    quarter: index,
-    value: point.value,
-    precision: metric.unit === "USD" ? 1e6 : 0.01,
-    before: points.get(index - 4)?.value ?? null,
-    url: indexUrl(edgar.company.cik, point.accessions[0]!),
-    derived: point.derived,
-  }));
-}
-
 async function getFinancialSeries(edgar: Edgar, input: ToolInput<"get_financial_series">) {
   const { company: about } = edgar;
   const metric = about.metrics.find((m) => m.id === input.metric);
@@ -263,33 +218,8 @@ async function getFinancialSeries(edgar: Edgar, input: ToolInput<"get_financial_
   }
 
   const count = clamp(input.quarters, 8, 12);
-  const newest = quarterIndex((await latestRelease(edgar, input.as_of)).period);
-  const fromFacts = metric ? await pointsFromFacts(edgar, metric, count, input.as_of) : [];
-  const points: Point[] = [];
-  const unavailable: string[] = [];
-  let unit = metric?.unit ?? "percent";
-  for (let q = newest; q > newest - count; q--) {
-    const fact = fromFacts.find((p) => p.quarter === q);
-    if (fact) {
-      points.push(fact);
-      continue;
-    }
-    const release = await edgar.release(q, input.as_of);
-    const figure = release && (await quarterFigures(edgar, release, input.as_of)).find((f) => f.id === input.metric);
-    if (!figure) {
-      unavailable.push(label(q));
-      continue;
-    }
-    unit = figure.unit;
-    points.push({
-      quarter: q,
-      value: figure.value,
-      precision: figure.precision,
-      before: figure.before?.label === "year_ago" ? figure.before.value : null,
-      url: figure.urls[0]!,
-      derived: Boolean(metric && figure.formula),
-    });
-  }
+  const newest = quarterIndex((await requireLatest(edgar, input.as_of)).period);
+  const { unit, points, gaps } = await metricSeries(edgar, input.metric, newest, count, input.as_of);
   return {
     company: `${about.name} (${about.ticker})`,
     metric: metric?.name ?? computed!.name,
@@ -298,7 +228,7 @@ async function getFinancialSeries(edgar: Edgar, input: ToolInput<"get_financial_
           formula: formulaOf(computed),
         }
       : {}),
-    points: points.reverse().map((p) => ({
+    points: points.map((p) => ({
       ref: refFor(about.ticker, p.quarter, input.metric),
       period: label(p.quarter),
       value: display(p.value, unit, p.precision),
@@ -306,7 +236,7 @@ async function getFinancialSeries(edgar: Edgar, input: ToolInput<"get_financial_
       ...(p.derived ? { derived: "found by subtracting year-to-date totals" } : {}),
       source_url: p.url,
     })),
-    ...(unavailable.length ? { not_available: `No figure for ${unavailable.reverse().join(", ")}.` } : {}),
+    ...(gaps.length ? { not_available: `No figure for ${gaps.map(label).join(", ")}.` } : {}),
     ...(metric?.note ? { note: metric.note } : {}),
   };
 }

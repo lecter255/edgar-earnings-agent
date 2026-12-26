@@ -1,4 +1,4 @@
-import type { Unit } from "../sec/companies.ts";
+import type { Unit } from "./sec/companies.ts";
 
 /** Prints a value the way a person would quote it, with no more digits than the filing gives. */
 export function display(value: number, unit: Unit, precision: number): string {

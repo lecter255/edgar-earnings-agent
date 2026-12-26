@@ -12,7 +12,9 @@
     "lint": "biome check .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "record": "tsx evals/record.ts"
+    "record": "tsx evals/record.ts",
+    "ask": "tsx scripts/ask.ts",
+    "dev": "wrangler dev"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",

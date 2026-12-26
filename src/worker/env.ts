@@ -1,0 +1,19 @@
+import type { Budget } from "./budget.ts";
+import type { CompanyFilings } from "./company-filings.ts";
+import type { Conversation } from "./conversation.ts";
+import type { McpEndpoint } from "./mcp-endpoint.ts";
+import type { SecGate } from "./sec-gate.ts";
+
+export interface Env {
+  ASSETS: Fetcher;
+  COMPANY: DurableObjectNamespace<CompanyFilings>;
+  SEC_GATE: DurableObjectNamespace<SecGate>;
+  MCP: DurableObjectNamespace<McpEndpoint>;
+  CONVERSATION: DurableObjectNamespace<Conversation>;
+  BUDGET: DurableObjectNamespace<Budget>;
+  ANTHROPIC_API_KEY: string;
+  /** Sent to the SEC with every request, as it asks. Kept as a secret so it never shows up in the code. */
+  SEC_CONTACT_EMAIL: string;
+  /** Dollars of Claude use a day. 0 turns live runs off and leaves the saved briefs. */
+  DAILY_BUDGET_USD?: string;
+}

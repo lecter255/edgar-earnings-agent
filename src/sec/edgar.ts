@@ -20,7 +20,7 @@ export interface Filing {
 }
 
 export interface ParsedRelease extends Omit<Release, "blocks"> {
-  /** The tables any of the values came from, as printed, by block number. */
+  /** Every table with figures for a period, as printed, by block number. */
   tables: Record<number, Cell[][]>;
   filed: string;
   accession: string;
@@ -28,7 +28,7 @@ export interface ParsedRelease extends Omit<Release, "blocks"> {
 }
 
 /** Bump when a parser changes, so stored results are read again from the filing. */
-const PARSER = "p1";
+export const PARSER = "p1";
 const FILINGS_FRESH_MS = 5 * 60_000;
 const FACTS_FRESH_MS = 60 * 60_000;
 const DAY = 86_400_000;
@@ -61,7 +61,18 @@ export class Edgar {
     private readonly store: Store,
   ) {}
 
-  private async cached<T>(key: string, freshFor: number, read: () => Promise<T>): Promise<T> {
+  /** Reads under way, so that two questions about the same filing fetch it once. */
+  private readonly reading = new Map<string, Promise<unknown>>();
+
+  private cached<T>(key: string, freshFor: number, read: () => Promise<T>): Promise<T> {
+    const underWay = this.reading.get(key) as Promise<T> | undefined;
+    if (underWay) return underWay;
+    const result = this.readThrough(key, freshFor, read).finally(() => this.reading.delete(key));
+    this.reading.set(key, result);
+    return result;
+  }
+
+  private async readThrough<T>(key: string, freshFor: number, read: () => Promise<T>): Promise<T> {
     const saved = await this.store.get<T>(key);
     if (saved && Date.now() - saved.savedAt < freshFor) return saved.value;
     try {
@@ -133,9 +144,9 @@ export class Edgar {
       try {
         const { blocks, ...release } = readRelease(this.company, exhibits);
         const tables: ParsedRelease["tables"] = {};
-        for (const { at } of release.values) {
-          const block = blocks[at.block]!;
-          if (block.kind === "table") tables[at.block] = block.rows;
+        for (const id of release.statements.flatMap((s) => s.blocks)) {
+          const block = blocks[id]!;
+          if (block.kind === "table") tables[id] = block.rows;
         }
         return { ...release, tables, filed: filing.filed, accession: filing.accession, url: urls[0]! };
       } catch {
@@ -176,13 +187,13 @@ export class Edgar {
 
   async section(filing: Filing, section: SectionId): Promise<SectionPart[] | null> {
     const key = (id: string) => `${PARSER}/section/${filing.accession}/${id}`;
-    const saved = await this.store.get<SectionPart[]>(key(section));
-    if (saved) return saved.value;
-    if (await this.store.get(key("read"))) return null;
-    const sections = readSections(readBlocks(await this.sec.text(filing.url)));
-    for (const [id, parts] of Object.entries(sections)) await this.store.put(key(id), parts);
-    await this.store.put(key("read"), true);
-    return sections[section] ?? null;
+    // One read of the document stores every section, each under its own key.
+    await this.cached(key("read"), Number.POSITIVE_INFINITY, async () => {
+      const sections = readSections(readBlocks(await this.sec.text(filing.url)));
+      for (const [id, parts] of Object.entries(sections)) await this.store.put(key(id), parts);
+      return true;
+    });
+    return (await this.store.get<SectionPart[]>(key(section)))?.value ?? null;
   }
 }
 
