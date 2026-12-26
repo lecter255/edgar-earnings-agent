@@ -65,16 +65,8 @@ const KEY_AFTER_GROWTH = ["operating_cash_flow", "capex", "free_cash_flow"];
 /** Worked-out rows added under the printed statement they belong to. */
 const ADDED: Partial<Record<TabId, string[]>> = {
   income: ["gross_margin", "operating_margin", "operating_expenses"],
-  cashflow: [
-    "operating_cash_flow",
-    "capex",
-    "free_cash_flow",
-    "capex_share_of_operating_cash_flow",
-    "capex_share_of_revenue",
-  ],
+  cashflow: ["free_cash_flow", "capex_share_of_operating_cash_flow", "capex_share_of_revenue"],
 };
-/** Printed for the quarter by most companies. They're added only when they had to be worked out. */
-const USUALLY_PRINTED = ["operating_cash_flow", "capex"];
 const TITLES = { income: "Income statement", cashflow: "Cash flow statement", balance: "Balance sheet" };
 const SCALES: Record<number, string> = { 1e9: "In billions", 1e6: "In millions", 1e3: "In thousands" };
 
@@ -189,9 +181,11 @@ export async function filingView(edgar: Edgar, quarter?: number): Promise<Filing
   const statement = (kind: PrintedStatement["kind"]) => {
     const printed = release.statements.find((s) => s.kind === kind);
     if (!printed) return;
-    const added = (ADDED[kind] ?? []).filter(
-      (id) => !USUALLY_PRINTED.includes(id) || figures.some((f) => f.id === id && f.formula),
-    );
+    // Arista prints cash flow for the year to date only, so its quarter is worked out and gets rows of its own.
+    const quarterOnly = metrics
+      .filter((m) => m.rules.some((rule) => rule.in === kind) && figures.some((f) => f.id === m.id && f.formula))
+      .map((m) => m.id);
+    const added = [...quarterOnly, ...(ADDED[kind] ?? [])];
     tabs.push(printedTab(printed, rowsFor(added, printed.scale)));
   };
 
