@@ -1,4 +1,4 @@
-import { change, display } from "../format.ts";
+import { change, short } from "../format.ts";
 import type { Edgar } from "../sec/edgar.ts";
 import { type Figure, quarterFigures } from "../sec/figures.ts";
 import { periodLabel, quarterIndex } from "../sec/periods.ts";
@@ -40,13 +40,13 @@ export async function charts(edgar: Edgar, quarter?: number): Promise<Charts | n
   const amount = (f: Figure, name = f.name): Amount => ({
     name,
     value: f.value,
-    label: display(f.value, f.unit, f.precision),
+    label: short(f.value, f.unit),
     ref: refFor(ticker, index, f.id),
   });
   const worked = (name: string, value: number): Amount => ({
     name,
     value,
-    label: display(value, "USD", 1e6),
+    label: short(value, "USD"),
     ref: null,
   });
 
@@ -122,7 +122,7 @@ export async function charts(edgar: Edgar, quarter?: number): Promise<Charts | n
       const bar = (name: string, id: string, p: typeof made): Amount => ({
         name,
         value: p.value,
-        label: display(p.value, "USD", p.precision),
+        label: short(p.value, "USD"),
         ref: refFor(ticker, p.quarter, id),
       });
       return [

@@ -23,16 +23,28 @@ async function startRun(request: Request, env: Env): Promise<Response> {
   // Other sites can't spend this app's budget from their visitors' browsers.
   const origin = request.headers.get("origin");
   if (origin && new URL(origin).host !== new URL(request.url).host) return failure(403, "Ask from the app itself.");
-  const body = (await request.json().catch(() => null)) as { question?: unknown; conversationId?: unknown } | null;
+  const body = (await request.json().catch(() => null)) as {
+    question?: unknown;
+    conversationId?: unknown;
+    company?: unknown;
+    period?: unknown;
+  } | null;
   const question = typeof body?.question === "string" ? body.question.trim() : "";
   if (!question) return failure(400, "Ask a question first.");
   if (question.length > LIMITS.questionLength)
     return failure(400, `Keep it under ${LIMITS.questionLength} characters.`);
   const id = typeof body?.conversationId === "string" ? body.conversationId : "";
   if (!/^[0-9a-f-]{36}$/.test(id)) return failure(400, "Missing conversation id.");
+  // What the reader is looking at, spelled from our own list so that it can't carry instructions to the model.
+  const company = COMPANIES.find((c) => c.ticker === body?.company);
+  const period = typeof body?.period === "string" && /^Q[1-4] FY20\d\d$/.test(body.period) ? ` ${body.period}` : "";
   return env.CONVERSATION.getByName(id).fetch("https://conversation.internal/", {
     method: "POST",
-    body: JSON.stringify({ question, visitor: await visitorId(request) }),
+    body: JSON.stringify({
+      question,
+      visitor: await visitorId(request),
+      reading: company && `${company.name}${period}`,
+    }),
   });
 }
 
