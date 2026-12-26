@@ -33,10 +33,11 @@ export function short(value: number, unit: Unit, precision = 0): string {
 export function change(now: number, before: number, unit: Unit, precision = 0): string | null {
   if (unit === "percent") return `${plus(now - before)} points`;
   if (before <= 0 || now < 0) return null;
-  // How far the percentage could be off, when each amount may be off by half its last digit.
+  // How far the percentage could be off, when each amount may be off by half its last digit. Earnings per share are
+  // defined to the cent, so theirs isn't.
   const doubt = (now / before) * (precision / 2 / Math.max(now, precision) + precision / 2 / before) * 100;
-  if (doubt > 1) return null;
-  return `${plus((now / before - 1) * 100, doubt > 0.3 ? 0 : 1)}%`;
+  if (doubt > 1 && unit === "USD") return null;
+  return `${plus((now / before - 1) * 100, unit === "USD" && doubt > 0.3 ? 0 : 1)}%`;
 }
 
 const plus = (value: number, digits = 1) => {
