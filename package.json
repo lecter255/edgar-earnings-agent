@@ -17,6 +17,7 @@
     "record": "tsx evals/record.ts",
     "evals": "tsx evals/run.ts",
     "demos": "tsx evals/demos.ts",
+    "market": "tsx scripts/market.ts",
     "models": "tsx scripts/models.ts",
     "ask": "tsx scripts/ask.ts",
     "dev": "wrangler dev"

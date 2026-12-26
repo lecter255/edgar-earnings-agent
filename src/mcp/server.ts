@@ -1,4 +1,5 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { MARKET_TOOL } from "../market/context.ts";
 import { SecError } from "../sec/client.ts";
 import { type EdgarFor, runTool, TOOLS, ToolError, type ToolName } from "../tools/tools.ts";
 
@@ -21,24 +22,26 @@ export function errorText(error: unknown): string {
   return "This tool failed unexpectedly. Try again, or answer without it and say what’s missing.";
 }
 
-export function createMcpServer(run: RunTool): McpServer {
+/** `market` is there only for a caller who brought a price token. */
+export function createMcpServer(run: RunTool, market?: (company: string) => Promise<object>): McpServer {
   const server = new McpServer({ name: "earnings-brief", version: "1.0.0" }, { instructions: INSTRUCTIONS });
-  for (const [name, tool] of Object.entries(TOOLS) as [ToolName, (typeof TOOLS)[ToolName]][]) {
-    server.registerTool(
-      name,
-      {
-        title: tool.title,
-        description: tool.description,
-        inputSchema: tool.input,
-        annotations: { readOnlyHint: true, openWorldHint: true },
-      },
-      async (input: object) => {
-        try {
-          return { content: [{ type: "text" as const, text: JSON.stringify(await run(name, input)) }] };
-        } catch (error) {
-          return { content: [{ type: "text" as const, text: errorText(error) }], isError: true };
-        }
-      },
+  const annotations = { readOnlyHint: true, openWorldHint: true };
+  const answer = async (work: Promise<object>) => {
+    try {
+      return { content: [{ type: "text" as const, text: JSON.stringify(await work) }] };
+    } catch (error) {
+      return { content: [{ type: "text" as const, text: errorText(error) }], isError: true };
+    }
+  };
+  for (const [name, { title, description, input }] of Object.entries(TOOLS) as [ToolName, (typeof TOOLS)[ToolName]][]) {
+    server.registerTool(name, { title, description, inputSchema: input, annotations }, (asked: object) =>
+      answer(run(name, asked)),
+    );
+  }
+  if (market) {
+    const { name, title, description, input } = MARKET_TOOL;
+    server.registerTool(name, { title, description, inputSchema: input, annotations }, ({ company }) =>
+      answer(market(company)),
     );
   }
   return server;

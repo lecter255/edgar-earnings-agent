@@ -27,9 +27,17 @@ export const filingFor = (ticker: string, quarter: number) =>
 /** Whether today's budget still has room for live questions. */
 export const isLive = () => json<{ live: boolean }>("/api/status").then(({ live }) => live);
 
+const TOKEN = "tiingo-token";
+/** The reader's own token for share prices. It stays in their browser and goes along with their questions. */
+export const marketToken = {
+  get: () => localStorage.getItem(TOKEN),
+  set: (token: string) => localStorage.setItem(TOKEN, token),
+  remove: () => localStorage.removeItem(TOKEN),
+};
+
 /** Asks a live question and hands over each event as it arrives. */
 export async function ask(
-  request: { question: string; conversationId: string; company: Ticker; period: string },
+  request: { question: string; conversationId: string; company: Ticker; period: string; marketToken?: string },
   hear: (event: RunEvent) => void,
   signal: AbortSignal,
 ): Promise<void> {

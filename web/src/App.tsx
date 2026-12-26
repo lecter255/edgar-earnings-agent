@@ -3,7 +3,7 @@ import type { Source } from "../../src/agent/citations.ts";
 import type { Charts as ChartData } from "../../src/app/charts.ts";
 import type { FilingView, TabId } from "../../src/app/filing.ts";
 import { placeOf } from "./answer.ts";
-import { ask, COMPANIES, filingFor, isLive, savedBrief, type Ticker } from "./api.ts";
+import { ask, COMPANIES, filingFor, isLive, marketToken, savedBrief, type Ticker } from "./api.ts";
 import { Brief } from "./Brief.tsx";
 import { Charts } from "./Charts.tsx";
 import { Filing } from "./Filing.tsx";
@@ -40,6 +40,7 @@ function Company({ ticker, go }: { ticker: Ticker; go: (ticker: Ticker) => void 
   const [turns, setTurns] = useState<Turn[]>([]);
   const [problem, setProblem] = useState<string | null>(null);
   const [live, setLive] = useState(true);
+  const [token, setToken] = useState(marketToken.get);
 
   /** The filing on show: the brief's own, or another one that a citation led to. */
   const [other, setOther] = useState<FilingView | null>(null);
@@ -96,7 +97,13 @@ function Company({ ticker, go }: { ticker: Ticker; go: (ticker: Ticker) => void 
       setTurns((all) => all.map((t, i) => (i === all.length - 1 ? update(t) : t)));
     try {
       await ask(
-        { question, conversationId: conversationId.current, company: ticker, period: home.period },
+        {
+          question,
+          conversationId: conversationId.current,
+          company: ticker,
+          period: home.period,
+          ...(token ? { marketToken: token } : {}),
+        },
         (event) => change((t) => withEvent(t, event)),
         control.signal,
       );
@@ -105,6 +112,14 @@ function Company({ ticker, go }: { ticker: Ticker; go: (ticker: Ticker) => void 
       const message = error instanceof Error ? error.message : "Something went wrong. Try again.";
       change((t) => ({ ...t, status: "failed", error: message }));
     }
+  };
+
+  const changeToken = (next: string | null) => {
+    if (next) marketToken.set(next);
+    else marketToken.remove();
+    setToken(next);
+    // The agent's tools can't change halfway through a conversation, so the next question starts a new one.
+    conversationId.current = crypto.randomUUID();
   };
 
   const showPlace = useCallback((view: FilingView, ref: string) => {
@@ -171,6 +186,8 @@ function Company({ ticker, go }: { ticker: Ticker; go: (ticker: Ticker) => void 
               turns={turns}
               problem={problem}
               live={live}
+              hasPrices={token !== null}
+              changeToken={changeToken}
               selected={selected}
               openSource={openSource}
               send={send}

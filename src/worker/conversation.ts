@@ -11,7 +11,7 @@ import { mcpToolbox } from "../agent/tools.ts";
 import { LIMITS } from "../config.ts";
 import type { Permission } from "./budget.ts";
 import type { Env } from "./env.ts";
-import { OWN_AGENT } from "./mcp-endpoint.ts";
+import { MARKET_TOKEN_HEADER, OWN_AGENT } from "./mcp-endpoint.ts";
 import { sqliteStore } from "./sqlite-store.ts";
 
 interface Saved {
@@ -24,6 +24,15 @@ interface Saved {
 const KEEP_FOR_MS = 24 * 3_600_000;
 /** Proxies close a stream that stays silent too long, and the model can think for a while. */
 const HEARTBEAT_MS = 15_000;
+
+interface Asked {
+  question: string;
+  visitor: string;
+  /** The company and quarter on the reader's page. */
+  reading?: string;
+  /** The reader's own Tiingo token, for share prices. Passed on, and never saved. */
+  marketToken?: string;
+}
 
 const REFUSALS: Record<Extract<Permission, { ok: false }>["reason"], string> = {
   "daily budget":
@@ -45,18 +54,14 @@ export class Conversation extends DurableObject<Env> {
     this.store = sqliteStore(this.ctx.storage);
   }
 
-  /** Expects `{ question, visitor, reading }` from the Worker, which has already checked the question. */
+  /** Expects an `Asked` from the Worker, which has already checked the question. */
   override async fetch(request: Request): Promise<Response> {
-    const { question, visitor, reading } = (await request.json()) as {
-      question: string;
-      visitor: string;
-      reading?: string;
-    };
+    const asked = (await request.json()) as Asked;
     if (this.running) return Response.json({ error: "Still answering the last question." }, { status: 409 });
     this.running = true;
     let started = false;
     try {
-      const response = await this.start(question, visitor, reading);
+      const response = await this.start(asked);
       started = response.ok;
       return response;
     } finally {
@@ -64,7 +69,8 @@ export class Conversation extends DurableObject<Env> {
     }
   }
 
-  private async start(question: string, visitor: string, reading?: string): Promise<Response> {
+  private async start(asked: Asked): Promise<Response> {
+    const { question, visitor, reading } = asked;
     const saved = (await this.store.get<Saved>("conversation"))?.value ?? null;
     if (saved && saved.questions >= LIMITS.questionsPerConversation) {
       return Response.json({ error: "This conversation is full. Start a new one." }, { status: 409 });
@@ -86,14 +92,8 @@ export class Conversation extends DurableObject<Env> {
     const emit = (event: RunEvent) => void write(`data: ${JSON.stringify(event)}\n\n`);
     const heartbeat = setInterval(() => void write(": still working\n\n"), HEARTBEAT_MS);
 
-    const work = this.answer(
-      saved ? question : openingMessage(question, today(), reading),
-      question,
-      saved,
-      emit,
-      gone.signal,
-      visitor,
-    )
+    const message = saved ? question : openingMessage(question, today(), reading);
+    const work = this.answer(asked, message, saved, emit, gone.signal)
       .catch((error) => {
         if (gone.signal.aborted) return;
         console.error("run failed", error);
@@ -111,18 +111,18 @@ export class Conversation extends DurableObject<Env> {
   }
 
   private async answer(
+    { question, visitor, marketToken }: Asked,
     message: string,
-    question: string,
     saved: Saved | null,
     emit: (event: RunEvent) => void,
     signal: AbortSignal,
-    visitor: string,
   ) {
     const mcp = this.env.MCP.getByName(OWN_AGENT);
     const client = new Client({ name: "earnings-brief-agent", version: "1.0.0" });
     // The same MCP the public endpoint speaks, carried over an internal call instead of the internet.
     const transport = new StreamableHTTPClientTransport(new URL("https://mcp.internal/mcp"), {
       fetch: (url, init) => mcp.fetch(new Request(url, init as RequestInit)),
+      ...(marketToken ? { requestInit: { headers: { [MARKET_TOKEN_HEADER]: marketToken } } } : {}),
     });
     await client.connect(transport);
     try {

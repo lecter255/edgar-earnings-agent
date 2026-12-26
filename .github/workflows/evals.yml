@@ -7,7 +7,7 @@ on:
       command:
         description: What to run
         type: choice
-        options: [evals, demos]
+        options: [evals, demos, market]
         default: evals
       args:
         description: 'Arguments, such as "--name baseline --reps 3"'
@@ -32,6 +32,7 @@ jobs:
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY_EVAL }}
           SEC_CONTACT_EMAIL: ${{ secrets.SEC_CONTACT_EMAIL }}
+          TIINGO_API_KEY: ${{ secrets.TIINGO_API_KEY }}
           COMMAND: ${{ inputs.command }}
           ARGS: ${{ inputs.args }}
         run: |
