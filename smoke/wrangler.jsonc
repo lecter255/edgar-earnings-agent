@@ -3,5 +3,7 @@
   "main": "worker.js",
   "compatibility_date": "2026-11-01",
   "workers_dev": true,
-  "routes": [{ "pattern": "earnings.derekxie.com", "custom_domain": true }]
+  "routes": [{ "pattern": "earnings.derekxie.com", "custom_domain": true }],
+  "durable_objects": { "bindings": [{ "name": "CPU_PROBE", "class_name": "CpuProbe" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["CpuProbe"] }]
 }
