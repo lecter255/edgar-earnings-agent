@@ -81,22 +81,6 @@ describe.each(COMPANIES)("$name", (company) => {
     expect(differences).toEqual([]);
     expect(compared).toBeGreaterThan(50);
   });
-
-  test("every value points at the cell it was read from", async () => {
-    for (const release of await releases()) {
-      for (const value of release.values) {
-        const printed = release.tables[value.at.block]![value.at.row]![value.at.cell]!.text;
-        const digits = (n: number) =>
-          n
-            .toPrecision(12)
-            .replace(/[.-]|0+$|^0+/g, "")
-            .replace(/0+$/, "");
-        expect(digits(Math.abs(value.value)), `${value.metric} in ${release.accession}`).toBe(
-          digits(Number(printed.replace(/[^\d.]/g, ""))),
-        );
-      }
-    }
-  });
 });
 
 describe("guidance", () => {

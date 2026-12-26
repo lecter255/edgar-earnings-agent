@@ -183,7 +183,10 @@ async function getEarningsRelease(edgar: Edgar, input: ToolInput<"get_earnings_r
     .filter((id) => !figures.some((f) => f.id === id))
     .map((id) => id.replace(/_revenue$/, ""));
   const missing = release.missing.filter(
-    (m) => !figures.some((f) => f.id === m.metric) && !otherSegments.some((s) => m.metric.startsWith(`${s}_`)),
+    (m) =>
+      !figures.some((f) => f.id === m.metric) &&
+      !edgar.company.metrics.find((metric) => metric.id === m.metric)?.occasional &&
+      !otherSegments.some((s) => m.metric.startsWith(`${s}_`)),
   );
   return {
     company: `${name} (${ticker})`,

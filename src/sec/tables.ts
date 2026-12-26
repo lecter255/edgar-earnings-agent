@@ -11,6 +11,8 @@ export interface Location {
 export interface Value {
   at: Location;
   value: number;
+  /** As printed, such as "(33,942)". */
+  printed: string;
   percent: boolean;
   /** The heading above the column, joined from top to bottom. */
   heading: string;
@@ -112,6 +114,7 @@ export function readTable(block: TableBlock, before: string, fiscalYearEndMonth:
         .join(" ");
       values.push({
         ...number,
+        printed: cell.text.replace(/^\$\s*/, ""),
         at: { block: position, row: rowNumber, cell: cells.indexOf(cell) },
         heading,
         period: null,

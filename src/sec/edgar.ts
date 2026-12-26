@@ -2,7 +2,7 @@ import type { SecClient } from "./client.ts";
 import { SecError } from "./client.ts";
 import type { Company } from "./companies.ts";
 import type { Fact } from "./facts.ts";
-import { type Cell, readBlocks } from "./html.ts";
+import { readBlocks } from "./html.ts";
 import { type Period, quarterIndex, toPeriod } from "./periods.ts";
 import { type Release, readRelease } from "./release.ts";
 import { readSections, type SectionId, type SectionPart } from "./sections.ts";
@@ -20,15 +20,13 @@ export interface Filing {
 }
 
 export interface ParsedRelease extends Omit<Release, "blocks"> {
-  /** Every table with figures for a period, as printed, by block number. */
-  tables: Record<number, Cell[][]>;
   filed: string;
   accession: string;
   url: string;
 }
 
 /** Bump when a parser changes, so stored results are read again from the filing. */
-export const PARSER = "p1";
+export const PARSER = "p2";
 const FILINGS_FRESH_MS = 5 * 60_000;
 const FACTS_FRESH_MS = 60 * 60_000;
 const DAY = 86_400_000;
@@ -142,13 +140,8 @@ export class Edgar {
       const exhibits: string[] = [];
       for (const url of urls) exhibits.push(await this.sec.text(url));
       try {
-        const { blocks, ...release } = readRelease(this.company, exhibits);
-        const tables: ParsedRelease["tables"] = {};
-        for (const id of release.statements.flatMap((s) => s.blocks)) {
-          const block = blocks[id]!;
-          if (block.kind === "table") tables[id] = block.rows;
-        }
-        return { ...release, tables, filed: filing.filed, accession: filing.accession, url: urls[0]! };
+        const { blocks: _, ...release } = readRelease(this.company, exhibits);
+        return { ...release, filed: filing.filed, accession: filing.accession, url: urls[0]! };
       } catch {
         // An early estimate or a notice under Item 2.02 has no income statement.
         return null;

@@ -13,6 +13,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "record": "tsx evals/record.ts",
+    "evals": "tsx evals/run.ts",
+    "demos": "tsx evals/demos.ts",
     "ask": "tsx scripts/ask.ts",
     "dev": "wrangler dev"
   },

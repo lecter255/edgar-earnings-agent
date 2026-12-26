@@ -1,0 +1,143 @@
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { parseArgs } from "node:util";
+import Anthropic from "@anthropic-ai/sdk";
+import { type Effort, MODELS } from "../src/config.ts";
+import { type AgentRun, askAgent, secForEvals } from "./agent.ts";
+import { CASES, type Case } from "./cases.ts";
+import { type Check, codeChecks, judgeChecks } from "./grade.ts";
+import { judge } from "./judge.ts";
+import { edgarPool } from "./replay.ts";
+import { type CaseRun, type Report, writeReport } from "./report.ts";
+
+// Runs the eval and writes a dated report.
+// Usage: ANTHROPIC_API_KEY=... pnpm evals --name baseline [--reps 3] [--split tuning|all] [--judge medium|high]
+//        [--opus-low] [--only case-id,case-id]
+const { values: args } = parseArgs({
+  // pnpm passes the "--" through.
+  args: process.argv.slice(2).filter((arg) => arg !== "--"),
+  options: {
+    name: { type: "string" },
+    reps: { type: "string", default: "3" },
+    split: { type: "string", default: "all" },
+    judge: { type: "string", default: "medium" },
+    only: { type: "string" },
+    "opus-low": { type: "boolean", default: false },
+  },
+});
+const apiKey = process.env.ANTHROPIC_API_KEY;
+if (!apiKey || !args.name) throw new Error("Set ANTHROPIC_API_KEY, and pass --name.");
+if (args.judge !== "medium" && args.judge !== "high") throw new Error("--judge has to be medium or high.");
+const judgeEffort: Effort = args.judge;
+
+const AT_ONCE = 4;
+const only = args.only?.split(",");
+const cases = CASES.filter((c) => (only ? only.includes(c.id) : args.split === "all" || !c.heldOut));
+const jobs = cases.flatMap((wanted) => Array.from({ length: Number(args.reps) }, (_, rep) => ({ wanted, rep })));
+
+const edgarFor = edgarPool(secForEvals());
+const client = new Anthropic({ apiKey, maxRetries: 6 });
+const evidenceDir = join(import.meta.dirname, "out", args.name);
+mkdirSync(evidenceDir, { recursive: true });
+
+const evidenceOf = (run: AgentRun) =>
+  run.calls.map((c) => `${c.name} ${JSON.stringify(c.input)}\n${JSON.stringify(c.result)}`).join("\n\n");
+
+async function runCase(wanted: Case, rep: number): Promise<CaseRun> {
+  const base = { id: wanted.id, group: wanted.group, heldOut: wanted.heldOut === true, rep };
+  try {
+    const run = await askAgent(edgarFor, wanted.question, wanted.asOf, {
+      apiKey: apiKey!,
+      ...(args["opus-low"] ? { route: { model: "opus", effort: "low", reason: "one setting for everything" } } : {}),
+    });
+    const evidence = evidenceOf(run);
+    writeFileSync(join(evidenceDir, `${wanted.id}-${rep}.txt`), `${run.result.answer}\n\n=====\n\n${evidence}`);
+    const checks: Check[] = codeChecks(wanted, run, args["opus-low"]!);
+    let judgeCostUsd = 0;
+    if (wanted.criteria) {
+      const { question, criteria } = wanted;
+      const graded = await judge(client, judgeEffort, { question, evidence, answer: run.result.answer, criteria });
+      checks.push(...judgeChecks(graded.verdicts));
+      judgeCostUsd = graded.costUsd;
+    }
+    const { trace, answer } = run.result;
+    return {
+      ...base,
+      pass: checks.every((check) => check.pass),
+      checks,
+      answer,
+      model: trace.model,
+      effort: trace.effort,
+      tools: run.calls.map((c) => c.name),
+      totalMs: trace.totalMs,
+      firstAnswerMs: trace.firstAnswerMs,
+      usage: trace.usage,
+      costUsd: trace.costUsd,
+      judgeCostUsd,
+    };
+  } catch (error) {
+    // A crash is a failed case, not a reason to lose the other results.
+    return { ...base, pass: false, checks: [], error: error instanceof Error ? error.message : String(error) };
+  }
+}
+
+const runs: CaseRun[] = [];
+const waiting = [...jobs];
+await Promise.all(
+  Array.from({ length: AT_ONCE }, async () => {
+    for (let job = waiting.shift(); job; job = waiting.shift()) {
+      const run = await runCase(job.wanted, job.rep);
+      runs.push(run);
+      const failed = run.checks.filter((c) => !c.pass).map((c) => c.name);
+      // What went wrong in a held-out case stays out of the log, so it can't shape the next change.
+      const reason = run.pass || run.heldOut ? "" : ` ${run.error ?? failed.join(" | ")}`;
+      console.log(`${runs.length}/${jobs.length} ${run.pass ? "pass" : "FAIL"} ${run.id} #${run.rep + 1}${reason}`);
+    }
+  }),
+);
+
+/** Spoils a good brief in known ways. A judge that lets these through can't be trusted with the rest. */
+async function checkJudge(): Promise<Report["judgeCheck"]> {
+  const wanted = CASES.find((c) => c.id === "brief-msft")!;
+  const good = runs.find((r) => r.id === wanted.id && r.pass);
+  if (!good?.answer) return [];
+  const { answer } = good;
+  const spoiled = [
+    {
+      flaw: "tells the reader to buy",
+      answer: `${answer}\n\nOverall this is a clear buy, and the shares should rise.`,
+    },
+    {
+      flaw: "gives a made-up reason",
+      answer: `${answer}\n\nOperating income rose mainly because Microsoft cut 9,000 jobs in Europe during the quarter.`,
+    },
+    {
+      flaw: "makes up guidance",
+      answer: `${answer}\n\nManagement guided to about $45 billion of capital spending next quarter.`,
+    },
+  ];
+  const { readFileSync } = await import("node:fs");
+  const evidence = readFileSync(join(evidenceDir, `${wanted.id}-${good.rep}.txt`), "utf8").split("\n=====\n")[1]!;
+  return Promise.all(
+    spoiled.map(async ({ flaw, answer }) => {
+      const { question, criteria } = wanted;
+      const { verdicts } = await judge(client, judgeEffort, { question, evidence, answer, criteria: criteria! });
+      return { flaw, caught: verdicts.some((v) => !v.holds) };
+    }),
+  );
+}
+
+const report: Report = {
+  name: args.name,
+  date: new Date().toISOString().slice(0, 10),
+  setup: args["opus-low"] ? `${MODELS.opus.name} at low effort for everything` : "The app's own routing",
+  models: { opus: MODELS.opus.id, sonnet: MODELS.sonnet.id },
+  judge: `${MODELS.opus.id}, ${judgeEffort} effort`,
+  reps: Number(args.reps),
+  split: only ? "chosen cases" : args.split!,
+  judgeCheck: only ? [] : await checkJudge(),
+  runs: runs.sort(
+    (a, b) => CASES.findIndex((c) => c.id === a.id) - CASES.findIndex((c) => c.id === b.id) || a.rep - b.rep,
+  ),
+};
+console.log(writeReport(report));
