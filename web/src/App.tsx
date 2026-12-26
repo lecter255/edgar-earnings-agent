@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { Source } from "../../src/agent/citations.ts";
 import type { Charts as ChartData } from "../../src/app/charts.ts";
 import type { FilingView, TabId } from "../../src/app/filing.ts";
@@ -10,6 +10,13 @@ import { Filing } from "./Filing.tsx";
 import { Header } from "./Header.tsx";
 import { RunBar } from "./RunBar.tsx";
 import { newTurn, savedTurn, type Turn, withEvent } from "./turn.ts";
+
+/** One column, with the tables above the brief. The same width as in styles.css. */
+const PHONE = matchMedia("(max-width: 820px)");
+const onPhoneChange = (update: () => void) => {
+  PHONE.addEventListener("change", update);
+  return () => PHONE.removeEventListener("change", update);
+};
 
 const tickerIn = (path: string): Ticker =>
   COMPANIES.find((c) => c.ticker === path.slice(1).toUpperCase())?.ticker ?? "MSFT";
@@ -75,6 +82,7 @@ function Company({ ticker, go }: { ticker: Ticker; go: (ticker: Ticker) => void 
     };
   }, [ticker, name]);
 
+  const phone = useSyncExternalStore(onPhoneChange, () => PHONE.matches);
   const filing = other ?? home;
   const latest = turns.at(-1);
   const busy = latest?.status === "running";
@@ -132,9 +140,9 @@ function Company({ ticker, go }: { ticker: Ticker; go: (ticker: Ticker) => void 
   }, []);
 
   const bringFilingIntoView = useCallback(() => {
-    const top = filingRef.current?.getBoundingClientRect().top ?? 0;
-    // Beside the brief it's already on screen. On a phone it's below.
-    if (top > innerHeight * 0.6 || top < -innerHeight) {
+    const tables = filingRef.current?.firstElementChild?.getBoundingClientRect();
+    // Beside the brief they're already on screen. On a phone they're above it.
+    if (tables && (tables.bottom < innerHeight * 0.4 || tables.top > innerHeight * 0.6)) {
       filingRef.current?.scrollIntoView({ block: "start" });
       setCameFromBrief(true);
     }
@@ -173,42 +181,48 @@ function Company({ ticker, go }: { ticker: Ticker; go: (ticker: Ticker) => void 
     [turns],
   );
 
+  const brief = (
+    <Brief
+      key="brief"
+      ref={briefRef}
+      name={name}
+      filing={home}
+      turns={turns}
+      problem={problem}
+      live={live}
+      hasPrices={token !== null}
+      changeToken={changeToken}
+      selected={selected}
+      openSource={openSource}
+      send={send}
+    />
+  );
+  const tables = (
+    <Filing
+      key="filing"
+      ref={filingRef}
+      filing={filing}
+      home={home}
+      tab={tab}
+      setTab={(next) => {
+        setTab(next);
+        setSelected(null);
+      }}
+      cited={cited}
+      selected={selected}
+      goHome={() => {
+        setOther(null);
+        setSelected(null);
+      }}
+    />
+  );
+
   return (
     <div className="page">
       <Header ticker={ticker} go={go} turn={turns[0] ?? null} />
       <main>
         <div className="screen">
-          <div className="columns">
-            <Brief
-              ref={briefRef}
-              name={name}
-              filing={home}
-              turns={turns}
-              problem={problem}
-              live={live}
-              hasPrices={token !== null}
-              changeToken={changeToken}
-              selected={selected}
-              openSource={openSource}
-              send={send}
-            />
-            <Filing
-              ref={filingRef}
-              filing={filing}
-              home={home}
-              tab={tab}
-              setTab={(next) => {
-                setTab(next);
-                setSelected(null);
-              }}
-              cited={cited}
-              selected={selected}
-              goHome={() => {
-                setOther(null);
-                setSelected(null);
-              }}
-            />
-          </div>
+          <div className="columns">{phone ? [tables, brief] : [brief, tables]}</div>
           <RunBar turn={latest ?? null} />
         </div>
         {cameFromBrief && (

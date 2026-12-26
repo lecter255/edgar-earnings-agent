@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.2, 2026-12-26
+
+1. On phones, the filing's tables come first and the brief follows.
+2. An arrow shows when there are more tabs than fit.
+3. The charts no longer run off the side of a small tablet.
+
 ## 1.0.1, 2026-12-26
 
 1. A daily check for new earnings releases, and for figures the parser no longer finds in them.
