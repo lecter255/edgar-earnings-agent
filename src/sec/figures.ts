@@ -81,6 +81,13 @@ const COMPUTED: Computed[] = [
   margin("agents_infra", "Agents and Infra"),
   margin("devices_consumer", "Devices and Consumer"),
   margin("data_center", "Data Center"),
+  margin("productivity", "Productivity and Business Processes"),
+  margin("services", "Google Services"),
+  margin("north_america", "North America"),
+  margin("international", "International"),
+  margin("family_of_apps", "Family of Apps"),
+  margin("client_gaming", "Client and Gaming"),
+  margin("embedded", "Embedded"),
 ];
 
 export const computedMetrics = (company: Company) =>

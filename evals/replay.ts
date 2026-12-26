@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { gunzipSync, gzipSync } from "node:zlib";
 import type { SecClient } from "../src/sec/client.ts";
-import { SecError } from "../src/sec/client.ts";
+import { liveSecClient, SecError } from "../src/sec/client.ts";
 import type { Company } from "../src/sec/companies.ts";
 import { Edgar } from "../src/sec/edgar.ts";
 import { memoryStore } from "../src/sec/store.ts";
@@ -12,6 +12,16 @@ const RECORDED = join(import.meta.dirname, "recorded");
 const MISSING = "404";
 
 const fileFor = (url: string) => join(RECORDED, `${new URL(url).pathname.slice(1)}.gz`);
+
+/** The SEC itself, at no more than five requests a second. */
+export function pacedSecClient(contact: string): SecClient {
+  let nextTurn = 0;
+  const takeTurn = async () => {
+    nextTurn = Math.max(Date.now(), nextTurn + 200);
+    await new Promise((done) => setTimeout(done, nextTurn - Date.now()));
+  };
+  return liveSecClient({ contact, takeTurn });
+}
 
 /** Answers from saved SEC responses, so tests and evals see the same filings every time. Given a live client,
  * it saves what isn't there yet. */

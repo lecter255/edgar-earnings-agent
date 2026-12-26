@@ -7,20 +7,13 @@ import { type Route, route as routeFor } from "../src/agent/router.ts";
 import { mcpToolbox } from "../src/agent/tools.ts";
 import { createMcpServer, localRunner } from "../src/mcp/server.ts";
 import type { SecClient } from "../src/sec/client.ts";
-import { liveSecClient } from "../src/sec/client.ts";
 import type { EdgarFor } from "../src/tools/tools.ts";
-import { replayClient } from "./replay.ts";
+import { pacedSecClient, replayClient } from "./replay.ts";
 
 /** Saved SEC responses. With SEC_CONTACT_EMAIL set, a document that isn't saved yet is fetched and saved. */
 export function secForEvals(): SecClient {
   const contact = process.env.SEC_CONTACT_EMAIL;
-  if (!contact) return replayClient();
-  let nextTurn = 0;
-  const takeTurn = async () => {
-    nextTurn = Math.max(Date.now(), nextTurn + 200);
-    await new Promise((done) => setTimeout(done, nextTurn - Date.now()));
-  };
-  return replayClient(liveSecClient({ contact, takeTurn }));
+  return replayClient(contact ? pacedSecClient(contact) : undefined);
 }
 
 export interface AgentRun {

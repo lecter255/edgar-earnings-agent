@@ -60,6 +60,8 @@ To turn on the last one, add `--header "x-tiingo-token: YOUR_TOKEN"` to the comm
 
 No final run got a figure wrong. Five of the seven failures were a number without a citation, and two were a term the judge found unexplained. A full brief takes about 22 seconds and costs about $0.16. A lookup takes about 3 seconds and costs about $0.01.
 
+After tuning had ended, 18 fresh questions were written and asked once. 46 of 54 runs passed (85%), again with no wrong figure. That's the better guess for a question nobody has tried.
+
 [evals/](evals/README.md) has the method, every failure and what changed between runs.
 
 ## Run it yourself

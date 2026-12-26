@@ -1,6 +1,6 @@
 {
   "name": "edgar-earnings-agent",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "type": "module",
   "license": "MIT",
@@ -16,8 +16,10 @@
     "test": "vitest run",
     "record": "tsx evals/record.ts",
     "evals": "tsx evals/run.ts",
+    "compare": "tsx evals/compare.ts",
     "demos": "tsx evals/demos.ts",
     "market": "tsx scripts/market.ts",
+    "releases": "tsx scripts/releases.ts",
     "models": "tsx scripts/models.ts",
     "ask": "tsx scripts/ask.ts",
     "dev": "wrangler dev"

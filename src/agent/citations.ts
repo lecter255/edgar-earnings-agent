@@ -62,6 +62,8 @@ const PERCENTS = new RegExp(
   "gi",
 );
 
+// "400 basis points" is the same as 4 points.
+const BASIS_POINTS = new RegExp(`(?<![$\\d.,])(${AMOUNT})\\s(?:basis points?|bps)\\b`, "gi");
 const BARE = new RegExp(`(?<![$\\d.,])(${AMOUNT})\\s(trillion|billion|million)\\b`, "gi");
 
 const quantity = (text: string, at: number, amount: string, scale: number, unit: Quantity["unit"]): Quantity => ({
@@ -96,6 +98,8 @@ export function quantitiesIn(passage: string): Quantity[] {
     found.push(quantity(text, match.index, first!, 1, kind));
     if (second) found.push(quantity(text, match.index, second, 1, kind));
   }
+  for (const match of rest.matchAll(BASIS_POINTS))
+    found.push(quantity(match[0], match.index, match[1]!, 0.01, "points"));
   for (const match of rest.matchAll(BARE))
     found.push(quantity(match[0], match.index, match[1]!, scaleOf(match[2])!, "none"));
   return found.sort((a, b) => a.at - b.at);

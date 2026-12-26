@@ -83,6 +83,14 @@ describe.each(COMPANIES)("$name", (company) => {
   });
 });
 
+test("NVIDIA's adjusted earnings per share are read from its reconciliation", async () => {
+  const nvidia = edgarFor(COMPANIES.find((c) => c.ticker === "NVDA")!);
+  const [newest] = await nvidia.releaseFilings("2026-12-01");
+  const release = await nvidia.releaseIn(newest!);
+  const adjusted = release!.values.filter((v) => v.metric === "eps_non_gaap" && v.period.months === 3);
+  expect(adjusted.map((v) => v.value)).toEqual([2.68, 2.22, 1.27]);
+});
+
 describe("guidance", () => {
   const read = (html: string) => readGuidance(readBlocks(html));
 

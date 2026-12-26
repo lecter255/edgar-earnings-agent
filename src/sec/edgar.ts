@@ -26,7 +26,7 @@ export interface ParsedRelease extends Omit<Release, "blocks"> {
 }
 
 /** Bump when a parser changes, so stored results are read again from the filing. */
-export const PARSER = "p3";
+export const PARSER = "p4";
 const FILINGS_FRESH_MS = 5 * 60_000;
 const FACTS_FRESH_MS = 60 * 60_000;
 const DAY = 86_400_000;

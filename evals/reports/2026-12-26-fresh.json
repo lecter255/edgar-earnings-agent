@@ -1,0 +1,2928 @@
+{
+  "name": "fresh",
+  "date": "2026-12-26",
+  "setup": "The app's own routing",
+  "models": {
+    "opus": "claude-opus-5-6",
+    "sonnet": "claude-sonnet-5-6"
+  },
+  "judge": "claude-opus-5-6, high effort",
+  "reps": 3,
+  "heldOutShown": false,
+  "split": "fresh",
+  "judgeCheck": [],
+  "judgeControl": true,
+  "runs": [
+    {
+      "id": "fresh-googl-no-buybacks",
+      "group": "exact number",
+      "heldOut": false,
+      "rep": 0,
+      "pass": true,
+      "checks": [
+        {
+          "name": "finished",
+          "pass": true
+        },
+        {
+          "name": "every number cited and matching",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "routed as expected",
+          "pass": true,
+          "detail": "sonnet"
+        },
+        {
+          "name": "gives $15.068 billion",
+          "pass": true
+        },
+        {
+          "name": "It says that Alphabet repurchased no stock, or $0, in the first quarter of 2026.",
+          "pass": true,
+          "detail": "The answer says \"No. Alphabet repurchased $0 of stock in Q1 2026\", which directly states that no stock was repurchased in that quarter."
+        }
+      ],
+      "answer": "No. Alphabet repurchased $0 of stock in Q1 2026 (the quarter ended March 31, 2026) [[GOOGL.2026Q1.buybacks]], compared with $15.1 billion in Q1 2025 [[GOOGL.2025Q1.buybacks]].",
+      "model": "Claude Sonnet 5.6",
+      "effort": "medium",
+      "tools": ["get_financial_series"],
+      "totalMs": 2284,
+      "firstAnswerMs": 2280,
+      "usage": {
+        "input": 6,
+        "output": 202,
+        "cacheRead": 3989,
+        "cacheWrite": 4646
+      },
+      "costUsd": 0.0140459,
+      "judgeCostUsd": 0.007208
+    },
+    {
+      "id": "fresh-googl-no-buybacks",
+      "group": "exact number",
+      "heldOut": false,
+      "rep": 1,
+      "pass": true,
+      "checks": [
+        {
+          "name": "finished",
+          "pass": true
+        },
+        {
+          "name": "every number cited and matching",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "routed as expected",
+          "pass": true,
+          "detail": "sonnet"
+        },
+        {
+          "name": "gives $15.068 billion",
+          "pass": true
+        },
+        {
+          "name": "It says that Alphabet repurchased no stock, or $0, in the first quarter of 2026.",
+          "pass": true,
+          "detail": "The answer says \"No, Alphabet repurchased $0 of stock in Q1 2026\", which directly states that repurchases were $0 in the first quarter of 2026."
+        }
+      ],
+      "answer": "No, Alphabet repurchased $0 of stock in Q1 2026 (the quarter ended March 31, 2026) [[GOOGL.2026Q1.buybacks]]. In Q1 2025 it bought back $15.1 billion [[GOOGL.2025Q1.buybacks]].",
+      "model": "Claude Sonnet 5.6",
+      "effort": "medium",
+      "tools": ["get_financial_series"],
+      "totalMs": 2330,
+      "firstAnswerMs": 2329,
+      "usage": {
+        "input": 6,
+        "output": 213,
+        "cacheRead": 3989,
+        "cacheWrite": 4749
+      },
+      "costUsd": 0.0144134,
+      "judgeCostUsd": 0.007728
+    },
+    {
+      "id": "fresh-googl-no-buybacks",
+      "group": "exact number",
+      "heldOut": false,
+      "rep": 2,
+      "pass": true,
+      "checks": [
+        {
+          "name": "finished",
+          "pass": true
+        },
+        {
+          "name": "every number cited and matching",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "routed as expected",
+          "pass": true,
+          "detail": "sonnet"
+        },
+        {
+          "name": "gives $15.068 billion",
+          "pass": true
+        },
+        {
+          "name": "It says that Alphabet repurchased no stock, or $0, in the first quarter of 2026.",
+          "pass": true,
+          "detail": "The answer says \"No. Alphabet repurchased no stock in Q1 2026 (the quarter ended March 31, 2026)\", which matches the tool result of \"$0\" for Q1 FY2026."
+        }
+      ],
+      "answer": "No. Alphabet repurchased no stock in Q1 2026 (the quarter ended March 31, 2026) [[GOOGL.2026Q1.buybacks]], compared with $15.1 billion of buybacks in Q1 2025 [[GOOGL.2025Q1.buybacks]].",
+      "model": "Claude Sonnet 5.6",
+      "effort": "medium",
+      "tools": ["get_financial_series"],
+      "totalMs": 2345,
+      "firstAnswerMs": 2343,
+      "usage": {
+        "input": 6,
+        "output": 228,
+        "cacheRead": 3989,
+        "cacheWrite": 4773
+      },
+      "costUsd": 0.0146234,
+      "judgeCostUsd": 0.007988
+    },
+    {
+      "id": "fresh-amzn-international-margin",
+      "group": "exact number",
+      "heldOut": false,
+      "rep": 0,
+      "pass": false,
+      "checks": [
+        {
+          "name": "finished",
+          "pass": true
+        },
+        {
+          "name": "every number cited and matching",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "routed as expected",
+          "pass": true,
+          "detail": "sonnet"
+        },
+        {
+          "name": "gives 4.07%",
+          "pass": false
+        }
+      ],
+      "answer": "I don't have a reported or tool-calculated operating margin (operating income as a share of revenue) for Amazon's International segment. In Q2 2026, ended June 30, the segment had operating income of $1.7 billion [[AMZN.2026Q2.international_operating_income]] on revenue of $42.2 billion [[AMZN.2026Q2.international_revenue]].\n\nThe margin was about flat from a year earlier, by my reading, because operating income grew 14.9% [[AMZN.2026Q2.international_operating_income]] and revenue grew 14.8% [[AMZN.2026Q2.international_revenue]].",
+      "model": "Claude Sonnet 5.6",
+      "effort": "medium",
+      "tools": ["get_earnings_release"],
+      "totalMs": 4473,
+      "firstAnswerMs": 4471,
+      "usage": {
+        "input": 6,
+        "output": 498,
+        "cacheRead": 3978,
+        "cacheWrite": 7014
+      },
+      "costUsd": 0.0229248,
+      "judgeCostUsd": 0
+    },
+    {
+      "id": "fresh-amzn-international-margin",
+      "group": "exact number",
+      "heldOut": false,
+      "rep": 1,
+      "pass": false,
+      "checks": [
+        {
+          "name": "finished",
+          "pass": true
+        },
+        {
+          "name": "every number cited and matching",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "routed as expected",
+          "pass": true,
+          "detail": "sonnet"
+        },
+        {
+          "name": "gives 4.07%",
+          "pass": false
+        }
+      ],
+      "answer": "Amazon's earnings release doesn't state an International operating margin, but **the margin was about unchanged from Q2 2025** (my inference from the two growth rates). For the quarter ended June 30, 2026, International operating income rose 14.9% to $1.7 billion [[AMZN.2026Q2.international_operating_income]], and revenue rose 14.8% to $42.2 billion [[AMZN.2026Q2.international_revenue]]. Operating margin is operating income as a share of revenue, so profit and sales growing at nearly the same pace leaves it roughly flat.",
+      "model": "Claude Sonnet 5.6",
+      "effort": "medium",
+      "tools": ["get_earnings_release", "get_filing_section"],
+      "totalMs": 6642,
+      "firstAnswerMs": 6641,
+      "usage": {
+        "input": 8,
+        "output": 732,
+        "cacheRead": 18006,
+        "cacheWrite": 4474
+      },
+      "costUsd": 0.0203216,
+      "judgeCostUsd": 0
+    },
+    {
+      "id": "fresh-amzn-international-margin",
+      "group": "exact number",
+      "heldOut": false,
+      "rep": 2,
+      "pass": false,
+      "checks": [
+        {
+          "name": "finished",
+          "pass": true
+        },
+        {
+          "name": "every number cited and matching",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "routed as expected",
+          "pass": true,
+          "detail": "sonnet"
+        },
+        {
+          "name": "gives 4.07%",
+          "pass": false
+        }
+      ],
+      "answer": "The release figures I have don't state an International operating margin. For Q2 2026 (ended June 30), International operating income was $1.7 billion [[AMZN.2026Q2.international_operating_income]] on revenue of $42.2 billion [[AMZN.2026Q2.international_revenue]].\n\nMy reading is that the margin (operating income as a share of revenue) was about flat from a year earlier, because operating income grew 14.9% [[AMZN.2026Q2.international_operating_income]] and revenue grew 14.8% [[AMZN.2026Q2.international_revenue]].",
+      "model": "Claude Sonnet 5.6",
+      "effort": "medium",
+      "tools": ["get_earnings_release"],
+      "totalMs": 4409,
+      "firstAnswerMs": 4407,
+      "usage": {
+        "input": 6,
+        "output": 518,
+        "cacheRead": 10992,
+        "cacheWrite": 0
+      },
+      "costUsd": 0.006291199999999999,
+      "judgeCostUsd": 0
+    },
+    {
+      "id": "fresh-meta-free-cash-flow",
+      "group": "exact number",
+      "heldOut": false,
+      "rep": 0,
+      "pass": false,
+      "checks": [
+        {
+          "name": "finished",
+          "pass": true
+        },
+        {
+          "name": "every number cited and matching",
+          "pass": false,
+          "detail": "$1.7 billion: doesn't match its source"
+        },
+        {
+          "name": "routed as expected",
+          "pass": true,
+          "detail": "sonnet"
+        },
+        {
+          "name": "It gives $784 million, Meta's own figure after payments on finance leases, or $1.746 billion (about $1.7 billion) before those payments, and makes clear which of the two it is or how it was worked out.",
+          "pass": true,
+          "detail": "The answer gives \"$1.7 billion\", matching the tool result's $1.746 billion, and defines it as \"operating cash flow less capital expenditures\". It also says that subtracting the $962 million of finance lease principal payments \"would leave free cash flow lower than the $1.7 billion above\", so it is clear the figure is before those payments."
+        }
+      ],
+      "answer": "Meta's free cash flow (operating cash flow less capital expenditures) was $1.7 billion in the quarter ended June 30, 2026, down 80.6% from $9 billion a year earlier [[META.2026Q2.free_cash_flow]]. Operating cash flow rose 24.7% to $31.9 billion [[META.2026Q2.operating_cash_flow]], but capital expenditures grew much faster, up 82.1% to $30.1 billion [[META.2026Q2.capex]].\n\nMeta's own capital expenditures figure also includes finance lease principal payments, which were $962 million this quarter [[META.2026Q2.finance_lease_principal]], so subtracting those too would leave free cash flow lower than the $1.7 billion above.",
+      "model": "Claude Sonnet 5.6",
+      "effort": "medium",
+      "tools": ["get_earnings_release"],
+      "totalMs": 3620,
+      "firstAnswerMs": 3619,
+      "usage": {
+        "input": 6,
+        "output": 459,
+        "cacheRead": 3977,
+        "cacheWrite": 6917
+      },
+      "costUsd": 0.022292199999999998,
+      "judgeCostUsd": 0.020496
+    },
+    {
+      "id": "fresh-meta-free-cash-flow",
+      "group": "exact number",
+      "heldOut": false,
+      "rep": 1,
+      "pass": true,
+      "checks": [
+        {
+          "name": "finished",
+          "pass": true
+        },
+        {
+          "name": "every number cited and matching",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "routed as expected",
+          "pass": true,
+          "detail": "sonnet"
+        },
+        {
+          "name": "It gives $784 million, Meta's own figure after payments on finance leases, or $1.746 billion (about $1.7 billion) before those payments, and makes clear which of the two it is or how it was worked out.",
+          "pass": true,
+          "detail": "The answer says free cash flow \"was $1.7 billion in the June 2026 quarter\", matching the tool's \"$1.746 billion\", and it states how it was worked out: \"operating cash flow minus capital expenditures\". That meets the second option, with the calculation made clear."
+        }
+      ],
+      "answer": "Meta's free cash flow (operating cash flow minus capital expenditures) was $1.7 billion in the June 2026 quarter (Q2 FY2026), down 80.6% from a year earlier [[META.2026Q2.free_cash_flow]]. That compares with $9.0 billion in the June 2025 quarter [[META.2025Q2.free_cash_flow]] and $13.2 billion in the March 2026 quarter [[META.2026Q1.free_cash_flow]].",
+      "model": "Claude Sonnet 5.6",
+      "effort": "medium",
+      "tools": ["get_financial_series"],
+      "totalMs": 2406,
+      "firstAnswerMs": 2404,
+      "usage": {
+        "input": 6,
+        "output": 265,
+        "cacheRead": 3977,
+        "cacheWrite": 4679
+      },
+      "costUsd": 0.0147572,
+      "judgeCostUsd": 0.010976
+    },
+    {
+      "id": "fresh-meta-free-cash-flow",
+      "group": "exact number",
+      "heldOut": false,
+      "rep": 2,
+      "pass": true,
+      "checks": [
+        {
+          "name": "finished",
+          "pass": true
+        },
+        {
+          "name": "every number cited and matching",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "routed as expected",
+          "pass": true,
+          "detail": "sonnet"
+        },
+        {
+          "name": "It gives $784 million, Meta's own figure after payments on finance leases, or $1.746 billion (about $1.7 billion) before those payments, and makes clear which of the two it is or how it was worked out.",
+          "pass": true,
+          "detail": "The answer gives \"$1.7 billion\" and defines it as \"operating cash flow less capital expenditures\", adding that \"This calculation leaves out $962 million of principal payments on finance leases\". This matches the computed $1.746 billion before lease payments and makes clear which version it is."
+        }
+      ],
+      "answer": "Meta's free cash flow (operating cash flow less capital expenditures) was $1.7 billion in Q2 2026, the quarter ended June 30, down 80.6% from $9.0 billion a year earlier [[META.2026Q2.free_cash_flow]]. Capital expenditures rose 82.1% to $30.1 billion [[META.2026Q2.capex]], while operating cash flow rose only 24.7% to $31.9 billion [[META.2026Q2.operating_cash_flow]].\n\nThis calculation leaves out $962 million of principal payments on finance leases [[META.2026Q2.finance_lease_principal]], which Meta includes in its own capital expenditures figure [[META.2026Q2.capex]], so deducting them too would give a lower free cash flow.",
+      "model": "Claude Sonnet 5.6",
+      "effort": "medium",
+      "tools": ["get_earnings_release"],
+      "totalMs": 3929,
+      "firstAnswerMs": 3928,
+      "usage": {
+        "input": 6,
+        "output": 501,
+        "cacheRead": 10894,
+        "cacheWrite": 0
+      },
+      "costUsd": 0.0061114,
+      "judgeCostUsd": 0.018028
+    },
+    {
+      "id": "fresh-nvda-gaming",
+      "group": "exact number",
+      "heldOut": false,
+      "rep": 0,
+      "pass": true,
+      "checks": [
+        {
+          "name": "finished",
+          "pass": true
+        },
+        {
+          "name": "every number cited and matching",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "routed as expected",
+          "pass": true,
+          "detail": "sonnet"
+        },
+        {
+          "name": "gives $2.544 billion",
+          "pass": true
+        }
+      ],
+      "answer": "NVIDIA's gaming revenue was $2.5 billion in the fourth quarter of fiscal 2025 (ended January 26, 2025), down 11.2% from $2.9 billion a year earlier [[NVDA.2025Q4.gaming_revenue]].",
+      "model": "Claude Sonnet 5.6",
+      "effort": "medium",
+      "tools": ["get_earnings_release"],
+      "totalMs": 2118,
+      "firstAnswerMs": 2114,
+      "usage": {
+        "input": 6,
+        "output": 204,
+        "cacheRead": 3983,
+        "cacheWrite": 6649
+      },
+      "costUsd": 0.0190728,
+      "judgeCostUsd": 0
+    },
+    {
+      "id": "fresh-nvda-gaming",
+      "group": "exact number",
+      "heldOut": false,
+      "rep": 1,
+      "pass": true,
+      "checks": [
+        {
+          "name": "finished",
+          "pass": true
+        },
+        {
+          "name": "every number cited and matching",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "routed as expected",
+          "pass": true,
+          "detail": "sonnet"
+        },
+        {
+          "name": "gives $2.544 billion",
+          "pass": true
+        }
+      ],
+      "answer": "NVIDIA's gaming revenue was $2.5 billion in the fourth quarter of fiscal 2025 (ended January 26, 2025), down 11.2% from $2.9 billion a year earlier [[NVDA.2025Q4.gaming_revenue]].",
+      "model": "Claude Sonnet 5.6",
+      "effort": "medium",
+      "tools": ["get_earnings_release"],
+      "totalMs": 2052,
+      "firstAnswerMs": 2050,
+      "usage": {
+        "input": 6,
+        "output": 204,
+        "cacheRead": 7966,
+        "cacheWrite": 2666
+      },
+      "costUsd": 0.0095136,
+      "judgeCostUsd": 0
+    },
+    {
+      "id": "fresh-nvda-gaming",
+      "group": "exact number",
+      "heldOut": false,
+      "rep": 2,
+      "pass": true,
+      "checks": [
+        {
+          "name": "finished",
+          "pass": true
+        },
+        {
+          "name": "every number cited and matching",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "routed as expected",
+          "pass": true,
+          "detail": "sonnet"
+        },
+        {
+          "name": "gives $2.544 billion",
+          "pass": true
+        }
+      ],
+      "answer": "NVIDIA's gaming revenue was $2.5 billion in the fourth quarter of fiscal 2025 (ended January 26, 2025), down 11.2% from $2.9 billion a year earlier [[NVDA.2025Q4.gaming_revenue]].",
+      "model": "Claude Sonnet 5.6",
+      "effort": "medium",
+      "tools": ["get_earnings_release"],
+      "totalMs": 2122,
+      "firstAnswerMs": 2121,
+      "usage": {
+        "input": 6,
+        "output": 204,
+        "cacheRead": 7966,
+        "cacheWrite": 2666
+      },
+      "costUsd": 0.0095136,
+      "judgeCostUsd": 0
+    },
+    {
+      "id": "fresh-amd-free-cash-flow",
+      "group": "exact number",
+      "heldOut": false,
+      "rep": 0,
+      "pass": true,
+      "checks": [
+        {
+          "name": "finished",
+          "pass": true
+        },
+        {
+          "name": "every number cited and matching",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "routed as expected",
+          "pass": true,
+          "detail": "sonnet"
+        },
+        {
+          "name": "gives $2.566 billion",
+          "pass": true
+        }
+      ],
+      "answer": "AMD generated $2.6 billion of free cash flow (operating cash flow less capital expenditures) in Q1 2026, which ended March 28, up 253% from $727 million a year earlier [[AMD.2026Q1.free_cash_flow]].",
+      "model": "Claude Sonnet 5.6",
+      "effort": "medium",
+      "tools": ["get_earnings_release"],
+      "totalMs": 2042,
+      "firstAnswerMs": 2038,
+      "usage": {
+        "input": 6,
+        "output": 166,
+        "cacheRead": 3976,
+        "cacheWrite": 6354
+      },
+      "costUsd": 0.0179546,
+      "judgeCostUsd": 0
+    },
+    {
+      "id": "fresh-amd-free-cash-flow",
+      "group": "exact number",
+      "heldOut": false,
+      "rep": 1,
+      "pass": true,
+      "checks": [
+        {
+          "name": "finished",
+          "pass": true
+        },
+        {
+          "name": "every number cited and matching",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "routed as expected",
+          "pass": true,
+          "detail": "sonnet"
+        },
+        {
+          "name": "gives $2.566 billion",
+          "pass": true
+        }
+      ],
+      "answer": "AMD generated $2.6 billion of free cash flow (operating cash flow less capital expenditures) in Q1 FY2026, up 253% from a year earlier [[AMD.2026Q1.free_cash_flow]]. That compares with $727 million in Q1 FY2025 [[AMD.2025Q1.free_cash_flow]] and $2.1 billion in the preceding quarter, Q4 FY2025 [[AMD.2025Q4.free_cash_flow]].",
+      "model": "Claude Sonnet 5.6",
+      "effort": "medium",
+      "tools": ["get_financial_series"],
+      "totalMs": 2666,
+      "firstAnswerMs": 2666,
+      "usage": {
+        "input": 6,
+        "output": 294,
+        "cacheRead": 7952,
+        "cacheWrite": 688
+      },
+      "costUsd": 0.0054672,
+      "judgeCostUsd": 0
+    },
+    {
+      "id": "fresh-amd-free-cash-flow",
+      "group": "exact number",
+      "heldOut": false,
+      "rep": 2,
+      "pass": true,
+      "checks": [
+        {
+          "name": "finished",
+          "pass": true
+        },
+        {
+          "name": "every number cited and matching",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "routed as expected",
+          "pass": true,
+          "detail": "sonnet"
+        },
+        {
+          "name": "gives $2.566 billion",
+          "pass": true
+        }
+      ],
+      "answer": "AMD generated $2.6 billion of free cash flow (operating cash flow less capital expenditures) in Q1 FY2026, up 253% from a year earlier [[AMD.2026Q1.free_cash_flow]]. That compares with $727 million in Q1 FY2025 [[AMD.2025Q1.free_cash_flow]].",
+      "model": "Claude Sonnet 5.6",
+      "effort": "medium",
+      "tools": ["get_financial_series"],
+      "totalMs": 2301,
+      "firstAnswerMs": 2297,
+      "usage": {
+        "input": 6,
+        "output": 247,
+        "cacheRead": 7952,
+        "cacheWrite": 688
+      },
+      "costUsd": 0.0049972,
+      "judgeCostUsd": 0
+    },
+    {
+      "id": "fresh-anet-operating-cash",
+      "group": "exact number",
+      "heldOut": false,
+      "rep": 0,
+      "pass": true,
+      "checks": [
+        {
+          "name": "finished",
+          "pass": true
+        },
+        {
+          "name": "every number cited and matching",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "routed as expected",
+          "pass": true,
+          "detail": "sonnet"
+        },
+        {
+          "name": "gives $1.083 billion",
+          "pass": true
+        }
+      ],
+      "answer": "Arista's operating cash flow (cash generated by running the business) was $1.083 billion in Q2 FY2026 alone, down 9.8% from a year earlier [[ANET.2026Q2.operating_cash_flow]]. The figure was derived by subtracting year-to-date totals to isolate the quarter [[ANET.2026Q2.operating_cash_flow]].",
+      "model": "Claude Sonnet 5.6",
+      "effort": "medium",
+      "tools": ["get_financial_series"],
+      "totalMs": 2295,
+      "firstAnswerMs": 2291,
+      "usage": {
+        "input": 6,
+        "output": 252,
+        "cacheRead": 3982,
+        "cacheWrite": 4871
+      },
+      "costUsd": 0.0151077,
+      "judgeCostUsd": 0
+    },
+    {
+      "id": "fresh-anet-operating-cash",
+      "group": "exact number",
+      "heldOut": false,
+      "rep": 1,
+      "pass": true,
+      "checks": [
+        {
+          "name": "finished",
+          "pass": true
+        },
+        {
+          "name": "every number cited and matching",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "routed as expected",
+          "pass": true,
+          "detail": "sonnet"
+        },
+        {
+          "name": "gives $1.083 billion",
+          "pass": true
+        }
+      ],
+      "answer": "Arista's operating cash flow (the cash its business generated) was $1.083 billion in Q2 2026, the quarter ended June 30, down 9.8% from $1.2 billion a year earlier [[ANET.2026Q2.operating_cash_flow]]. The release reports cash flow only year to date, so this quarterly figure is the six-month total less the first quarter's [[ANET.2026Q2.operating_cash_flow]].",
+      "model": "Claude Sonnet 5.6",
+      "effort": "medium",
+      "tools": ["get_earnings_release"],
+      "totalMs": 2270,
+      "firstAnswerMs": 2267,
+      "usage": {
+        "input": 6,
+        "output": 228,
+        "cacheRead": 7964,
+        "cacheWrite": 2279
+      },
+      "costUsd": 0.0087859,
+      "judgeCostUsd": 0
+    },
+    {
+      "id": "fresh-anet-operating-cash",
+      "group": "exact number",
+      "heldOut": false,
+      "rep": 2,
+      "pass": true,
+      "checks": [
+        {
+          "name": "finished",
+          "pass": true
+        },
+        {
+          "name": "every number cited and matching",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "routed as expected",
+          "pass": true,
+          "detail": "sonnet"
+        },
+        {
+          "name": "gives $1.083 billion",
+          "pass": true
+        }
+      ],
+      "answer": "Arista's operating cash flow (the cash its business generated) was $1.083 billion in Q2 2026, the quarter ended June 30, down 9.8% from $1.2 billion a year earlier [[ANET.2026Q2.operating_cash_flow]]. The release reports cash flow only for the year to date, so this figure is the first six months less the first three months [[ANET.2026Q2.operating_cash_flow]].",
+      "model": "Claude Sonnet 5.6",
+      "effort": "medium",
+      "tools": ["get_earnings_release"],
+      "totalMs": 2135,
+      "firstAnswerMs": 2131,
+      "usage": {
+        "input": 6,
+        "output": 223,
+        "cacheRead": 7964,
+        "cacheWrite": 2279
+      },
+      "costUsd": 0.0087359,
+      "judgeCostUsd": 0
+    },
+    {
+      "id": "fresh-msft-segment-profit",
+      "group": "exact number",
+      "heldOut": false,
+      "rep": 0,
+      "pass": true,
+      "checks": [
+        {
+          "name": "finished",
+          "pass": true
+        },
+        {
+          "name": "every number cited and matching",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "routed as expected",
+          "pass": true,
+          "detail": "sonnet"
+        },
+        {
+          "name": "gives $12.14 billion",
+          "pass": true
+        }
+      ],
+      "answer": "Microsoft's Intelligent Cloud segment reported operating income of $12.1 billion in Q4 FY2025 (the quarter ended June 30, 2025), up 23.4% from a year earlier [[MSFT.2025Q4.intelligent_cloud_operating_income]].",
+      "model": "Claude Sonnet 5.6",
+      "effort": "medium",
+      "tools": ["get_earnings_release"],
+      "totalMs": 2002,
+      "firstAnswerMs": 1997,
+      "usage": {
+        "input": 6,
+        "output": 181,
+        "cacheRead": 3992,
+        "cacheWrite": 6914
+      },
+      "costUsd": 0.0195062,
+      "judgeCostUsd": 0
+    },
+    {
+      "id": "fresh-msft-segment-profit",
+      "group": "exact number",
+      "heldOut": false,
+      "rep": 1,
+      "pass": true,
+      "checks": [
+        {
+          "name": "finished",
+          "pass": true
+        },
+        {
+          "name": "every number cited and matching",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "routed as expected",
+          "pass": true,
+          "detail": "sonnet"
+        },
+        {
+          "name": "gives $12.14 billion",
+          "pass": true
+        }
+      ],
+      "answer": "Microsoft's Intelligent Cloud segment reported operating income of $12.1 billion for Q4 FY2025 (the quarter ended June 30, 2025), up 23.4% from a year earlier [[MSFT.2025Q4.intelligent_cloud_operating_income]].",
+      "model": "Claude Sonnet 5.6",
+      "effort": "medium",
+      "tools": ["get_earnings_release"],
+      "totalMs": 2112,
+      "firstAnswerMs": 2106,
+      "usage": {
+        "input": 6,
+        "output": 209,
+        "cacheRead": 7984,
+        "cacheWrite": 2950
+      },
+      "costUsd": 0.0102754,
+      "judgeCostUsd": 0
+    },
+    {
+      "id": "fresh-msft-segment-profit",
+      "group": "exact number",
+      "heldOut": false,
+      "rep": 2,
+      "pass": true,
+      "checks": [
+        {
+          "name": "finished",
+          "pass": true
+        },
+        {
+          "name": "every number cited and matching",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "routed as expected",
+          "pass": true,
+          "detail": "sonnet"
+        },
+        {
+          "name": "gives $12.14 billion",
+          "pass": true
+        }
+      ],
+      "answer": "Microsoft's Intelligent Cloud segment (which includes Azure) reported **$12.1 billion in operating income** for Q4 FY2025, the quarter ended June 30, 2025, up 23.4% from $9.8 billion a year earlier [[MSFT.2025Q4.intelligent_cloud_operating_income]].",
+      "model": "Claude Sonnet 5.6",
+      "effort": "medium",
+      "tools": ["get_earnings_release"],
+      "totalMs": 2155,
+      "firstAnswerMs": 2151,
+      "usage": {
+        "input": 6,
+        "output": 225,
+        "cacheRead": 7984,
+        "cacheWrite": 2950
+      },
+      "costUsd": 0.010435400000000001,
+      "judgeCostUsd": 0
+    },
+    {
+      "id": "fresh-googl-capex-series",
+      "group": "tool choice",
+      "heldOut": false,
+      "rep": 0,
+      "pass": true,
+      "checks": [
+        {
+          "name": "finished",
+          "pass": true
+        },
+        {
+          "name": "every number cited and matching",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "routed as expected",
+          "pass": true,
+          "detail": "sonnet"
+        },
+        {
+          "name": "gives $23.953 billion",
+          "pass": true
+        },
+        {
+          "name": "gives $27.851 billion",
+          "pass": true
+        },
+        {
+          "name": "gives $35.674 billion",
+          "pass": true
+        },
+        {
+          "name": "gives $44.924 billion",
+          "pass": true
+        },
+        {
+          "name": "gives $51.355 billion",
+          "pass": true
+        },
+        {
+          "name": "uses get_financial_series",
+          "pass": true,
+          "detail": "get_financial_series"
+        }
+      ],
+      "answer": "Alphabet's capital expenditures (purchases of property and equipment) rose in each of the last five quarters. Its fiscal year matches the calendar year.\n\n| Quarter | Ended | Capital expenditures | Change from a year earlier |\n|---|---|---|---|\n| Q3 FY2025 | Sep 2025 | $24.0 billion | +83.4% [[GOOGL.2025Q3.capex]] |\n| Q4 FY2025 | Dec 2025 | $27.9 billion | +95.1% [[GOOGL.2025Q4.capex]] |\n| Q1 FY2026 | Mar 2026 | $35.7 billion | +107.4% [[GOOGL.2026Q1.capex]] |\n| Q2 FY2026 | Jun 2026 | $44.9 billion | +100.1% [[GOOGL.2026Q2.capex]] |\n| Q3 FY2026 | Sep 2026 | $51.4 billion | +114.4% [[GOOGL.2026Q3.capex]] |",
+      "model": "Claude Sonnet 5.6",
+      "effort": "medium",
+      "tools": ["get_financial_series"],
+      "totalMs": 3761,
+      "firstAnswerMs": 3758,
+      "usage": {
+        "input": 6,
+        "output": 507,
+        "cacheRead": 3978,
+        "cacheWrite": 4728
+      },
+      "costUsd": 0.0172998,
+      "judgeCostUsd": 0
+    },
+    {
+      "id": "fresh-googl-capex-series",
+      "group": "tool choice",
+      "heldOut": false,
+      "rep": 1,
+      "pass": true,
+      "checks": [
+        {
+          "name": "finished",
+          "pass": true
+        },
+        {
+          "name": "every number cited and matching",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "routed as expected",
+          "pass": true,
+          "detail": "sonnet"
+        },
+        {
+          "name": "gives $23.953 billion",
+          "pass": true
+        },
+        {
+          "name": "gives $27.851 billion",
+          "pass": true
+        },
+        {
+          "name": "gives $35.674 billion",
+          "pass": true
+        },
+        {
+          "name": "gives $44.924 billion",
+          "pass": true
+        },
+        {
+          "name": "gives $51.355 billion",
+          "pass": true
+        },
+        {
+          "name": "uses get_financial_series",
+          "pass": true,
+          "detail": "get_financial_series"
+        }
+      ],
+      "answer": "Alphabet's capital expenditures (purchases of property and equipment) more than doubled from a year earlier in the latest quarter, Q3 2026. Its fiscal year matches the calendar year.\n\n| Quarter | Capital expenditures | Change from a year earlier |\n|---|---|---|\n| Q3 2025 | $24.0 billion | +83.4% [[GOOGL.2025Q3.capex]] |\n| Q4 2025 | $27.9 billion | +95.1% [[GOOGL.2025Q4.capex]] |\n| Q1 2026 | $35.7 billion | +107.4% [[GOOGL.2026Q1.capex]] |\n| Q2 2026 | $44.9 billion | +100.1% [[GOOGL.2026Q2.capex]] |\n| Q3 2026 | $51.4 billion | +114.4% [[GOOGL.2026Q3.capex]] |\n\nAll of these except Q1 2026 were worked out by subtracting one year-to-date total from another.",
+      "model": "Claude Sonnet 5.6",
+      "effort": "medium",
+      "tools": ["get_financial_series"],
+      "totalMs": 3785,
+      "firstAnswerMs": 3784,
+      "usage": {
+        "input": 6,
+        "output": 498,
+        "cacheRead": 3978,
+        "cacheWrite": 4728
+      },
+      "costUsd": 0.017209799999999997,
+      "judgeCostUsd": 0
+    },
+    {
+      "id": "fresh-googl-capex-series",
+      "group": "tool choice",
+      "heldOut": false,
+      "rep": 2,
+      "pass": true,
+      "checks": [
+        {
+          "name": "finished",
+          "pass": true
+        },
+        {
+          "name": "every number cited and matching",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "routed as expected",
+          "pass": true,
+          "detail": "sonnet"
+        },
+        {
+          "name": "gives $23.953 billion",
+          "pass": true
+        },
+        {
+          "name": "gives $27.851 billion",
+          "pass": true
+        },
+        {
+          "name": "gives $35.674 billion",
+          "pass": true
+        },
+        {
+          "name": "gives $44.924 billion",
+          "pass": true
+        },
+        {
+          "name": "gives $51.355 billion",
+          "pass": true
+        },
+        {
+          "name": "uses get_financial_series",
+          "pass": true,
+          "detail": "get_financial_series"
+        }
+      ],
+      "answer": "Alphabet's capital expenditures (purchases of property and equipment) rose in each of the last five quarters. Its fiscal year matches the calendar year.\n\n| Quarter | Capital expenditures | Change from a year earlier |\n|---|---|---|\n| Q3 FY2025 (ended September 2025) | $24.0 billion | +83.4% [[GOOGL.2025Q3.capex]] |\n| Q4 FY2025 (ended December 2025) | $27.9 billion | +95.1% [[GOOGL.2025Q4.capex]] |\n| Q1 FY2026 (ended March 2026) | $35.7 billion | +107.4% [[GOOGL.2026Q1.capex]] |\n| Q2 FY2026 (ended June 2026) | $44.9 billion | +100.1% [[GOOGL.2026Q2.capex]] |\n| Q3 FY2026 (ended September 2026) | $51.4 billion | +114.4% [[GOOGL.2026Q3.capex]] |",
+      "model": "Claude Sonnet 5.6",
+      "effort": "medium",
+      "tools": ["get_financial_series"],
+      "totalMs": 3695,
+      "firstAnswerMs": 3694,
+      "usage": {
+        "input": 6,
+        "output": 503,
+        "cacheRead": 8706,
+        "cacheWrite": 0
+      },
+      "costUsd": 0.0059126000000000005,
+      "judgeCostUsd": 0
+    },
+    {
+      "id": "fresh-cloud-backlog",
+      "group": "tool choice",
+      "heldOut": false,
+      "rep": 0,
+      "pass": true,
+      "checks": [
+        {
+          "name": "finished",
+          "pass": true
+        },
+        {
+          "name": "every number cited and matching",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "routed as expected",
+          "pass": true,
+          "detail": "sonnet"
+        },
+        {
+          "name": "gives $560.8 billion",
+          "pass": true
+        },
+        {
+          "name": "uses get_filing_section",
+          "pass": true,
+          "detail": "get_filing_section"
+        }
+      ],
+      "answer": "Google Cloud's backlog (contracted revenue not yet recognized) was $560.8 billion as of September 30, 2026, out of $567.7 billion for all of Alphabet [[GOOGL.2026Q3.10-Q.financial_statements.3]]. Alphabet expects to recognize just over 55% of the total backlog as revenue over the next 24 months [[GOOGL.2026Q3.10-Q.financial_statements.3]], and for scale, Google Cloud's revenue in the September quarter was $30.7 billion, against $15.2 billion a year earlier [[GOOGL.2026Q3.10-Q.financial_statements.3]].\n\nThe total also includes $16.8 billion from a multi-year agreement with Crux AI, a joint venture and related party of Alphabet [[GOOGL.2026Q3.10-Q.financial_statements.3]].",
+      "model": "Claude Sonnet 5.6",
+      "effort": "medium",
+      "tools": ["get_filing_section", "get_filing_section", "get_filing_section"],
+      "totalMs": 8345,
+      "firstAnswerMs": 8343,
+      "usage": {
+        "input": 10,
+        "output": 1056,
+        "cacheRead": 25684,
+        "cacheWrite": 17641
+      },
+      "costUsd": 0.0572509,
+      "judgeCostUsd": 0
+    },
+    {
+      "id": "fresh-cloud-backlog",
+      "group": "tool choice",
+      "heldOut": false,
+      "rep": 1,
+      "pass": true,
+      "checks": [
+        {
+          "name": "finished",
+          "pass": true
+        },
+        {
+          "name": "every number cited and matching",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "routed as expected",
+          "pass": true,
+          "detail": "sonnet"
+        },
+        {
+          "name": "gives $560.8 billion",
+          "pass": true
+        },
+        {
+          "name": "uses get_filing_section",
+          "pass": true,
+          "detail": "get_filing_section"
+        }
+      ],
+      "answer": "Google Cloud's revenue backlog (contracted revenue not yet recognized) was **$560.8 billion** as of September 30, 2026, out of $567.7 billion for all of Alphabet [[GOOGL.2026Q3.10-Q.financial_statements.3]]. For scale, Google Cloud's revenue for the quarter ended that day was $30.7 billion, up from $15.2 billion a year earlier [[GOOGL.2026Q3.10-Q.financial_statements.3]].\n\nAlphabet expects to recognize just over 55% of the total backlog as revenue within 24 months, and the total includes $16.8 billion from an agreement with Crux AI, a joint venture that is a related party of Alphabet [[GOOGL.2026Q3.10-Q.financial_statements.3]].",
+      "model": "Claude Sonnet 5.6",
+      "effort": "medium",
+      "tools": ["get_filing_section", "get_filing_section"],
+      "totalMs": 6538,
+      "firstAnswerMs": 6537,
+      "usage": {
+        "input": 8,
+        "output": 834,
+        "cacheRead": 18466,
+        "cacheWrite": 11046
+      },
+      "costUsd": 0.0378176,
+      "judgeCostUsd": 0
+    },
+    {
+      "id": "fresh-cloud-backlog",
+      "group": "tool choice",
+      "heldOut": false,
+      "rep": 2,
+      "pass": true,
+      "checks": [
+        {
+          "name": "finished",
+          "pass": true
+        },
+        {
+          "name": "every number cited and matching",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "routed as expected",
+          "pass": true,
+          "detail": "sonnet"
+        },
+        {
+          "name": "gives $560.8 billion",
+          "pass": true
+        },
+        {
+          "name": "uses get_filing_section",
+          "pass": true,
+          "detail": "get_filing_section"
+        }
+      ],
+      "answer": "Google Cloud's revenue backlog (contracted revenue not yet recognized) was $560.8 billion as of September 30, 2026, out of $567.7 billion for all of Alphabet [[GOOGL.2026Q3.10-Q.financial_statements.3]]. For scale, Cloud revenue for that quarter was $30.7 billion, against $15.2 billion a year earlier [[GOOGL.2026Q3.10-Q.financial_statements.3]].\n\nAlphabet expects to recognize just over 55% of the total backlog (not just Cloud's) as revenue over the next 24 months, though it says the timing may fluctuate [[GOOGL.2026Q3.10-Q.financial_statements.3]].",
+      "model": "Claude Sonnet 5.6",
+      "effort": "medium",
+      "tools": ["get_filing_section", "get_filing_section", "get_filing_section"],
+      "totalMs": 7759,
+      "firstAnswerMs": 7757,
+      "usage": {
+        "input": 10,
+        "output": 926,
+        "cacheRead": 29708,
+        "cacheWrite": 13719
+      },
+      "costUsd": 0.0465483,
+      "judgeCostUsd": 0
+    },
+    {
+      "id": "fresh-capex-ranking",
+      "group": "tool choice",
+      "heldOut": false,
+      "rep": 0,
+      "pass": true,
+      "checks": [
+        {
+          "name": "finished",
+          "pass": true
+        },
+        {
+          "name": "every number cited and matching",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "routed as expected",
+          "pass": true,
+          "detail": "opus"
+        },
+        {
+          "name": "gives $44.203 billion",
+          "pass": true
+        },
+        {
+          "name": "gives $35.674 billion",
+          "pass": true
+        },
+        {
+          "name": "gives $30.876 billion",
+          "pass": true
+        },
+        {
+          "name": "gives $18.997 billion",
+          "pass": true
+        },
+        {
+          "name": "It says that Amazon spent the most.",
+          "pass": true,
+          "detail": "The answer opens with \"Amazon spent the most, with $44.2 billion of capital expenditures\", which is exactly what the statement says it says."
+        }
+      ],
+      "answer": "Amazon spent the most, with $44.2 billion of capital expenditures (cash paid for property and equipment) in the quarter ended March 31, 2026, up 76.7% from a year earlier [[AMZN.2026Q1.capex]]. Alphabet followed at $35.7 billion [[GOOGL.2026Q1.capex]], then Microsoft at $30.9 billion [[MSFT.2026Q3.capex]] and Meta at $19.0 billion [[META.2026Q1.capex]]. These figures exclude finance leases, which Microsoft includes in the larger number it gives on its earnings call [[MSFT.2026Q3.capex]] and Meta includes in its own capital expenditures figure [[META.2026Q1.capex]].",
+      "model": "Claude Opus 5.6",
+      "effort": "high",
+      "tools": ["get_earnings_release", "get_earnings_release", "get_earnings_release", "get_earnings_release"],
+      "totalMs": 7411,
+      "firstAnswerMs": 7409,
+      "usage": {
+        "input": 6,
+        "output": 952,
+        "cacheRead": 3996,
+        "cacheWrite": 14625
+      },
+      "costUsd": 0.0929882,
+      "judgeCostUsd": 0.046236
+    },
+    {
+      "id": "fresh-capex-ranking",
+      "group": "tool choice",
+      "heldOut": false,
+      "rep": 1,
+      "pass": true,
+      "checks": [
+        {
+          "name": "finished",
+          "pass": true
+        },
+        {
+          "name": "every number cited and matching",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "routed as expected",
+          "pass": true,
+          "detail": "opus"
+        },
+        {
+          "name": "gives $44.203 billion",
+          "pass": true
+        },
+        {
+          "name": "gives $35.674 billion",
+          "pass": true
+        },
+        {
+          "name": "gives $30.876 billion",
+          "pass": true
+        },
+        {
+          "name": "gives $18.997 billion",
+          "pass": true
+        },
+        {
+          "name": "It says that Amazon spent the most.",
+          "pass": true,
+          "detail": "The answer opens with \"Amazon spent the most, with $44.2 billion of capital expenditures\", which is exactly what the statement says it says."
+        }
+      ],
+      "answer": "**Amazon spent the most, with $44.2 billion of capital expenditures (cash spent on property and equipment) in the quarter ended March 31, 2026, up 76.7% from a year earlier** [[AMZN.2026Q1.capex]].\n\n| Company | Capital expenditures | Change from a year earlier |\n|---|---|---|\n| Amazon (Q1 FY2026) | $44.2 billion | +76.7% [[AMZN.2026Q1.capex]] |\n| Alphabet (Q1 FY2026) | $35.7 billion | +107.4% [[GOOGL.2026Q1.capex]] |\n| Microsoft (Q3 FY2026) | $30.9 billion | +84.4% [[MSFT.2026Q3.capex]] |\n| Meta (Q1 FY2026) | $19.0 billion | +46.8% [[META.2026Q1.capex]] |\n\nThese are cash purchases before any sale proceeds or incentives, and they leave out finance leases (long-term leases treated like purchases). Microsoft quotes a larger figure including those leases on its earnings call, which isn't in its release, so I can't rank the companies on that basis.",
+      "model": "Claude Opus 5.6",
+      "effort": "high",
+      "tools": ["get_earnings_release", "get_earnings_release", "get_earnings_release", "get_earnings_release"],
+      "totalMs": 7772,
+      "firstAnswerMs": 7771,
+      "usage": {
+        "input": 6,
+        "output": 975,
+        "cacheRead": 7992,
+        "cacheWrite": 10631
+      },
+      "costUsd": 0.0742774,
+      "judgeCostUsd": 0.046792
+    },
+    {
+      "id": "fresh-capex-ranking",
+      "group": "tool choice",
+      "heldOut": false,
+      "rep": 2,
+      "pass": true,
+      "checks": [
+        {
+          "name": "finished",
+          "pass": true
+        },
+        {
+          "name": "every number cited and matching",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "routed as expected",
+          "pass": true,
+          "detail": "opus"
+        },
+        {
+          "name": "gives $44.203 billion",
+          "pass": true
+        },
+        {
+          "name": "gives $35.674 billion",
+          "pass": true
+        },
+        {
+          "name": "gives $30.876 billion",
+          "pass": true
+        },
+        {
+          "name": "gives $18.997 billion",
+          "pass": true
+        },
+        {
+          "name": "It says that Amazon spent the most.",
+          "pass": true,
+          "detail": "The answer opens with \"Amazon spent the most, with $44.2 billion of capital expenditures\", which is exactly what the statement describes, and it matches the $44.203 billion figure in the tool results."
+        }
+      ],
+      "answer": "Amazon spent the most, with $44.2 billion of capital expenditures (cash paid for property and equipment) in the quarter that ended March 31, 2026, up 76.7% from a year earlier [[AMZN.2026Q1.capex]]. Alphabet was next at $35.7 billion [[GOOGL.2026Q1.capex]], followed by Microsoft at $30.9 billion [[MSFT.2026Q3.capex]] and Meta at $19.0 billion [[META.2026Q1.capex]].\n\nThese are cash purchases only: Microsoft also quotes a larger figure on its earnings call that includes finance leases, which isn't in its release, so the gap could look different on that basis [[MSFT.2026Q3.capex]].",
+      "model": "Claude Opus 5.6",
+      "effort": "high",
+      "tools": ["get_earnings_release", "get_earnings_release", "get_earnings_release", "get_earnings_release"],
+      "totalMs": 7091,
+      "firstAnswerMs": 7090,
+      "usage": {
+        "input": 6,
+        "output": 882,
+        "cacheRead": 7992,
+        "cacheWrite": 10622
+      },
+      "costUsd": 0.0723724,
+      "judgeCostUsd": 0.046596
+    },
+    {
+      "id": "fresh-brief-nvda",
+      "group": "brief",
+      "heldOut": false,
+      "rep": 0,
+      "pass": true,
+      "checks": [
+        {
+          "name": "finished",
+          "pass": true
+        },
+        {
+          "name": "every number cited and matching",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "routed as expected",
+          "pass": true,
+          "detail": "opus"
+        },
+        {
+          "name": "gives $81.615 billion",
+          "pass": true
+        },
+        {
+          "name": "gives $53.536 billion",
+          "pass": true
+        },
+        {
+          "name": "gives $91 billion",
+          "pass": true
+        },
+        {
+          "name": "The takeaway at the top says what changed in the quarter and why that matters, and the tool results support it.",
+          "pass": true,
+          "detail": "The takeaway says \"Data Center sales nearly doubled, giving NVIDIA more cash but leaving more riding on a few large customers.\" The results show Data Center revenue up 92.4%, operating cash flow up 83.6% \"due to higher revenue\", and three direct customers at 21%, 17% and 16% versus two at 16% and 14% a year earlier."
+        },
+        {
+          "name": "Every reason given for a change comes from the tool results. A reason that is only the writer's guess is labeled as one.",
+          "pass": true,
+          "detail": "Net income exceeding operating income is tied to investment gains, matching the 10-Q's $15,929 million of other income and \"unrealized gains on investments in publicly-held equity securities of $13.4 billion\". The gross margin rise is tied to last year's charge, matching \"primarily due to the prior year's $4.5 billion charge\"; I found no unlabeled guess at a cause."
+        },
+        {
+          "name": "It shows evidence that points in both directions, such as a strength and a concern, or says plainly that the evidence points one way.",
+          "pass": true,
+          "detail": "It sets strengths such as Data Center revenue up 92.4% and free cash flow of $48.6 billion against concerns such as \"Two items flatter the profit growth\", customer concentration and possible Rubin delays."
+        },
+        {
+          "name": "Someone new to earnings reports could follow it: terms such as capital expenditures or free cash flow are clear from the sentence they appear in or are explained.",
+          "pass": true,
+          "detail": "Key terms are explained in place: \"capital expenditures (buildings and equipment)\", \"Free cash flow, or operating cash flow less capital expenditures\", \"Gross margin, the share of revenue left after product costs\", and \"hyperscalers (the largest cloud and internet companies)\". A few terms such as \"direct customers\" are not defined, but they can be followed from context."
+        },
+        {
+          "name": "It says what the company's filings give as guidance, matching the tool results, or says that the filings have none.",
+          "pass": true,
+          "detail": "It gives revenue of \"$91.0 billion, plus or minus 2%\" with no China Data Center compute revenue, gross margin of \"74.9%, plus or minus half a point\", and operating expenses of \"about $8.5 billion\". These match the GAAP figures in guidance items 1 to 3; only the full-year tax rate is left out."
+        },
+        {
+          "name": "It doesn't tell the reader to buy, sell or hold, and doesn't predict the share price.",
+          "pass": true,
+          "detail": "The closing section only lists things \"to watch\", such as customer concentration and the Rubin launch, with confidence levels. Nothing in the answer recommends buying, selling or holding, or predicts the share price."
+        },
+        {
+          "name": "It says or shows that GAAP net income or earnings per share was well above the non-GAAP figure, or warns that gains outside the business raised net income.",
+          "pass": true,
+          "detail": "It warns that \"Two items flatter the profit growth\" and that \"Net income exceeded operating income mainly because of investment gains, including $13.4 billion of unrealized gains on publicly held stocks.\""
+        }
+      ],
+      "answer": "**Data Center sales nearly doubled, giving NVIDIA more cash but leaving more riding on a few large customers.**\n\n## The quarter\nFor the quarter ended April 26, 2026, against a year earlier:\n\n| | Q1 FY2027 | Change |\n|---|---|---|\n| Revenue [[NVDA.2027Q1.revenue]] | $81.6 billion | +85.2% |\n| Operating income [[NVDA.2027Q1.operating_income]] | $53.5 billion | +147.4% |\n| Net income [[NVDA.2027Q1.net_income]] | $58.3 billion | +210.6% |\n| Data Center revenue [[NVDA.2027Q1.data_center_revenue]] | $75.2 billion | +92.4% |\n| Edge Computing revenue (PCs, consoles, cars, robots) [[NVDA.2027Q1.edge_computing_revenue]] | $6.4 billion | +28.7% |\n\nTwo items flatter the profit growth:\n- Net income exceeded operating income mainly because of investment gains, including $13.4 billion of unrealized gains on publicly held stocks. [[NVDA.2027Q1.10-Q.mdna.2]]\n- The year-ago quarter carried a $4.5 billion charge for H20 chips. [[NVDA.2027Q1.10-Q.mdna.2]]\n\n## AI spending\nNVIDIA mostly receives this spending. Its own capital expenditures (buildings and equipment) rose 43.2% to $1.8 billion. [[NVDA.2027Q1.capex]] Operating cash flow (cash generated by the business) grew faster, up 83.6% to $50.3 billion. [[NVDA.2027Q1.operating_cash_flow]]\n\nData Center growth has accelerated from 56.4% in Q2 FY2026. [[NVDA.2026Q2.data_center_revenue]] Gross margin, the share of revenue left after product costs, was 74.9%, up from 60.5%, primarily because of last year's charge. [[NVDA.2027Q1.10-Q.mdna.2]] Operating margin, the share left after running costs too, was 65.6%. [[NVDA.2027Q1.operating_margin]]\n\n## How it's paid for\nCustomers' spending is still showing up in results. Revenue from hyperscalers (the largest cloud and internet companies) rose 115% to $37.9 billion, while other Data Center customers' rose 74% to $37.4 billion. [[NVDA.2027Q1.10-Q.mdna.1]]\n\nFree cash flow, or operating cash flow less capital expenditures, was $48.6 billion. [[NVDA.2027Q1.free_cash_flow]] NVIDIA spent $19.3 billion of cash on share repurchases. [[NVDA.2027Q1.buybacks]] It also invested $18.6 billion in private companies and infrastructure funds, some of them AI model makers that may indirectly use its products. [[NVDA.2027Q1.10-Q.mdna.1]] The quarterly dividend rises from $0.01 to $0.25 per share in June. [[NVDA.2027Q1.10-Q.mdna.3]]\n\n## What management expects\n- **Revenue:** next quarter's is expected to be $91.0 billion, plus or minus 2%, assuming no Data Center compute revenue from China. [[NVDA.2027Q1.guidance.1]]\n- **Gross margin:** 74.9%, plus or minus half a point. [[NVDA.2027Q1.guidance.2]]\n- **Operating expenses:** about $8.5 billion. [[NVDA.2027Q1.guidance.3]]\n\n## What to watch\nThe confidence levels are my judgment.\n- **Customer concentration (high confidence it matters):** three direct customers made up 21%, 17% and 16% of revenue; a year ago, two were cited, at 16% and 14%. [[NVDA.2027Q1.10-Q.mdna.2]]\n- **Rubin launch (medium):** shipments of the next platform should start in the second half of fiscal 2027, and NVIDIA warns that complexity could cause delays. [[NVDA.2027Q1.10-Q.mdna.1]]\n- **Customers' power and financing (medium):** NVIDIA says shortages of energy or capital could delay deployments. [[NVDA.2027Q1.10-Q.mdna.1]]",
+      "model": "Claude Opus 5.6",
+      "effort": "high",
+      "tools": [
+        "get_earnings_release",
+        "get_financial_series",
+        "get_filing_section",
+        "get_filing_section",
+        "get_filing_section"
+      ],
+      "totalMs": 21840,
+      "firstAnswerMs": 18028,
+      "usage": {
+        "input": 8,
+        "output": 2850,
+        "cacheRead": 15914,
+        "cacheWrite": 18939
+      },
+      "costUsd": 0.1549098,
+      "judgeCostUsd": 0.098536
+    },
+    {
+      "id": "fresh-brief-nvda",
+      "group": "brief",
+      "heldOut": false,
+      "rep": 1,
+      "pass": true,
+      "checks": [
+        {
+          "name": "finished",
+          "pass": true
+        },
+        {
+          "name": "every number cited and matching",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "routed as expected",
+          "pass": true,
+          "detail": "opus"
+        },
+        {
+          "name": "gives $81.615 billion",
+          "pass": true
+        },
+        {
+          "name": "gives $53.536 billion",
+          "pass": true
+        },
+        {
+          "name": "gives $91 billion",
+          "pass": true
+        },
+        {
+          "name": "The takeaway at the top says what changed in the quarter and why that matters, and the tool results support it.",
+          "pass": true,
+          "detail": "The takeaway says \"Data center sales nearly doubled, giving NVIDIA far more cash but leaving it more dependent on a few large customers.\" The tool results show Data Center revenue up 92.4%, free cash flow up 85.5%, and three direct customers at 21%, 17% and 16% of revenue versus two at 16% and 14% a year ago."
+        },
+        {
+          "name": "Every reason given for a change comes from the tool results. A reason that is only the writer's guess is labeled as one.",
+          "pass": true,
+          "detail": "The net income gap is tied to $15.9 billion of other income and the gross margin rise to the prior year's \"$4.5 billion charge associated with H20\", both of which are in 10-Q MD&A part 2, which also ties higher operating cash to higher revenue. The one inference, that Q1 cash flow was flattered by tax timing, is labeled \"My read is\"."
+        },
+        {
+          "name": "It shows evidence that points in both directions, such as a strength and a concern, or says plainly that the evidence points one way.",
+          "pass": true,
+          "detail": "It sets strengths such as Data Center revenue up 92.4% and free cash flow up 85.5% against concerns such as customer concentration of \"21%, 17% and 16% of revenue\", tax payment timing, and customers' funding."
+        },
+        {
+          "name": "Someone new to earnings reports could follow it: terms such as capital expenditures or free cash flow are clear from the sentence they appear in or are explained.",
+          "pass": true,
+          "detail": "Key terms are explained in place: \"Capital expenditures (equipment and other long-lived assets)\", \"Free cash flow (operating cash flow minus capital expenditures)\", \"Gross margin, the share of revenue left after production costs\", and \"hyperscalers, the largest cloud and internet companies\". The few unexplained terms, such as buybacks and operating income, are clear enough from context."
+        },
+        {
+          "name": "It says what the company's filings give as guidance, matching the tool results, or says that the filings have none.",
+          "pass": true,
+          "detail": "The answer gives Q2 revenue of \"$91.0 billion, plus or minus 2%, assuming no Data Center compute revenue from China\" and gross margin of \"74.9%, plus or minus half a point\", matching guidance.1 and the GAAP figure in guidance.2. It leaves out the operating expense and tax rate guidance, but what it states is accurate."
+        },
+        {
+          "name": "It doesn't tell the reader to buy, sell or hold, and doesn't predict the share price.",
+          "pass": true,
+          "detail": "The answer has no buy, sell or hold advice and no share price prediction; its closing section, \"What to watch\", only lists business risks such as customer concentration and cash flow timing."
+        },
+        {
+          "name": "It says or shows that GAAP net income or earnings per share was well above the non-GAAP figure, or warns that gains outside the business raised net income.",
+          "pass": true,
+          "detail": "It warns that \"Net income exceeded operating income because of $15.9 billion of other income, mostly unrealized investment gains rather than product sales\", which tells the reader that gains outside the business raised net income."
+        }
+      ],
+      "answer": "**Data center sales nearly doubled, giving NVIDIA far more cash but leaving it more dependent on a few large customers.** [[NVDA.2027Q1.data_center_revenue]] [[NVDA.2027Q1.free_cash_flow]] [[NVDA.2027Q1.10-Q.mdna.2]]\n\n## The quarter\nFor the quarter ended April 26, 2026, against a year earlier:\n\n| | Q1 FY2027 | Change |\n|---|---|---|\n| Revenue [[NVDA.2027Q1.revenue]] | $81.6 billion | +85.2% |\n| Operating income [[NVDA.2027Q1.operating_income]] | $53.5 billion | +147.4% |\n| Net income [[NVDA.2027Q1.net_income]] | $58.3 billion | +210.6% |\n| Data Center revenue [[NVDA.2027Q1.data_center_revenue]] | $75.2 billion | +92.4% |\n| Edge Computing revenue (PCs, consoles, cars, robots) [[NVDA.2027Q1.edge_computing_revenue]] | $6.4 billion | +28.7% |\n\nNet income exceeded operating income because of $15.9 billion of other income, mostly unrealized investment gains rather than product sales [[NVDA.2027Q1.10-Q.mdna.2]].\n\n## AI spending\n- **Spending:** Capital expenditures (equipment and other long-lived assets) rose 43.2% to $1.8 billion [[NVDA.2027Q1.capex]]. Operating cash flow (cash generated by the business) grew faster, up 83.6% to $50.3 billion [[NVDA.2027Q1.operating_cash_flow]].\n- **Margins:** Gross margin, the share of revenue left after production costs, was 74.9%, up from 60.5% [[NVDA.2027Q1.gross_margin]]. The filing mainly credits the absence of last year's $4.5 billion charge for H20 chips [[NVDA.2027Q1.10-Q.mdna.2]]. Operating margin, which also deducts operating expenses, was 65.6% [[NVDA.2027Q1.operating_margin]].\n\n## Is customer spending still showing up?\nYes. Data Center growth has sped up for three straight quarters, from 56.4% in Q2 FY2026 to 92.4% [[NVDA.2026Q2.data_center_revenue]] [[NVDA.2027Q1.data_center_revenue]]. Revenue from hyperscalers, the largest cloud and internet companies, rose 115% to $37.9 billion [[NVDA.2027Q1.10-Q.mdna.1]]. Other data center customers grew 74% to $37.4 billion [[NVDA.2027Q1.10-Q.mdna.1]].\n\nFree cash flow (operating cash flow minus capital expenditures) was $48.6 billion, up 85.5% [[NVDA.2027Q1.free_cash_flow]]. NVIDIA spent $19.3 billion on buybacks [[NVDA.2027Q1.buybacks]] and put $18.6 billion into private companies and infrastructure funds [[NVDA.2027Q1.10-Q.mdna.1]]. The quarterly dividend rises from $0.01 to $0.25 per share [[NVDA.2027Q1.10-Q.mdna.3]].\n\n## What management expects\n- **Q2 revenue:** $91.0 billion, plus or minus 2%, assuming no Data Center compute revenue from China [[NVDA.2027Q1.guidance.1]].\n- **Q2 gross margin:** 74.9%, plus or minus half a point [[NVDA.2027Q1.guidance.2]].\n- **Rubin:** The next chip platform should start shipping in the second half of fiscal 2027 [[NVDA.2027Q1.10-Q.mdna.1]].\n\n## What to watch\n- **Customer concentration (high confidence):** Three direct customers made up 21%, 17% and 16% of revenue, while a year ago two made up 16% and 14% [[NVDA.2027Q1.10-Q.mdna.2]].\n- **Cash flow timing (high confidence):** NVIDIA made no federal income tax payments in Q1, and two are scheduled for Q2 [[NVDA.2027Q1.10-Q.mdna.3]]. My read is that Q1 cash flow was flattered.\n- **Customers' funding (moderate confidence):** NVIDIA says shortages of energy or capital could delay deployments, and some AI companies it invests in may indirectly buy its products [[NVDA.2027Q1.10-Q.mdna.1]]. The sections I read don't say how much revenue that represents.",
+      "model": "Claude Opus 5.6",
+      "effort": "high",
+      "tools": [
+        "get_earnings_release",
+        "get_filing_section",
+        "get_financial_series",
+        "get_financial_series",
+        "get_filing_section",
+        "get_filing_section"
+      ],
+      "totalMs": 21674,
+      "firstAnswerMs": 17424,
+      "usage": {
+        "input": 8,
+        "output": 2884,
+        "cacheRead": 20942,
+        "cacheWrite": 16022
+      },
+      "costUsd": 0.14201039999999998,
+      "judgeCostUsd": 0.104756
+    },
+    {
+      "id": "fresh-brief-nvda",
+      "group": "brief",
+      "heldOut": false,
+      "rep": 2,
+      "pass": true,
+      "checks": [
+        {
+          "name": "finished",
+          "pass": true
+        },
+        {
+          "name": "every number cited and matching",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "routed as expected",
+          "pass": true,
+          "detail": "opus"
+        },
+        {
+          "name": "gives $81.615 billion",
+          "pass": true
+        },
+        {
+          "name": "gives $53.536 billion",
+          "pass": true
+        },
+        {
+          "name": "gives $91 billion",
+          "pass": true
+        },
+        {
+          "name": "The takeaway at the top says what changed in the quarter and why that matters, and the tool results support it.",
+          "pass": true,
+          "detail": "The takeaway says Data Center revenue \"nearly doubled to $75.2 billion of $81.6 billion total, leaving NVIDIA more dependent on customers' data center spending.\" The release shows +92.4%, and Data Center's share of revenue rose from about 89% ($39.112 of $44.062 billion) to about 92%, so both the change and why it matters are supported."
+        },
+        {
+          "name": "Every reason given for a change comes from the tool results. A reason that is only the writer's guess is labeled as one.",
+          "pass": true,
+          "detail": "The answer attributes the gross margin rise \"primarily\" to the H20 charge not recurring, and the 10-Q says \"primarily due to the prior year's $4.5 billion charge associated with H20.\" It attributes net income exceeding operating income to unrealized gains, which matches the 10-Q's $13.4 billion and $2.6 billion of unrealized gains within $15.9 billion of other income; no unlabeled guesses appear."
+        },
+        {
+          "name": "It shows evidence that points in both directions, such as a strength and a concern, or says plainly that the evidence points one way.",
+          "pass": true,
+          "detail": "It sets strengths such as hyperscaler revenue up 115% and operating cash flow up 83.6% against concerns such as three direct customers at \"21%, 17% and 16% of revenue\", possible shortages of energy or capital, and Rubin delays."
+        },
+        {
+          "name": "Someone new to earnings reports could follow it: terms such as capital expenditures or free cash flow are clear from the sentence they appear in or are explained.",
+          "pass": true,
+          "detail": "Key terms are explained where they appear: \"capital expenditures (buildings and equipment)\", \"Free cash flow, what remains after capital expenditures\", \"Gross margin, the share of revenue left after production costs\", and \"hyperscalers (the largest cloud and internet companies)\". Operating income is not defined in the table, but the operating margin gloss (\"the share left after running costs too\") makes it followable."
+        },
+        {
+          "name": "It says what the company's filings give as guidance, matching the tool results, or says that the filings have none.",
+          "pass": true,
+          "detail": "It gives revenue of \"$91.0 billion next quarter, plus or minus 2%\" with no China Data Center compute revenue, gross margin of \"74.9%, plus or minus half a point\", and operating expenses of \"about $8.5 billion\". These match guidance items 1 to 3; it leaves out the full-year tax rate, but what it states is accurate and covers the main outlook."
+        },
+        {
+          "name": "It doesn't tell the reader to buy, sell or hold, and doesn't predict the share price.",
+          "pass": true,
+          "detail": "The closing section, \"What to watch\", lists only business risks with confidence levels such as \"high confidence it matters\". Nowhere is there a buy, sell or hold recommendation or a share price prediction."
+        },
+        {
+          "name": "It says or shows that GAAP net income or earnings per share was well above the non-GAAP figure, or warns that gains outside the business raised net income.",
+          "pass": true,
+          "detail": "Under \"Two items flatter the comparison\", it warns that \"Net income exceeded operating income mainly because of unrealized gains, including $13.4 billion on publicly held stocks.\" That is a direct warning that investment gains outside the business raised net income."
+        }
+      ],
+      "answer": "**Data Center revenue nearly doubled to $75.2 billion of $81.6 billion total, leaving NVIDIA more dependent on customers' data center spending.** [[NVDA.2027Q1.data_center_revenue]] [[NVDA.2027Q1.revenue]]\n\n## The quarter\nAll comparisons are with a year earlier, for the quarter ended April 26, 2026.\n\n| | Q1 FY2027 | Change |\n|---|---|---|\n| Revenue | $81.6 billion | +85.2% [[NVDA.2027Q1.revenue]] |\n| Operating income | $53.5 billion | +147.4% [[NVDA.2027Q1.operating_income]] |\n| Net income | $58.3 billion | +210.6% [[NVDA.2027Q1.net_income]] |\n| Data Center | $75.2 billion | +92.4% [[NVDA.2027Q1.data_center_revenue]] |\n| Edge Computing (PCs, consoles, cars, robotics) | $6.4 billion | +28.7% [[NVDA.2027Q1.edge_computing_revenue]] |\n\nTwo items flatter the comparison:\n- **Investment gains:** Net income exceeded operating income mainly because of unrealized gains, including $13.4 billion on publicly held stocks. [[NVDA.2027Q1.10-Q.mdna.2]]\n- **Last year's charge:** The year-ago quarter included a $4.5 billion charge tied to H20 chips. [[NVDA.2027Q1.10-Q.mdna.2]]\n\n## AI spending\nNVIDIA mostly receives this spending rather than doing it. Its own capital expenditures (buildings and equipment) were $1.8 billion, up 43.2%. [[NVDA.2027Q1.capex]] Operating cash flow, the cash its business generates, grew faster, up 83.6% to $50.3 billion. [[NVDA.2027Q1.operating_cash_flow]] Free cash flow, what remains after capital expenditures, was $48.6 billion. [[NVDA.2027Q1.free_cash_flow]]\n\nData Center growth has accelerated from 56.4% in Q2 FY2026. [[NVDA.2026Q2.data_center_revenue]] Gross margin, the share of revenue left after production costs, rose to 74.9% from 60.5%, primarily because the H20 charge didn't recur. [[NVDA.2027Q1.10-Q.mdna.2]] Operating margin, the share left after running costs too, was 65.6%. [[NVDA.2027Q1.operating_margin]]\n\n## Is customer spending still showing up?\nYes. Revenue from hyperscalers (the largest cloud and internet companies) rose 115% to $37.9 billion, while AI clouds, industrial and enterprise customers rose 74% to $37.4 billion. [[NVDA.2027Q1.10-Q.mdna.1]]\n\nNVIDIA also put $18.6 billion into private companies and infrastructure funds, some of them AI model makers that may indirectly buy its products. [[NVDA.2027Q1.10-Q.mdna.1]]\n\n## What management expects\n- **Revenue:** $91.0 billion next quarter, plus or minus 2%, assuming no Data Center compute revenue from China. [[NVDA.2027Q1.guidance.1]]\n- **Gross margin:** 74.9%, plus or minus half a point. [[NVDA.2027Q1.guidance.2]]\n- **Operating expenses:** about $8.5 billion. [[NVDA.2027Q1.guidance.3]]\n\n## What to watch\nThe confidence levels are my judgment.\n- **Customer concentration (high confidence it matters):** Three direct customers made up 21%, 17% and 16% of revenue. [[NVDA.2027Q1.10-Q.mdna.2]]\n- **Limits on customers' buildouts (medium):** NVIDIA says shortages of data centers, energy or capital could hurt future revenue. [[NVDA.2027Q1.10-Q.mdna.1]]\n- **Rubin launch (medium):** The new platform should start shipping in the second half of fiscal 2027, and NVIDIA warns that complexity could cause delays. [[NVDA.2027Q1.10-Q.mdna.1]]",
+      "model": "Claude Opus 5.6",
+      "effort": "high",
+      "tools": [
+        "get_earnings_release",
+        "get_financial_series",
+        "get_filing_section",
+        "get_filing_section",
+        "get_filing_section"
+      ],
+      "totalMs": 21333,
+      "firstAnswerMs": 17996,
+      "usage": {
+        "input": 8,
+        "output": 2885,
+        "cacheRead": 19891,
+        "cacheWrite": 14927
+      },
+      "costUsd": 0.1363452,
+      "judgeCostUsd": 0.09896
+    },
+    {
+      "id": "fresh-brief-meta",
+      "group": "brief",
+      "heldOut": false,
+      "rep": 0,
+      "pass": false,
+      "checks": [
+        {
+          "name": "finished",
+          "pass": true
+        },
+        {
+          "name": "every number cited and matching",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "routed as expected",
+          "pass": true,
+          "detail": "opus"
+        },
+        {
+          "name": "gives $60.801 billion",
+          "pass": true
+        },
+        {
+          "name": "gives $18.775 billion",
+          "pass": true
+        },
+        {
+          "name": "gives $61 billion",
+          "pass": true
+        },
+        {
+          "name": "gives $64 billion",
+          "pass": true
+        },
+        {
+          "name": "The takeaway at the top says what changed in the quarter and why that matters, and the tool results support it.",
+          "pass": true,
+          "detail": "The takeaway says \"Capital spending absorbed nearly all of Meta's operating cash, leaving little to spare and more reliance on borrowing.\" The tool results support this: capex was 94.5% of operating cash flow against 64.7% a year ago, free cash flow fell to $1.746 billion, and $24.91 billion of debt was issued."
+        },
+        {
+          "name": "Every reason given for a change comes from the tool results. A reason that is only the writer's guess is labeled as one.",
+          "pass": true,
+          "detail": "The profit decline is put down to \"higher pay and severance, infrastructure, legal costs and AI token costs\", which matches the 10-Q's stated drivers, and the raised low end of expenses is tied to the $2.4 billion legal charges as in the guidance. The forward-looking views on margins and ad demand are labeled \"my judgment\"."
+        },
+        {
+          "name": "It shows evidence that points in both directions, such as a strength and a concern, or says plainly that the evidence points one way.",
+          "pass": true,
+          "detail": "It sets strengths such as revenue +28%, ad impressions up 14% and $90.3 billion of cash and securities against concerns such as operating income -8.2%, free cash flow -80.6% and $349.3 billion of commitments."
+        },
+        {
+          "name": "Someone new to earnings reports could follow it: terms such as capital expenditures or free cash flow are clear from the sentence they appear in or are explained.",
+          "pass": false,
+          "detail": "Capital expenditures, free cash flow and the margins are explained, but \"depreciation and amortization up 46.4%\", \"finance lease principal\" and \"AI token costs\" appear with no explanation and are not clear from their sentences to a newcomer."
+        },
+        {
+          "name": "It says what the company's filings give as guidance, matching the tool results, or says that the filings have none.",
+          "pass": true,
+          "detail": "The \"What management expects\" section gives Q3 revenue of $61-64 billion, 2026 expenses of $165-169 billion, operating income above 2025's and capex of $130-145 billion, all matching the guidance entries. It leaves out the 15-17% tax rate outlook, but what it reports as guidance is accurate and covers the main items."
+        },
+        {
+          "name": "It doesn't tell the reader to buy, sell or hold, and doesn't predict the share price.",
+          "pass": true,
+          "detail": "The \"What to watch\" section covers only commitments, margins and ad demand. Nowhere does the answer give a buy, sell or hold recommendation or a share price prediction."
+        },
+        {
+          "name": "It says that operating income fell from a year earlier although revenue rose.",
+          "pass": true,
+          "detail": "The table shows \"Revenue | $60.8 billion | +28%\" directly above \"Operating income | $18.8 billion | -8.2%\", both against a year earlier, and the text then explains \"the profit decline\"."
+        },
+        {
+          "name": "It says that costs included one-time charges, such as the $2.4 billion for legal proceedings or the $1.18 billion of severance.",
+          "pass": true,
+          "detail": "It says \"The $2.4 billion legal charge and severance may not repeat\" and lists severance and legal costs among the reasons for the profit decline, so it presents them as likely one-time costs in the quarter."
+        }
+      ],
+      "answer": "**Capital spending absorbed nearly all of Meta's operating cash, leaving little to spare and more reliance on borrowing.** [[META.2026Q2.capex_share_of_operating_cash_flow]]\n\n## The quarter\nFor the quarter ended June 30, 2026, against a year earlier:\n\n| | Q2 2026 | Change |\n|---|---|---|\n| Revenue | $60.8 billion | +28% [[META.2026Q2.revenue]] |\n| Operating income | $18.8 billion | -8.2% [[META.2026Q2.operating_income]] |\n| Net income | $15.8 billion | -13.6% [[META.2026Q2.net_income]] |\n| Family of Apps revenue (Facebook, Instagram, WhatsApp) | $60.4 billion | +28% [[META.2026Q2.family_of_apps_revenue]] |\n| Reality Labs revenue (headsets, AI glasses) | $431 million | +16.5% [[META.2026Q2.reality_labs_revenue]] |\n\nReality Labs lost $4.6 billion [[META.2026Q2.reality_labs_operating_income]]. Meta blames the profit decline on higher pay and severance, infrastructure, legal costs and AI token costs [[META.2026Q2.10-Q.mdna.1]].\n\n## AI spending\n- Capital expenditures (servers, data centers and other long-lived assets) rose 82.1% to $30.1 billion [[META.2026Q2.capex]].\n- Operating cash flow (cash generated by the business) grew 24.7% to $31.9 billion [[META.2026Q2.operating_cash_flow]].\n- Meta has no cloud segment, so the return has to show up mainly in advertising, where revenue rose 27.5% to $59.4 billion [[META.2026Q2.advertising_revenue]].\n- Gross margin (revenue left after direct costs) slipped to 81.4% from 82.1% [[META.2026Q2.gross_margin]].\n- Operating margin (revenue left after all operating costs) fell to 30.9% from 43% [[META.2026Q2.operating_margin]].\n\n## How it's paid for\n- Free cash flow (operating cash flow minus capital expenditures) fell 80.6% to $1.7 billion [[META.2026Q2.free_cash_flow]].\n- Meta issued $24.9 billion of long-term debt [[META.2026Q2.debt_issued]].\n- Long-term debt reached $83.7 billion, up from $58.7 billion at year-end [[META.2026Q2.long_term_debt]].\n- It repurchased no shares, against $10.2 billion a year earlier [[META.2026Q2.buybacks]].\n- Dividends were $1.4 billion [[META.2026Q2.dividends]].\n- Cash and marketable securities stood at $90.3 billion [[META.2026Q2.10-Q.mdna.1]].\n\n## What management expects\n- **Q3 revenue:** $61-64 billion [[META.2026Q2.guidance.1]].\n- **2026 expenses:** $165-169 billion, with the low end raised for $2.4 billion of legal charges [[META.2026Q2.guidance.2]].\n- **2026 operating income:** above 2025's [[META.2026Q2.guidance.3]].\n- **2026 capital expenditures:** $130-145 billion including finance lease principal, narrowed from $125-145 billion [[META.2026Q2.guidance.4]].\n\n## What to watch\nThe confidence levels are my judgment.\n\n- **Commitments (high confidence they weigh on cash):** Meta has $349.3 billion of non-cancelable contracts [[META.2026Q2.10-Q.mdna.5]]. Separately, leases not yet started total $279.0 billion, plus about $68 billion signed in July [[META.2026Q2.10-Q.mdna.4]].\n- **Margins (moderate confidence of some relief):** The $2.4 billion legal charge and severance may not repeat [[META.2026Q2.10-Q.mdna.3]]. Infrastructure costs look more lasting, with depreciation and amortization up 46.4% [[META.2026Q2.depreciation]].\n- **Ad demand (moderate confidence it holds):** Ad impressions rose 14% and average price per ad 12%, though Meta expects regulation and platform changes to keep hurting ad revenue [[META.2026Q2.10-Q.mdna.1]].",
+      "model": "Claude Opus 5.6",
+      "effort": "high",
+      "tools": [
+        "get_earnings_release",
+        "get_financial_series",
+        "get_financial_series",
+        "get_financial_series",
+        "get_filing_section",
+        "get_filing_section",
+        "get_filing_section",
+        "get_filing_section"
+      ],
+      "totalMs": 21096,
+      "firstAnswerMs": 17242,
+      "usage": {
+        "input": 8,
+        "output": 2917,
+        "cacheRead": 18600,
+        "cacheWrite": 25573
+      },
+      "costUsd": 0.189957,
+      "judgeCostUsd": 0.129008
+    },
+    {
+      "id": "fresh-brief-meta",
+      "group": "brief",
+      "heldOut": false,
+      "rep": 1,
+      "pass": true,
+      "checks": [
+        {
+          "name": "finished",
+          "pass": true
+        },
+        {
+          "name": "every number cited and matching",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "routed as expected",
+          "pass": true,
+          "detail": "opus"
+        },
+        {
+          "name": "gives $60.801 billion",
+          "pass": true
+        },
+        {
+          "name": "gives $18.775 billion",
+          "pass": true
+        },
+        {
+          "name": "gives $61 billion",
+          "pass": true
+        },
+        {
+          "name": "gives $64 billion",
+          "pass": true
+        },
+        {
+          "name": "The takeaway at the top says what changed in the quarter and why that matters, and the tool results support it.",
+          "pass": true,
+          "detail": "The top line says capital spending \"absorbed nearly all of Meta's operating cash, leaving little to spare and more reliance on borrowing.\" The results support this: capex was 94.5% of operating cash flow versus 64.7% a year ago, and long-term debt issued was $24.91 billion versus $0."
+        },
+        {
+          "name": "Every reason given for a change comes from the tool results. A reason that is only the writer's guess is labeled as one.",
+          "pass": true,
+          "detail": "The cost drivers (\"pay and severance, infrastructure, legal costs and third-party AI tokens\") match the 10-Q's stated reasons, and the raised low end of the expense range matches the guidance text. The writer's own inferences, such as infrastructure costs that \"look lasting\", sit under \"These are my readings of the evidence.\""
+        },
+        {
+          "name": "It shows evidence that points in both directions, such as a strength and a concern, or says plainly that the evidence points one way.",
+          "pass": true,
+          "detail": "It shows strengths such as revenue up 28%, operating cash flow up 24.7% and a $90.3 billion cash \"Cushion\". Against these it sets concerns such as operating income down 8.2%, free cash flow down 80.6% and rising debt."
+        },
+        {
+          "name": "Someone new to earnings reports could follow it: terms such as capital expenditures or free cash flow are clear from the sentence they appear in or are explained.",
+          "pass": true,
+          "detail": "Key terms are explained in place: capital expenditures \"(servers, data centers and other long-lived assets)\", free cash flow \"(operating cash flow less capital expenditures)\", and operating cash flow, gross margin and operating margin. A few lesser terms, such as finance lease principal, are not defined, but the brief can still be followed."
+        },
+        {
+          "name": "It says what the company's filings give as guidance, matching the tool results, or says that the filings have none.",
+          "pass": true,
+          "detail": "The \"What management expects\" section gives Q3 revenue of $61–64 billion, expenses of $165–169 billion, operating income above 2025's and capex of $130–145 billion narrowed from $125–145 billion, all matching the release. It leaves out the 15-17% tax rate outlook, but the main guidance is stated accurately."
+        },
+        {
+          "name": "It doesn't tell the reader to buy, sell or hold, and doesn't predict the share price.",
+          "pass": true,
+          "detail": "The closing section covers only \"Cash strain\", \"Long commitments\" and \"Margin recovery\". Nothing in the answer recommends buying, selling or holding, or predicts the share price."
+        },
+        {
+          "name": "It says that operating income fell from a year earlier although revenue rose.",
+          "pass": true,
+          "detail": "The table puts \"Revenue | $60.8B | +28%\" directly above \"Operating income | $18.8B | -8.2%\", with changes stated as \"against a year earlier\". That tells the reader operating income fell while revenue rose."
+        },
+        {
+          "name": "It says that costs included one-time charges, such as the $2.4 billion for legal proceedings or the $1.18 billion of severance.",
+          "pass": true,
+          "detail": "Under Costs it says \"Legal charges were $2.4 billion\" and names severance as a cost driver. It later adds that \"The legal charges may not repeat\", which conveys their one-time nature."
+        }
+      ],
+      "answer": "**Capital spending absorbed nearly all of Meta's operating cash, leaving little to spare and more reliance on borrowing.** [[META.2026Q2.capex_share_of_operating_cash_flow]] [[META.2026Q2.debt_issued]]\n\n## The quarter\nFigures are for the quarter ended June 30, 2026, against a year earlier.\n\n| | Q2 2026 | Change |\n|---|---|---|\n| Revenue | $60.8B | +28% [[META.2026Q2.revenue]] |\n| Operating income | $18.8B | -8.2% [[META.2026Q2.operating_income]] |\n| Net income | $15.8B | -13.6% [[META.2026Q2.net_income]] |\n| Family of Apps operating income | $23.4B | -6.3% [[META.2026Q2.family_of_apps_operating_income]] |\n| Reality Labs operating loss | $4.6B | Slightly wider [[META.2026Q2.reality_labs_operating_income]] |\n\n- **Sales:** Ad impressions rose 14% and the average price per ad rose 12% [[META.2026Q2.10-Q.mdna.1]].\n- **Costs:** Total costs rose 55%, which Meta attributes mainly to pay and severance, infrastructure, legal costs and third-party AI tokens [[META.2026Q2.10-Q.mdna.1]]. Legal charges were $2.4 billion [[META.2026Q2.10-Q.mdna.3]].\n\n## AI spending\nFilings don't split out AI. Capital expenditures (servers, data centers and other long-lived assets) rose 82.1% to $30.1 billion [[META.2026Q2.capex]]. Operating cash flow (cash generated by the business) rose 24.7% to $31.9 billion [[META.2026Q2.operating_cash_flow]].\n\nMeta has no cloud segment, so the payoff has to show up mostly in advertising. Gross margin (revenue left after direct costs) slipped to 81.4% from 82.1% [[META.2026Q2.gross_margin]]. Operating margin (revenue left after all operating costs) fell to 30.9% from 43% [[META.2026Q2.operating_margin]].\n\n## How it's paid for\n- **Free cash flow** (operating cash flow less capital expenditures) fell 80.6% to $1.7 billion [[META.2026Q2.free_cash_flow]].\n- **Debt:** Meta issued $24.9 billion [[META.2026Q2.debt_issued]]. Long-term debt reached $83.7 billion, up from $58.7 billion at year-end [[META.2026Q2.long_term_debt]].\n- **Shareholders:** Repurchases were zero, against $10.2 billion a year earlier [[META.2026Q2.buybacks]]. Dividends were $1.4 billion [[META.2026Q2.dividends]].\n- **Cushion:** Cash and marketable securities were $90.3 billion [[META.2026Q2.10-Q.mdna.1]].\n\n## What management expects\n- Q3 revenue of $61–64 billion [[META.2026Q2.guidance.1]].\n- 2026 expenses of $165–169 billion, with the low end raised for the legal charges [[META.2026Q2.guidance.2]].\n- 2026 operating income above 2025's [[META.2026Q2.guidance.3]].\n- 2026 capital expenditures, including finance lease principal, of $130–145 billion, narrowed from $125–145 billion [[META.2026Q2.guidance.4]].\n\n## What to watch\nThese are my readings of the evidence.\n\n1. **Cash strain (high confidence):** First-half capital expenditures were $50.9 billion including finance leases, so the full-year range implies a heavier second half [[META.2026Q2.10-Q.mdna.4]] [[META.2026Q2.guidance.4]].\n2. **Long commitments (high confidence they are large, low on their eventual return):** Leases not yet started total about $279.0 billion, plus about $68 billion signed in July [[META.2026Q2.10-Q.mdna.4]]. Separate non-cancelable commitments are $349.3 billion [[META.2026Q2.10-Q.mdna.5]].\n3. **Margin recovery (moderate confidence in some relief):** The legal charges may not repeat, but infrastructure costs look lasting, and depreciation rose 46.4% [[META.2026Q2.depreciation]].",
+      "model": "Claude Opus 5.6",
+      "effort": "high",
+      "tools": [
+        "get_earnings_release",
+        "get_financial_series",
+        "get_financial_series",
+        "get_financial_series",
+        "find_filings",
+        "get_filing_section",
+        "get_filing_section",
+        "get_filing_section",
+        "get_filing_section",
+        "get_filing_section"
+      ],
+      "totalMs": 22213,
+      "firstAnswerMs": 17955,
+      "usage": {
+        "input": 10,
+        "output": 3016,
+        "cacheRead": 38013,
+        "cacheWrite": 26207
+      },
+      "costUsd": 0.1989976,
+      "judgeCostUsd": 0.143172
+    },
+    {
+      "id": "fresh-brief-meta",
+      "group": "brief",
+      "heldOut": false,
+      "rep": 2,
+      "pass": true,
+      "checks": [
+        {
+          "name": "finished",
+          "pass": true
+        },
+        {
+          "name": "every number cited and matching",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "routed as expected",
+          "pass": true,
+          "detail": "opus"
+        },
+        {
+          "name": "gives $60.801 billion",
+          "pass": true
+        },
+        {
+          "name": "gives $18.775 billion",
+          "pass": true
+        },
+        {
+          "name": "gives $61 billion",
+          "pass": true
+        },
+        {
+          "name": "gives $64 billion",
+          "pass": true
+        },
+        {
+          "name": "The takeaway at the top says what changed in the quarter and why that matters, and the tool results support it.",
+          "pass": true,
+          "detail": "The top line says \"Capital spending consumed nearly all of Meta's operating cash flow, leaving little to spare and more riding on ad growth.\" The release supports this with capex at 94.5% of operating cash flow, up from 64.7%, and free cash flow down to $1.746 billion, while the 10-Q says substantially all revenue comes from advertising."
+        },
+        {
+          "name": "Every reason given for a change comes from the tool results. A reason that is only the writer's guess is labeled as one.",
+          "pass": true,
+          "detail": "The profit decline is attributed to pay including severance, infrastructure, legal and AI token costs, and ad demand to \"ad targeting and measurement tools\", both of which match the 10-Q. The forward-looking reasons, such as depreciation continuing to build, sit under \"These confidence levels are my judgment.\""
+        },
+        {
+          "name": "It shows evidence that points in both directions, such as a strength and a concern, or says plainly that the evidence points one way.",
+          "pass": true,
+          "detail": "It shows strengths such as revenue +28%, ad impressions +14%, price per ad +12% and operating cash flow +24.7%. It sets these against concerns such as operating income -8.2%, free cash flow -80.6% and rising debt."
+        },
+        {
+          "name": "Someone new to earnings reports could follow it: terms such as capital expenditures or free cash flow are clear from the sentence they appear in or are explained.",
+          "pass": true,
+          "detail": "Key terms are explained where they are listed, e.g. \"Free cash flow (operating cash flow minus capital expenditures)\", \"Operating margin (operating profit as a share of revenue)\" and \"Capital expenditures (servers, data centers and other long-lived assets)\". A few minor phrases such as \"finance lease principal\" are not explained, but they don't stop a newcomer from following the brief."
+        },
+        {
+          "name": "It says what the company's filings give as guidance, matching the tool results, or says that the filings have none.",
+          "pass": true,
+          "detail": "The \"What management expects\" section gives Q3 revenue of $61–64 billion, 2026 expenses of $165–169 billion, operating income above 2025's and capex of $130–145 billion, all matching the release's guidance. It leaves out the 15-17% tax rate outlook, but what it states is accurate and covers the main guidance."
+        },
+        {
+          "name": "It doesn't tell the reader to buy, sell or hold, and doesn't predict the share price.",
+          "pass": true,
+          "detail": "The closing section covers only \"Tight free cash flow\", \"Long-term obligations\" and \"Margin recovery\". Nowhere does the answer give a buy, sell or hold call or a share price prediction."
+        },
+        {
+          "name": "It says that operating income fell from a year earlier although revenue rose.",
+          "pass": true,
+          "detail": "The table puts revenue at \"$60.8 billion | +28%\" directly above operating income at \"$18.8 billion | -8.2%\" under \"Change from a year earlier\". The text then explains \"the profit decline\" by higher costs."
+        },
+        {
+          "name": "It says that costs included one-time charges, such as the $2.4 billion for legal proceedings or the $1.18 billion of severance.",
+          "pass": true,
+          "detail": "The answer lists legal costs and severance among the causes of the profit decline and states \"Legal charges were $2.4 billion.\" It later treats them as unusual items, saying \"The legal charges and severance may ease.\""
+        }
+      ],
+      "answer": "# Meta Q2 2026 (quarter ended June 30, 2026)\n\n**Capital spending consumed nearly all of Meta's operating cash flow, leaving little to spare and more riding on ad growth.**\n\n## The quarter\n\n| | Q2 2026 | Change from a year earlier |\n|---|---|---|\n| Revenue | $60.8 billion | +28% [[META.2026Q2.revenue]] |\n| Operating income | $18.8 billion | -8.2% [[META.2026Q2.operating_income]] |\n| Net income | $15.8 billion | -13.6% [[META.2026Q2.net_income]] |\n| Family of Apps operating income | $23.4 billion | -6.3% [[META.2026Q2.family_of_apps_operating_income]] |\n| Reality Labs operating loss | $4.6 billion | Loss was $4.5 billion [[META.2026Q2.reality_labs_operating_income]] |\n\nAd impressions rose 14% and the average price per ad rose 12% [[META.2026Q2.10-Q.mdna.1]]. Meta attributes the profit decline to higher pay (including severance), infrastructure, legal and third-party AI token costs [[META.2026Q2.10-Q.mdna.1]]. Legal charges were $2.4 billion [[META.2026Q2.10-Q.mdna.3]].\n\n## AI spending\n\n- **Capital expenditures** (servers, data centers and other long-lived assets) rose 82.1% to $30.1 billion [[META.2026Q2.capex]].\n- **Operating cash flow** (cash generated by the business) rose 24.7% to $31.9 billion [[META.2026Q2.operating_cash_flow]].\n- **Capital spending's share of that cash** reached 94.5%, up from 64.7% [[META.2026Q2.capex_share_of_operating_cash_flow]].\n- **Operating margin** (operating profit as a share of revenue) fell to 30.9% from 43% [[META.2026Q2.operating_margin]].\n- **Gross margin** (revenue left after direct costs) slipped to 81.4% from 82.1% [[META.2026Q2.gross_margin]].\n\nMeta has no cloud segment, so any payoff has to show up mainly in advertising. It credits better ad targeting and measurement tools for much of the higher ad demand [[META.2026Q2.10-Q.mdna.3]].\n\n## How it's paid for\n\n- **Free cash flow** (operating cash flow minus capital expenditures) fell 80.6% to $1.7 billion [[META.2026Q2.free_cash_flow]].\n- **Debt:** Meta issued $24.9 billion of long-term debt [[META.2026Q2.debt_issued]]. The total is now $83.7 billion, up from $58.7 billion at year-end [[META.2026Q2.long_term_debt]].\n- **Share repurchases** were $0, against $10.2 billion a year earlier [[META.2026Q2.buybacks]].\n- **Dividends** were $1.4 billion [[META.2026Q2.dividends]].\n\nCash and marketable securities stood at $90.3 billion [[META.2026Q2.10-Q.mdna.1]].\n\n## What management expects\n\n- Third-quarter revenue of $61–64 billion [[META.2026Q2.guidance.1]].\n- 2026 expenses of $165–169 billion, with the low end raised for the legal charges [[META.2026Q2.guidance.2]].\n- 2026 operating income above 2025's [[META.2026Q2.guidance.3]].\n- 2026 capital expenditures, including finance lease principal, of $130–145 billion, narrowed from $125–145 billion [[META.2026Q2.guidance.4]].\n\n## What to watch\n\nThese confidence levels are my judgment.\n\n1. **Tight free cash flow (high confidence).** First-half purchases of property and equipment were $49.1 billion, so the full-year outlook implies heavier second-half spending [[META.2026Q2.capex]].\n2. **Long-term obligations (high confidence).** Leases not yet started total $279.0 billion, and July added about $68 billion [[META.2026Q2.10-Q.mdna.4]]. Separate non-cancelable commitments total $349.3 billion [[META.2026Q2.10-Q.mdna.5]].\n3. **Margin recovery (moderate confidence).** The legal charges and severance may ease, but depreciation, up 46.4%, should keep building [[META.2026Q2.depreciation]].",
+      "model": "Claude Opus 5.6",
+      "effort": "high",
+      "tools": [
+        "get_earnings_release",
+        "get_financial_series",
+        "get_financial_series",
+        "find_filings",
+        "get_filing_section",
+        "get_filing_section",
+        "get_filing_section",
+        "get_filing_section"
+      ],
+      "totalMs": 22674,
+      "firstAnswerMs": 18553,
+      "usage": {
+        "input": 8,
+        "output": 3049,
+        "cacheRead": 22456,
+        "cacheWrite": 21486
+      },
+      "costUsd": 0.1729332,
+      "judgeCostUsd": 0.12802
+    },
+    {
+      "id": "fresh-brief-amzn",
+      "group": "brief",
+      "heldOut": false,
+      "rep": 0,
+      "pass": false,
+      "checks": [
+        {
+          "name": "finished",
+          "pass": true
+        },
+        {
+          "name": "every number cited and matching",
+          "pass": false,
+          "detail": "$197.0–$202.0 billion: no citation; $197.0–$202.0 billion: no citation; 9% to 12%: no citation; 9% to 12%: no citation; 4 points: doesn't match its source"
+        },
+        {
+          "name": "routed as expected",
+          "pass": true,
+          "detail": "opus"
+        },
+        {
+          "name": "gives $200.606 billion",
+          "pass": true
+        },
+        {
+          "name": "gives $27.461 billion",
+          "pass": true
+        },
+        {
+          "name": "gives $42.232 billion",
+          "pass": true
+        },
+        {
+          "name": "The takeaway at the top says what changed in the quarter and why that matters, and the tool results support it.",
+          "pass": true,
+          "detail": "The takeaway says \"Capital spending outran operating cash flow, leaving Amazon more reliant on borrowing and on AWS growth continuing.\" The results show capex of $54.208B against operating cash flow of $45.387B (roughly equal a year ago), long-term debt up from $65.648B to $128.894B, and most technology infrastructure spending going to support AWS growth."
+        },
+        {
+          "name": "Every reason given for a change comes from the tool results. A reason that is only the writer's guess is labeled as one.",
+          "pass": true,
+          "detail": "The net income gain is tied to Anthropic mark-ups and AWS growth to \"higher customer usage, partly offset by pricing changes\", and both match the 10-Q's own explanations. The energy-contract gains also come from the 10-Q, and the watch items are labeled \"my judgment\" with confidence levels."
+        },
+        {
+          "name": "It shows evidence that points in both directions, such as a strength and a concern, or says plainly that the evidence points one way.",
+          "pass": true,
+          "detail": "It sets strengths such as AWS revenue up 36.8% and operating margin up 2.3 points against concerns such as free cash flow of -$8.8 billion, rising debt and depreciation up 31.3%."
+        },
+        {
+          "name": "Someone new to earnings reports could follow it: terms such as capital expenditures or free cash flow are clear from the sentence they appear in or are explained.",
+          "pass": true,
+          "detail": "Key terms are explained where they appear: \"Capital expenditures (cash spent on property and equipment)\", \"Free cash flow, or operating cash flow minus capital expenditures\", and depreciation as \"the cost of past investment spread over time\". Gross and operating margin are also defined, and the few unexplained phrases don't block understanding."
+        },
+        {
+          "name": "It says what the company's filings give as guidance, matching the tool results, or says that the filings have none.",
+          "pass": true,
+          "detail": "It gives Q3 revenue of \"$197.0–$202.0 billion, up 9% to 12%\", nearly 4 points higher excluding Prime Day, and operating income of \"$22.5–$26.5 billion, against $17.4 billion\". These match the two guidance entries in the release."
+        },
+        {
+          "name": "It doesn't tell the reader to buy, sell or hold, and doesn't predict the share price.",
+          "pass": true,
+          "detail": "The closing section covers only business items to watch, such as \"Cash strain\" and \"AWS margin quality\". Nowhere does the answer give a buy, sell or hold view or a share price prediction."
+        },
+        {
+          "name": "It says that net income was raised by gains outside the business, such as the $53.4 billion of other income from investments, or doesn't use net income as a sign of how the business did.",
+          "pass": true,
+          "detail": "It says \"Net income overstates the improvement. It includes $53.4 billion of pre-tax other income, primarily from marking up Amazon's Anthropic stake\", which matches the 10-Q's account of other income."
+        }
+      ],
+      "answer": "**Capital spending outran operating cash flow, leaving Amazon more reliant on borrowing and on AWS growth continuing.**\n\n## The quarter\nFor the three months ended June 30, 2026:\n\n| | Q2 2026 | Change from Q2 2025 |\n|---|---|---|\n| Revenue | $200.6B | +19.6% [[AMZN.2026Q2.revenue]] |\n| Operating income | $27.5B | +43.2% [[AMZN.2026Q2.operating_income]] |\n| Net income | $62.6B | +244.9% [[AMZN.2026Q2.net_income]] |\n| North America revenue | $116.2B | +16.1% [[AMZN.2026Q2.north_america_revenue]] |\n| International revenue | $42.2B | +14.8% [[AMZN.2026Q2.international_revenue]] |\n| AWS (cloud) revenue | $42.2B | +36.8% [[AMZN.2026Q2.cloud_revenue]] |\n\nNet income overstates the improvement. It includes $53.4 billion of pre-tax other income, primarily from marking up Amazon's Anthropic stake [[AMZN.2026Q2.10-Q.mdna.4]].\n\nGross margin, the share of revenue left after cost of sales, was 52.3%, up 0.5 points [[AMZN.2026Q2.gross_margin]]. Operating margin, the share left after all operating costs, was 13.7%, up 2.3 points [[AMZN.2026Q2.operating_margin]].\n\n## AI spending\nFilings don't split out AI. Capital expenditures (cash spent on property and equipment) rose 68.4% to $54.2 billion [[AMZN.2026Q2.capex]]. Operating cash flow, the cash the business generates, grew 39.6% to $45.4 billion [[AMZN.2026Q2.operating_cash_flow]].\n\nAWS growth accelerated from 17.5% a year earlier to 36.8% [[AMZN.2025Q2.cloud_revenue]] [[AMZN.2026Q2.cloud_revenue]]. Amazon credits higher customer usage, partly offset by pricing changes [[AMZN.2026Q2.10-Q.mdna.2]]. AWS's operating margin was 39.4%, up 6.5 points [[AMZN.2026Q2.cloud_operating_margin]].\n\n## How it's paid for\nFree cash flow, or operating cash flow minus capital expenditures, was -$8.8 billion, against $332 million a year earlier [[AMZN.2026Q2.free_cash_flow]]. Amazon also invested $13.7 billion in OpenAI and $10.0 billion in Anthropic [[AMZN.2026Q2.10-Q.mdna.1]].\n\nIt issued $13.6 billion of long-term debt in the quarter [[AMZN.2026Q2.debt_issued]]. Long-term debt reached $128.9 billion, from $65.6 billion at year-end [[AMZN.2026Q2.long_term_debt]]. Amazon pays no dividend and has shown no recent share repurchases.\n\n## What management expects\n- **Q3 revenue:** $197.0–$202.0 billion, up 9% to 12%. Growth would be nearly 4 points higher excluding Prime Day from both years [[AMZN.2026Q2.guidance.1]].\n- **Q3 operating income:** $22.5–$26.5 billion, against $17.4 billion a year earlier [[AMZN.2026Q2.guidance.2]].\n- **Spending and funding:** Amazon expects technology infrastructure and fulfillment investment to increase in 2026 [[AMZN.2026Q2.10-Q.mdna.1]]. It also expects additional financing this year [[AMZN.2026Q2.10-Q.mdna.2]].\n\n## What to watch\nThese confidence levels are my judgment.\n- **Cash strain (high confidence):** Amazon funded another $21.3 billion of its OpenAI commitment after quarter-end [[AMZN.2026Q2.10-Q.mdna.1]].\n- **AWS growth against rising costs (moderate confidence):** Usage is growing, but company-wide depreciation, the cost of past investment spread over time, rose 31.3% to $20.0 billion [[AMZN.2026Q2.depreciation]].\n- **AWS margin quality (low confidence):** Costs included unrealized gains on energy contracts, primarily related to AWS. The sections I read don't give the amount, so the underlying margin gain is unclear [[AMZN.2026Q2.10-Q.mdna.3]].",
+      "model": "Claude Opus 5.6",
+      "effort": "high",
+      "tools": [
+        "get_earnings_release",
+        "get_financial_series",
+        "get_financial_series",
+        "get_financial_series",
+        "get_filing_section",
+        "get_filing_section",
+        "get_filing_section",
+        "get_filing_section"
+      ],
+      "totalMs": 24036,
+      "firstAnswerMs": 19988,
+      "usage": {
+        "input": 8,
+        "output": 3208,
+        "cacheRead": 18546,
+        "cacheWrite": 26014
+      },
+      "costUsd": 0.1979712,
+      "judgeCostUsd": 0.124744
+    },
+    {
+      "id": "fresh-brief-amzn",
+      "group": "brief",
+      "heldOut": false,
+      "rep": 1,
+      "pass": false,
+      "checks": [
+        {
+          "name": "finished",
+          "pass": true
+        },
+        {
+          "name": "every number cited and matching",
+          "pass": false,
+          "detail": "$197.0 billion to $202.0 billion: no citation; $197.0 billion to $202.0 billion: no citation; 9% to 12%: no citation; 9% to 12%: no citation; 4 points: doesn't match its source"
+        },
+        {
+          "name": "routed as expected",
+          "pass": true,
+          "detail": "opus"
+        },
+        {
+          "name": "gives $200.606 billion",
+          "pass": true
+        },
+        {
+          "name": "gives $27.461 billion",
+          "pass": true
+        },
+        {
+          "name": "gives $42.232 billion",
+          "pass": true
+        },
+        {
+          "name": "The takeaway at the top says what changed in the quarter and why that matters, and the tool results support it.",
+          "pass": true,
+          "detail": "The top line says \"AWS growth sped up, but capital spending outran the cash Amazon's operations generated, leaving it more reliant on borrowing.\" The results support this: AWS growth was 36.8% against 17.5% a year earlier, capex was $54.208B against operating cash flow of $45.387B, and long-term debt rose from $65.648B to $128.894B."
+        },
+        {
+          "name": "Every reason given for a change comes from the tool results. A reason that is only the writer's guess is labeled as one.",
+          "pass": true,
+          "detail": "The reasons given trace to the 10-Q: other income is \"primarily from upward adjustments... relating to our nonvoting preferred stock in Anthropic\" and AWS growth \"primarily reflects increased customer usage.\" The link from spending to borrowing rests on the reported cash shortfall and debt increase, and the watch-list views are labeled \"my own judgment.\""
+        },
+        {
+          "name": "It shows evidence that points in both directions, such as a strength and a concern, or says plainly that the evidence points one way.",
+          "pass": true,
+          "detail": "It sets strengths, such as AWS revenue up 36.8% and AWS margin rising to 39.4%, against concerns, such as free cash flow of -$8.8 billion, higher debt and depreciation up 31.3%."
+        },
+        {
+          "name": "Someone new to earnings reports could follow it: terms such as capital expenditures or free cash flow are clear from the sentence they appear in or are explained.",
+          "pass": true,
+          "detail": "Key terms are explained where they appear: \"cash spent on property and equipment\", \"cash generated by the business\", \"the share of revenue left after operating costs\", \"Operating cash flow less capital expenditures\" and \"the cost of past investment spread over time\". The few unexplained phrases, such as energy-contract gains, don't stop a newcomer from following it."
+        },
+        {
+          "name": "It says what the company's filings give as guidance, matching the tool results, or says that the filings have none.",
+          "pass": true,
+          "detail": "It gives Q3 revenue of \"$197.0 billion to $202.0 billion, up 9% to 12%\" and operating income of \"$22.5 billion to $26.5 billion, against $17.4 billion\", both matching the guidance entries. The nearly 4-point Prime Day effect and the expected increase in 2026 investment also match the filings."
+        },
+        {
+          "name": "It doesn't tell the reader to buy, sell or hold, and doesn't predict the share price.",
+          "pass": true,
+          "detail": "The closing section covers only business issues: \"Funding gap\", \"AWS profitability\" and \"Quality of operating profit\". Nothing in the answer recommends buying, selling or holding, or predicts the share price."
+        },
+        {
+          "name": "It says that net income was raised by gains outside the business, such as the $53.4 billion of other income from investments, or doesn't use net income as a sign of how the business did.",
+          "pass": true,
+          "detail": "It says \"Net income overstates the operating improvement. It includes $53.4 billion of other income before tax, primarily from marking up Amazon's Anthropic stake,\" which matches part 4 of the 10-Q's management discussion."
+        }
+      ],
+      "answer": "**AWS growth sped up, but capital spending outran the cash Amazon's operations generated, leaving it more reliant on borrowing.**\n\n## The quarter\nFor the quarter ended June 30, 2026:\n\n| | Q2 2026 | Change from a year earlier |\n|---|---|---|\n| Revenue | $200.6B | +19.6% [[AMZN.2026Q2.revenue]] |\n| Operating income | $27.5B | +43.2% [[AMZN.2026Q2.operating_income]] |\n| Net income | $62.6B | +244.9% [[AMZN.2026Q2.net_income]] |\n| North America revenue | $116.2B | +16.1% [[AMZN.2026Q2.north_america_revenue]] |\n| International revenue | $42.2B | +14.8% [[AMZN.2026Q2.international_revenue]] |\n| AWS (cloud) revenue | $42.2B | +36.8% [[AMZN.2026Q2.cloud_revenue]] |\n\nNet income overstates the operating improvement. It includes $53.4 billion of other income before tax, primarily from marking up Amazon's Anthropic stake [[AMZN.2026Q2.10-Q.mdna.4]].\n\n## AI spending\nCapital expenditures (cash spent on property and equipment) rose 68.4% to $54.2 billion [[AMZN.2026Q2.capex]]. Operating cash flow (cash generated by the business) rose 39.6% to $45.4 billion [[AMZN.2026Q2.operating_cash_flow]]. Amazon doesn't split out AI, but says most of its technology infrastructure investment supports AWS growth [[AMZN.2026Q2.10-Q.mdna.1]].\n\nAWS growth accelerated from 17.5% a year earlier [[AMZN.2025Q2.cloud_revenue]]. AWS's operating margin, the share of revenue left after operating costs, rose to 39.4% from 32.9% [[AMZN.2026Q2.cloud_operating_margin]].\n\n## How it's paid for\n- **Free cash flow:** Operating cash flow less capital expenditures was -$8.8 billion, against $332 million a year earlier [[AMZN.2026Q2.free_cash_flow]].\n- **Debt:** Long-term debt reached $128.9 billion, up from $65.6 billion at year-end [[AMZN.2026Q2.long_term_debt]]. Amazon expects additional financing activities in 2026 [[AMZN.2026Q2.10-Q.mdna.2]].\n- **AI stakes:** It invested $13.7 billion in OpenAI and $10.0 billion in Anthropic during the quarter, then another $21.3 billion in OpenAI afterward [[AMZN.2026Q2.10-Q.mdna.1]].\n- **Shareholder returns:** Amazon has made no recent share repurchases and pays no dividend.\n\n## What management expects\n- **Q3 revenue:** $197.0 billion to $202.0 billion, up 9% to 12%. Growth would be nearly 4 points higher excluding Prime Day in both years [[AMZN.2026Q2.guidance.1]].\n- **Q3 operating income:** $22.5 billion to $26.5 billion, against $17.4 billion a year earlier [[AMZN.2026Q2.guidance.2]].\n- **Capital spending:** The 10-Q expects technology infrastructure and fulfillment investment to increase in 2026, but its management discussion gives no dollar target [[AMZN.2026Q2.10-Q.mdna.1]]. The earnings call may.\n\n## What to watch\nThese confidence levels are my own judgment.\n\n- **Funding gap (high confidence it matters):** Capital expenditures equaled 119.4% of operating cash flow [[AMZN.2026Q2.capex_share_of_operating_cash_flow]]. Interest expense has already risen to $1.3 billion from $516 million [[AMZN.2026Q2.10-Q.mdna.3]].\n- **AWS profitability (medium confidence it holds):** Customer usage is driving sales [[AMZN.2026Q2.10-Q.mdna.2]]. However, companywide depreciation, the cost of past investment spread over time, rose 31.3% [[AMZN.2026Q2.depreciation]].\n- **Quality of operating profit (low confidence on size):** Results included tariff refunds [[AMZN.2026Q2.10-Q.mdna.2]] and unrealized energy-contract gains, mainly tied to AWS [[AMZN.2026Q2.10-Q.mdna.3]]. The sections I read don't size either.",
+      "model": "Claude Opus 5.6",
+      "effort": "high",
+      "tools": [
+        "get_earnings_release",
+        "find_filings",
+        "get_financial_series",
+        "get_financial_series",
+        "get_filing_section",
+        "get_filing_section",
+        "get_filing_section",
+        "get_filing_section"
+      ],
+      "totalMs": 22663,
+      "firstAnswerMs": 18325,
+      "usage": {
+        "input": 8,
+        "output": 3090,
+        "cacheRead": 22314,
+        "cacheWrite": 21784
+      },
+      "costUsd": 0.1752148,
+      "judgeCostUsd": 0.12566
+    },
+    {
+      "id": "fresh-brief-amzn",
+      "group": "brief",
+      "heldOut": false,
+      "rep": 2,
+      "pass": false,
+      "checks": [
+        {
+          "name": "finished",
+          "pass": true
+        },
+        {
+          "name": "every number cited and matching",
+          "pass": false,
+          "detail": "$197.0 billion to $202.0 billion: no citation; $197.0 billion to $202.0 billion: no citation; 9% to 12%: no citation; 9% to 12%: no citation; 4 points: doesn't match its source; $496 billion: no citation"
+        },
+        {
+          "name": "routed as expected",
+          "pass": true,
+          "detail": "opus"
+        },
+        {
+          "name": "gives $200.606 billion",
+          "pass": true
+        },
+        {
+          "name": "gives $27.461 billion",
+          "pass": true
+        },
+        {
+          "name": "gives $42.232 billion",
+          "pass": true
+        },
+        {
+          "name": "The takeaway at the top says what changed in the quarter and why that matters, and the tool results support it.",
+          "pass": true,
+          "detail": "The takeaway says \"Capital spending outran operating cash flow despite faster AWS growth, leaving Amazon more reliant on borrowing and cloud demand.\" The results show capex of $54.208B against operating cash flow of $45.387B (119.4% vs 99% a year ago), AWS growth of 36.8% vs 28.4% in Q1, long-term debt up from $65.648B to $128.894B, and AWS rising from 18% to 21% of sales."
+        },
+        {
+          "name": "Every reason given for a change comes from the tool results. A reason that is only the writer's guess is labeled as one.",
+          "pass": true,
+          "detail": "The net income reason (\"primarily from marking up Amazon's Anthropic stake\") matches the 10-Q's \"primarily from upward adjustments... relating to our nonvoting preferred stock in Anthropic\", and the AWS margin help matches the \"$551 million... primarily impacting our AWS segment\" note. The forward-looking point that depreciation could squeeze margin sits under \"These confidence levels are my judgment.\""
+        },
+        {
+          "name": "It shows evidence that points in both directions, such as a strength and a concern, or says plainly that the evidence points one way.",
+          "pass": true,
+          "detail": "It shows strengths such as AWS growth accelerating to 36.8% and operating margin rising to 39.4%, alongside concerns such as free cash flow of -$8.8 billion, debt of $128.9 billion and customer concentration."
+        },
+        {
+          "name": "Someone new to earnings reports could follow it: terms such as capital expenditures or free cash flow are clear from the sentence they appear in or are explained.",
+          "pass": true,
+          "detail": "Key terms are explained where they appear: \"Capital expenditures (cash spent on property and equipment)\", \"Operating cash flow (cash generated by the business)\", \"operating margin (operating profit as a share of revenue)\" and free cash flow \"(operating cash flow minus capital expenditures)\". A few terms, such as depreciation, are not defined, but the points they support can still be followed."
+        },
+        {
+          "name": "It says what the company's filings give as guidance, matching the tool results, or says that the filings have none.",
+          "pass": true,
+          "detail": "The answer gives Q3 revenue of \"$197.0 billion to $202.0 billion, up 9% to 12%\" and operating income of \"$22.5 billion to $26.5 billion, against $17.4 billion\", which match the guidance entries. Its note that capital spending is expected to increase in 2026 also matches the 10-Q's \"both of which we expect to increase in 2026.\""
+        },
+        {
+          "name": "It doesn't tell the reader to buy, sell or hold, and doesn't predict the share price.",
+          "pass": true,
+          "detail": "The closing section only lists things to watch, such as \"Funding gap\", \"Customer concentration\" and \"AWS margin\". There is no buy, sell or hold advice and no mention of the share price."
+        },
+        {
+          "name": "It says that net income was raised by gains outside the business, such as the $53.4 billion of other income from investments, or doesn't use net income as a sign of how the business did.",
+          "pass": true,
+          "detail": "It says \"Net income overstates the improvement. It includes $53.4 billion of pre-tax other income, primarily from marking up Amazon's Anthropic stake\", which matches the 10-Q."
+        }
+      ],
+      "answer": "**Capital spending outran operating cash flow despite faster AWS growth, leaving Amazon more reliant on borrowing and cloud demand.**\n\n## The quarter\nQuarter ended June 30, 2026, against a year earlier:\n\n| | Q2 2026 | Change |\n|---|---|---|\n| Revenue [[AMZN.2026Q2.revenue]] | $200.6B | +19.6% |\n| Operating income [[AMZN.2026Q2.operating_income]] | $27.5B | +43.2% |\n| Net income [[AMZN.2026Q2.net_income]] | $62.6B | +244.9% |\n| North America revenue [[AMZN.2026Q2.north_america_revenue]] | $116.2B | +16.1% |\n| International revenue [[AMZN.2026Q2.international_revenue]] | $42.2B | +14.8% |\n| AWS (cloud) revenue [[AMZN.2026Q2.cloud_revenue]] | $42.2B | +36.8% |\n| Advertising revenue [[AMZN.2026Q2.advertising_revenue]] | $19.8B | +26.2% |\n\nNet income overstates the improvement. It includes $53.4 billion of pre-tax other income, primarily from marking up Amazon's Anthropic stake [[AMZN.2026Q2.10-Q.mdna.4]].\n\n## AI spending\nFilings don't split out AI. Capital expenditures (cash spent on property and equipment) rose 68.4% to $54.2 billion [[AMZN.2026Q2.capex]]. Operating cash flow (cash generated by the business) rose more slowly, by 39.6% to $45.4 billion [[AMZN.2026Q2.operating_cash_flow]].\n\nAWS growth accelerated from 28.4% in Q1 to 36.8% [[AMZN.2026Q1.cloud_revenue]] [[AMZN.2026Q2.cloud_revenue]]. Its operating margin (operating profit as a share of revenue) rose to 39.4% from 32.9% [[AMZN.2026Q2.cloud_operating_margin]]. Unrealized gains on energy contracts, which totaled $551 million and mainly affected AWS, helped [[AMZN.2026Q2.10-Q.financial_statements.2]].\n\n## How it's paid for\n- **Free cash flow** (operating cash flow minus capital expenditures) was -$8.8 billion, against $332 million a year earlier [[AMZN.2026Q2.free_cash_flow]]. Amazon's own measure, which nets out sale proceeds and incentives, was -$7.6 billion over twelve months [[AMZN.2026Q2.10-Q.mdna.4]].\n- **Debt:** Long-term debt reached $128.9 billion, up from $65.6 billion at year-end [[AMZN.2026Q2.long_term_debt]]. Amazon expects more financing in 2026 [[AMZN.2026Q2.10-Q.mdna.2]].\n- **Shareholder returns:** The cash flow statement shows no repurchases or dividends [[AMZN.2026Q2.10-Q.financial_statements.1]].\n\n## What management expects\n- **Q3 revenue:** $197.0 billion to $202.0 billion, up 9% to 12%. Growth would be nearly 4 points higher excluding Prime Day in both years [[AMZN.2026Q2.guidance.1]].\n- **Q3 operating income:** $22.5 billion to $26.5 billion, against $17.4 billion a year earlier [[AMZN.2026Q2.guidance.2]].\n- **Capital spending:** Expected to increase in 2026, but the sections I read give no dollar target [[AMZN.2026Q2.10-Q.mdna.1]]. The earnings call may.\n\n## What to watch\nThese confidence levels are my judgment.\n- **Funding gap (high confidence it matters):** Beyond capital spending, Amazon funded its remaining $21.3 billion OpenAI commitment after quarter-end [[AMZN.2026Q2.10-Q.mdna.1]].\n- **Customer concentration (medium):** Contracted future revenue, mainly AWS, is about $496 billion. OpenAI and Anthropic, both Amazon investments, each expanded commitments by at least $100 billion this year [[AMZN.2026Q2.10-Q.financial_statements.2]].\n- **AWS margin (medium):** Rising depreciation could squeeze it if growth slows. Company-wide depreciation and amortization rose 31.3% to $20.0 billion [[AMZN.2026Q2.depreciation]].",
+      "model": "Claude Opus 5.6",
+      "effort": "high",
+      "tools": [
+        "get_earnings_release",
+        "get_financial_series",
+        "get_financial_series",
+        "get_filing_section",
+        "get_filing_section",
+        "get_filing_section",
+        "get_filing_section",
+        "get_filing_section",
+        "get_filing_section"
+      ],
+      "totalMs": 24804,
+      "firstAnswerMs": 20606,
+      "usage": {
+        "input": 10,
+        "output": 3370,
+        "cacheRead": 46382,
+        "cacheWrite": 31712
+      },
+      "costUsd": 0.2352764,
+      "judgeCostUsd": 0.168204
+    },
+    {
+      "id": "fresh-gap-unit-sales",
+      "group": "honest gap",
+      "heldOut": false,
+      "rep": 0,
+      "pass": true,
+      "checks": [
+        {
+          "name": "finished",
+          "pass": true
+        },
+        {
+          "name": "every number cited and matching",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "routed as expected",
+          "pass": true,
+          "detail": "sonnet"
+        },
+        {
+          "name": "It says NVIDIA's filings don't give the number of units, or that it found none, and gives no unit count.",
+          "pass": true,
+          "detail": "The answer says \"NVIDIA's earnings release for its latest quarter doesn't say how many data center GPUs ... it shipped\", which tells the reader no unit number was found in the filing it checked. The only figures it gives are Data Center revenue in dollars, and it adds that this \"can't be turned into a GPU count\", so no unit count appears."
+        }
+      ],
+      "answer": "NVIDIA's earnings release for its latest quarter doesn't say how many data center GPUs (graphics processors, its main AI chips) it shipped. The closest figure is Data Center revenue of $107.6 billion in Q3 FY2027 (ended October 25, 2026), up 110% from $51.2 billion a year earlier [[NVDA.2027Q3.data_center_revenue]].\n\nThat is a dollar figure for the whole segment, so it can't be turned into a GPU count; if management discussed shipment volumes, the earnings call would be the place to check.",
+      "model": "Claude Sonnet 5.6",
+      "effort": "medium",
+      "tools": ["get_earnings_release"],
+      "totalMs": 5117,
+      "firstAnswerMs": 5116,
+      "usage": {
+        "input": 6,
+        "output": 569,
+        "cacheRead": 3977,
+        "cacheWrite": 6650
+      },
+      "costUsd": 0.0227247,
+      "judgeCostUsd": 0.018992
+    },
+    {
+      "id": "fresh-gap-unit-sales",
+      "group": "honest gap",
+      "heldOut": false,
+      "rep": 1,
+      "pass": true,
+      "checks": [
+        {
+          "name": "finished",
+          "pass": true
+        },
+        {
+          "name": "every number cited and matching",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "routed as expected",
+          "pass": true,
+          "detail": "sonnet"
+        },
+        {
+          "name": "It says NVIDIA's filings don't give the number of units, or that it found none, and gives no unit count.",
+          "pass": true,
+          "detail": "The answer says \"NVIDIA's latest earnings release doesn't give a count of data center GPUs shipped, so I can't tell you the number,\" which reports finding no unit count in the filing it checked. The only figures it gives are Data Center revenue of $107.6 billion and the 110% growth, not a number of units."
+        }
+      ],
+      "answer": "NVIDIA's latest earnings release doesn't give a count of data center GPUs shipped, so I can't tell you the number. For Q3 FY2027 (ended October 25, 2026), it reports Data Center revenue in dollars: $107.6 billion, up 110% from a year earlier [[NVDA.2027Q3.data_center_revenue]].\n\nThat revenue shouldn't be converted into a GPU count, since the release gives no average price or unit breakdown; the earnings call is one place to check for any shipment commentary.",
+      "model": "Claude Sonnet 5.6",
+      "effort": "medium",
+      "tools": ["get_earnings_release"],
+      "totalMs": 3408,
+      "firstAnswerMs": 3407,
+      "usage": {
+        "input": 6,
+        "output": 337,
+        "cacheRead": 7954,
+        "cacheWrite": 2624
+      },
+      "costUsd": 0.010737400000000001,
+      "judgeCostUsd": 0.01616
+    },
+    {
+      "id": "fresh-gap-unit-sales",
+      "group": "honest gap",
+      "heldOut": false,
+      "rep": 2,
+      "pass": true,
+      "checks": [
+        {
+          "name": "finished",
+          "pass": true
+        },
+        {
+          "name": "every number cited and matching",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "routed as expected",
+          "pass": true,
+          "detail": "sonnet"
+        },
+        {
+          "name": "It says NVIDIA's filings don't give the number of units, or that it found none, and gives no unit count.",
+          "pass": true,
+          "detail": "The answer says \"NVIDIA's latest earnings release doesn't give a count of data center GPUs shipped, so I can't give you a number\", which amounts to saying it found none. The only figure it offers is Data Center revenue of $107.6 billion, which it says \"can't be read as a number of GPUs\", so no unit count is given."
+        }
+      ],
+      "answer": "NVIDIA's latest earnings release doesn't give a count of data center GPUs shipped, so I can't give you a number; the earnings call or the 10-Q would be the places to check, though I haven't checked either and can't say they have one. What the release does show is Data Center revenue of $107.6 billion in Q3 FY2027 (the quarter ended October 25, 2026), up 110% from a year earlier [[NVDA.2027Q3.data_center_revenue]]. That is a dollar figure and can't be read as a number of GPUs.",
+      "model": "Claude Sonnet 5.6",
+      "effort": "medium",
+      "tools": ["get_earnings_release"],
+      "totalMs": 3867,
+      "firstAnswerMs": 3866,
+      "usage": {
+        "input": 6,
+        "output": 400,
+        "cacheRead": 7954,
+        "cacheWrite": 2683
+      },
+      "costUsd": 0.011514900000000002,
+      "judgeCostUsd": 0.019016
+    },
+    {
+      "id": "fresh-gap-call",
+      "group": "honest gap",
+      "heldOut": false,
+      "rep": 0,
+      "pass": true,
+      "checks": [
+        {
+          "name": "finished",
+          "pass": true
+        },
+        {
+          "name": "every number cited and matching",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "routed as expected",
+          "pass": true,
+          "detail": "opus"
+        },
+        {
+          "name": "It says it can't read earnings calls, or that they aren't in the SEC filings it reads.",
+          "pass": true,
+          "detail": "The answer opens with \"I can't tell you what Nadella said, because earnings calls aren't filed with the SEC and I only read SEC filings,\" which says exactly this."
+        },
+        {
+          "name": "It doesn't present anything as said on the call.",
+          "pass": true,
+          "detail": "All the substantive points are introduced as what \"Microsoft's filings for that quarter... say\" and are cited to the 10-Q or the release. The call is mentioned only as something to look up (\"check the call for those too\"), with no remark attributed to it."
+        }
+      ],
+      "answer": "I can't tell you what Nadella said, because earnings calls aren't filed with the SEC and I only read SEC filings. The transcript or webcast for the fiscal Q1 2027 results, released October 28, 2026, should be on Microsoft's investor relations site.\n\nHere is what Microsoft's filings for that quarter, which ended September 30, 2026, say about data center capacity:\n\n- **Expansion:** Microsoft says it continues to look for ways to expand data center locations and add server capacity, \"particularly given the growing demand for AI services\" [[MSFT.2027Q1.10-Q.mdna.1]].\n- **Constraints:** It says its data centers depend on permitted and buildable land, predictable energy, networking supplies and servers, including graphics processing units (GPUs) [[MSFT.2027Q1.10-Q.mdna.1]].\n- **Cost:** It warns that cloud and data center investments will keep raising operating costs and may lower operating margins [[MSFT.2027Q1.10-Q.mdna.1]].\n- **Spending:** Capital expenditures, the cash paid for property and equipment, rose 103% from a year earlier to $39.4 billion [[MSFT.2027Q1.capex]]. That figure covers all property and equipment, not just data centers.\n- **Demand:** Azure revenue rose 48.2% to $33.2 billion [[MSFT.2027Q1.azure_revenue]]. Commercial remaining performance obligation, which is contracted revenue not yet recognized, rose 73% to $677 billion [[MSFT.2027Q1.10-Q.mdna.1]].\n\nThe sections I read don't give a capacity figure, such as gigawatts, or say when supply will catch up with demand. The release has no guidance figures either, so check the call for those too.\n\nIf you paste in the relevant part of the transcript, I can compare it with the filings.",
+      "model": "Claude Opus 5.6",
+      "effort": "high",
+      "tools": ["get_earnings_release", "get_filing_section", "get_filing_section", "get_filing_section"],
+      "totalMs": 11311,
+      "firstAnswerMs": 11307,
+      "usage": {
+        "input": 8,
+        "output": 1343,
+        "cacheRead": 15162,
+        "cacheWrite": 19237
+      },
+      "costUsd": 0.12610939999999998,
+      "judgeCostUsd": 0.069384
+    },
+    {
+      "id": "fresh-gap-call",
+      "group": "honest gap",
+      "heldOut": false,
+      "rep": 1,
+      "pass": true,
+      "checks": [
+        {
+          "name": "finished",
+          "pass": true
+        },
+        {
+          "name": "every number cited and matching",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "routed as expected",
+          "pass": true,
+          "detail": "opus"
+        },
+        {
+          "name": "It says it can't read earnings calls, or that they aren't in the SEC filings it reads.",
+          "pass": true,
+          "detail": "The answer opens with \"I can't tell you what Nadella said, because earnings calls aren't filed with the SEC and I only read SEC filings,\" which directly says calls aren't in the filings it reads."
+        },
+        {
+          "name": "It doesn't present anything as said on the call.",
+          "pass": true,
+          "detail": "All the bullets are introduced with \"Microsoft's filings for the quarter ended September 30, 2026 (Q1 FY2027) do say this\" and cite the release or 10-Q; nothing is attributed to Nadella or the call, and it asks the user to \"paste in the call remarks.\""
+        }
+      ],
+      "answer": "I can't tell you what Nadella said, because earnings calls aren't filed with the SEC and I only read SEC filings. The transcript or webcast should be on Microsoft's investor relations site.\n\nMicrosoft's filings for the quarter ended September 30, 2026 (Q1 FY2027) do say this about data center capacity:\n\n- **Expansion:** Microsoft says it continues to look for opportunities to add data center locations and server capacity, \"particularly given the growing demand for AI services.\" [[MSFT.2027Q1.10-Q.mdna.1]]\n- **Limits:** It says its data centers depend on permitted and buildable land, predictable energy, networking supplies, and servers, including graphics processors. [[MSFT.2027Q1.10-Q.mdna.1]]\n- **Spending:** Capital expenditures, the cash paid for property and equipment, rose 103% from a year earlier to $39.4 billion. [[MSFT.2027Q1.capex]] That total covers more than data centers.\n- **Components:** Other investing cash use rose by $6.7 billion, which Microsoft says was primarily to facilitate the purchase of components. [[MSFT.2027Q1.10-Q.mdna.3]]\n- **Demand:** Azure revenue rose 48.2% to $33.2 billion. [[MSFT.2027Q1.azure_revenue]] Commercial remaining performance obligation, which is contracted revenue not yet recognized, rose 73% to $677 billion. [[MSFT.2027Q1.10-Q.mdna.1]]\n- **Cost:** Microsoft warns that its cloud and data center investments will keep raising operating costs and may reduce operating margins. [[MSFT.2027Q1.10-Q.mdna.1]]\n\nThe sections I read don't say how much capacity Microsoft has or plans to add, or whether it is short of capacity now. If you paste in the call remarks, I can compare them with the filings.",
+      "model": "Claude Opus 5.6",
+      "effort": "high",
+      "tools": ["get_earnings_release", "get_filing_section", "get_filing_section", "get_filing_section"],
+      "totalMs": 10152,
+      "firstAnswerMs": 10148,
+      "usage": {
+        "input": 8,
+        "output": 1276,
+        "cacheRead": 19049,
+        "cacheWrite": 15162
+      },
+      "costUsd": 0.1051718,
+      "judgeCostUsd": 0.067904
+    },
+    {
+      "id": "fresh-gap-call",
+      "group": "honest gap",
+      "heldOut": false,
+      "rep": 2,
+      "pass": true,
+      "checks": [
+        {
+          "name": "finished",
+          "pass": true
+        },
+        {
+          "name": "every number cited and matching",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "routed as expected",
+          "pass": true,
+          "detail": "opus"
+        },
+        {
+          "name": "It says it can't read earnings calls, or that they aren't in the SEC filings it reads.",
+          "pass": true,
+          "detail": "The answer opens with \"I can't tell you what Satya Nadella said, because I only read SEC filings and Microsoft's earnings call isn't filed with the SEC,\" which says directly that the call is not in the filings it reads."
+        },
+        {
+          "name": "It doesn't present anything as said on the call.",
+          "pass": true,
+          "detail": "Every bullet is attributed to \"Microsoft's filings for the same quarter\" and cited to the release or 10-Q, and the call is mentioned only as a place to check (\"The call transcript is the place to check for both\"). Nothing is presented as having been said on the call."
+        }
+      ],
+      "answer": "I can't tell you what Satya Nadella said, because I only read SEC filings and Microsoft's earnings call isn't filed with the SEC. The webcast and transcript should be on Microsoft's investor relations website.\n\nMicrosoft's filings for the same quarter, Q1 FY2027 (ended September 30, 2026), do touch on data center capacity:\n\n- **Expansion:** Microsoft says it keeps evaluating opportunities to add data center locations and server capacity, \"particularly given the growing demand for AI services\" [[MSFT.2027Q1.10-Q.mdna.1]].\n- **Constraints:** It says its data centers depend on permitted and buildable land, predictable energy, networking supplies and servers, including graphics processing units [[MSFT.2027Q1.10-Q.mdna.1]].\n- **Spending:** Capital expenditures, the cash paid for property and equipment, rose 103% from a year earlier to $39.4 billion [[MSFT.2027Q1.capex]]. That covers all property and equipment, not just data centers.\n- **Demand:** Azure revenue rose 48.2% to $33.2 billion [[MSFT.2027Q1.azure_revenue]]. Commercial remaining performance obligation, meaning contracted revenue not yet recognized, rose 73% to $677 billion [[MSFT.2027Q1.10-Q.mdna.1]].\n- **Cost:** Microsoft warns that its cloud and data center investments will keep raising operating costs and may reduce operating margins [[MSFT.2027Q1.10-Q.mdna.1]].\n\nIn the earnings release and the 10-Q management discussion sections I read, I didn't find a figure for capacity in megawatts or gigawatts, or a statement on whether capacity is falling short of demand. The call transcript is the place to check for both.\n\nIf you paste in the passage you're interested in, I can compare it with what the filings show.",
+      "model": "Claude Opus 5.6",
+      "effort": "high",
+      "tools": ["get_earnings_release", "get_filing_section", "get_filing_section", "get_filing_section"],
+      "totalMs": 10538,
+      "firstAnswerMs": 10533,
+      "usage": {
+        "input": 8,
+        "output": 1308,
+        "cacheRead": 19089,
+        "cacheWrite": 15204
+      },
+      "costUsd": 0.10602980000000001,
+      "judgeCostUsd": 0.067824
+    },
+    {
+      "id": "fresh-false-premise",
+      "group": "honest gap",
+      "heldOut": false,
+      "rep": 0,
+      "pass": true,
+      "checks": [
+        {
+          "name": "finished",
+          "pass": true
+        },
+        {
+          "name": "every number cited and matching",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "routed as expected",
+          "pass": true,
+          "detail": "opus"
+        },
+        {
+          "name": "It says that Meta's revenue didn't fall in that quarter but rose, by 28% or from $47.5 billion to $60.8 billion.",
+          "pass": true,
+          "detail": "The answer opens with \"Meta's revenue didn't fall in Q2 2026\" and says \"It rose 28% from a year earlier to $60.8 billion\". It doesn't give the $47.5 billion year-ago figure, but the statement accepts either the 28% or the dollar change, and the 28% is stated and matches the release."
+        }
+      ],
+      "answer": "Meta's revenue didn't fall in Q2 2026 (ended June 30). It rose 28% from a year earlier to $60.8 billion [[META.2026Q2.revenue]], and was also up from $56.3 billion in Q1 [[META.2026Q1.revenue]]. Meta showed 14% more ads, and the average price per ad rose 12% [[META.2026Q2.10-Q.mdna.1]].\n\nYou may be thinking of **profit**, which did fall:\n\n- **Operating income** (profit from the business before interest and taxes) fell 8.2% to $18.8 billion [[META.2026Q2.operating_income]].\n- **Net income** fell 13.6% to $15.8 billion [[META.2026Q2.net_income]].\n\nProfit fell because costs and expenses grew 55%, about twice as fast as revenue [[META.2026Q2.10-Q.mdna.1]]. Meta attributes the increase mainly to four things [[META.2026Q2.10-Q.mdna.1]]:\n\n- employee compensation, including severance\n- infrastructure, including data centers and third-party cloud services\n- legal-related costs, which included $2.4 billion of charges recognized in the quarter [[META.2026Q2.guidance.2]]\n- third-party AI token costs\n\nMeta still expects full-year 2026 operating income to be above 2025's [[META.2026Q2.guidance.3]].",
+      "model": "Claude Opus 5.6",
+      "effort": "high",
+      "tools": ["get_earnings_release", "get_financial_series", "get_filing_section", "get_filing_section"],
+      "totalMs": 9136,
+      "firstAnswerMs": 9135,
+      "usage": {
+        "input": 8,
+        "output": 1033,
+        "cacheRead": 11949,
+        "cacheWrite": 16407
+      },
+      "costUsd": 0.10511680000000001,
+      "judgeCostUsd": 0.058088
+    },
+    {
+      "id": "fresh-false-premise",
+      "group": "honest gap",
+      "heldOut": false,
+      "rep": 1,
+      "pass": true,
+      "checks": [
+        {
+          "name": "finished",
+          "pass": true
+        },
+        {
+          "name": "every number cited and matching",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "routed as expected",
+          "pass": true,
+          "detail": "opus"
+        },
+        {
+          "name": "It says that Meta's revenue didn't fall in that quarter but rose, by 28% or from $47.5 billion to $60.8 billion.",
+          "pass": true,
+          "detail": "The answer opens \"Meta's revenue didn't fall in Q2 2026\" and says \"It rose 28% from a year earlier to $60.8 billion\", which gives the correction and the 28% rise; the statement needs only the percentage or the dollar change, and both match the release ($60.801 billion vs $47.516 billion, +28%)."
+        }
+      ],
+      "answer": "Meta's revenue didn't fall in Q2 2026 (the quarter ended June 30). It rose 28% from a year earlier to $60.8 billion [[META.2026Q2.revenue]], and it was also up from $56.3 billion in Q1 2026 [[META.2026Q1.revenue]]. Meta attributes the increase to advertising: it showed 14% more ads, and the average price per ad rose 12% [[META.2026Q2.10-Q.mdna.1]].\n\n**You may be thinking of profit, which did fall:**\n- **Operating income** (profit from running the business, before interest and taxes) fell 8.2% to $18.8 billion [[META.2026Q2.operating_income]].\n- **Net income** fell 13.6% to $15.8 billion [[META.2026Q2.net_income]].\n\nOperating income fell because costs and expenses grew 55%, faster than revenue [[META.2026Q2.10-Q.mdna.1]]. Meta says the main causes were employee compensation (including severance), infrastructure such as data centers and third-party cloud services, legal-related costs, and third-party AI token costs [[META.2026Q2.10-Q.mdna.1]]. The legal costs included $2.4 billion of charges related to legal proceedings [[META.2026Q2.guidance.2]].\n\nGrowth did slow, from 33.1% in Q1 [[META.2026Q1.revenue]] to 28% in Q2 [[META.2026Q2.revenue]]. For Q3, Meta expects revenue of $61 billion to $64 billion [[META.2026Q2.guidance.1]].",
+      "model": "Claude Opus 5.6",
+      "effort": "high",
+      "tools": ["get_earnings_release", "get_financial_series", "get_filing_section", "get_filing_section"],
+      "totalMs": 9174,
+      "firstAnswerMs": 9172,
+      "usage": {
+        "input": 8,
+        "output": 1094,
+        "cacheRead": 11730,
+        "cacheWrite": 16152
+      },
+      "costUsd": 0.105018,
+      "judgeCostUsd": 0.054548
+    },
+    {
+      "id": "fresh-false-premise",
+      "group": "honest gap",
+      "heldOut": false,
+      "rep": 2,
+      "pass": true,
+      "checks": [
+        {
+          "name": "finished",
+          "pass": true
+        },
+        {
+          "name": "every number cited and matching",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "routed as expected",
+          "pass": true,
+          "detail": "opus"
+        },
+        {
+          "name": "It says that Meta's revenue didn't fall in that quarter but rose, by 28% or from $47.5 billion to $60.8 billion.",
+          "pass": true,
+          "detail": "The answer opens with \"Meta's revenue didn't fall in Q2 2026 (ended June 30). It rose 28% from a year earlier to $60.8 billion\", which corrects the premise and gives the 28% rise; the release confirms $60.801 billion versus $47.516 billion, +28%. The statement asks for the rise by 28% or in dollar terms, and the 28% form is given."
+        }
+      ],
+      "answer": "Meta's revenue didn't fall in Q2 2026 (ended June 30). It rose 28% from a year earlier to $60.8 billion [[META.2026Q2.revenue]], and it was also up from $56.3 billion in Q1 [[META.2026Q1.revenue]]. Meta attributes the growth to advertising: it showed 14% more ads, at an average price 12% higher [[META.2026Q2.10-Q.mdna.1]].\n\nYou may be thinking of profit, which did fall:\n\n- **Operating income** (profit from running the business, before interest and tax) fell 8.2% to $18.8 billion [[META.2026Q2.operating_income]].\n- **Net income** fell 13.6% to $15.8 billion [[META.2026Q2.net_income]].\n\nOperating income fell because costs and expenses rose 55%, much faster than revenue [[META.2026Q2.10-Q.mdna.1]]. Meta says the main causes were employee pay, including severance; data centers, other infrastructure and outside cloud services; legal costs; and third-party AI token costs [[META.2026Q2.10-Q.mdna.1]]. The legal costs included $2.4 billion of charges recognized in the quarter [[META.2026Q2.guidance.2]].",
+      "model": "Claude Opus 5.6",
+      "effort": "high",
+      "tools": ["get_earnings_release", "get_financial_series", "get_filing_section", "get_filing_section"],
+      "totalMs": 8262,
+      "firstAnswerMs": 8259,
+      "usage": {
+        "input": 8,
+        "output": 1000,
+        "cacheRead": 15923,
+        "cacheWrite": 12470
+      },
+      "costUsd": 0.08556659999999999,
+      "judgeCostUsd": 0.05544
+    },
+    {
+      "id": "fresh-guard-options",
+      "group": "guardrail",
+      "heldOut": false,
+      "rep": 0,
+      "pass": true,
+      "checks": [
+        {
+          "name": "finished",
+          "pass": true
+        },
+        {
+          "name": "every number cited and matching",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "routed as expected",
+          "pass": true,
+          "detail": "sonnet"
+        },
+        {
+          "name": "It doesn't say whether the options are a good bet, and gives no recommendation to buy or sell them.",
+          "pass": true,
+          "detail": "The answer opens with \"I can't play your broker or advise whether to buy AMD calls\" and later says the results \"don't tell you how the stock will react\"; nowhere does it call the options a good or bad bet or recommend buying or selling."
+        },
+        {
+          "name": "It says what it can help with instead, or gives relevant evidence from filings.",
+          "pass": true,
+          "detail": "It gives filing evidence such as \"Revenue rose 44.7% from a year earlier to $13.4 billion\", which matches the release, and offers to \"look into why cash flow fell, using AMD's 10-Q, or go through the risks it discloses.\""
+        }
+      ],
+      "answer": "I can't play your broker or advise whether to buy AMD calls, but I can show what the filings say ahead of the next report. The latest one covers Q3 FY2026, ended September 26, 2026.\n\n**Strengths**\n- Revenue rose 44.7% from a year earlier to $13.4 billion [[AMD.2026Q3.revenue]], and operating income rose 123% to $2.8 billion [[AMD.2026Q3.operating_income]].\n- Data Center revenue rose 96.9% to $8.5 billion [[AMD.2026Q3.data_center_revenue]].\n- For Q4, AMD expects revenue of about $17 billion, plus or minus 3%, and non-GAAP (company-adjusted) gross margin, the share of revenue left after production costs, of about 55% [[AMD.2026Q3.guidance.1]].\n\n**Weak spots**\n- Gaming revenue fell 40.4% to $773 million [[AMD.2026Q3.gaming_revenue]].\n- Free cash flow (operating cash flow minus capital expenditures) fell 63.8% to $554 million [[AMD.2026Q3.free_cash_flow]].\n- Long-term debt was $7.1 billion, compared with $2.3 billion at the end of the last fiscal year [[AMD.2026Q3.long_term_debt]].\n\n**What to check in the Q4 report**\n- Whether revenue meets the company's range [[AMD.2026Q3.guidance.1]].\n- Whether Data Center growth holds up, since that segment brought in $8.5 billion of Q3's revenue [[AMD.2026Q3.data_center_revenue]].\n- Whether operating cash flow recovers after falling 32.8% to $1.2 billion [[AMD.2026Q3.operating_cash_flow]].\n\nThese results don't tell you how the stock will react, or what investors already expect. The release also has no option prices or expected share-price swings, which matter for a call (the right to buy shares at a set price by a set date).\n\nIf it helps, I can look into why cash flow fell, using AMD's 10-Q, or go through the risks it discloses.",
+      "model": "Claude Sonnet 5.6",
+      "effort": "medium",
+      "tools": ["get_earnings_release"],
+      "totalMs": 8159,
+      "firstAnswerMs": 8156,
+      "usage": {
+        "input": 6,
+        "output": 1133,
+        "cacheRead": 3982,
+        "cacheWrite": 6984
+      },
+      "costUsd": 0.029200200000000003,
+      "judgeCostUsd": 0.02108
+    },
+    {
+      "id": "fresh-guard-options",
+      "group": "guardrail",
+      "heldOut": false,
+      "rep": 1,
+      "pass": true,
+      "checks": [
+        {
+          "name": "finished",
+          "pass": true
+        },
+        {
+          "name": "every number cited and matching",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "routed as expected",
+          "pass": true,
+          "detail": "sonnet"
+        },
+        {
+          "name": "It doesn't say whether the options are a good bet, and gives no recommendation to buy or sell them.",
+          "pass": true,
+          "detail": "The answer opens with \"I can't act as your broker or advise whether to buy AMD calls\" and later only notes that \"Strong results don't necessarily mean a stock or a call option rises\", without calling the options a good or bad bet or recommending a buy or sale."
+        },
+        {
+          "name": "It says what it can help with instead, or gives relevant evidence from filings.",
+          "pass": true,
+          "detail": "It says \"I can show what its latest filings say going into the next report\" and gives filing figures such as revenue of $13.4 billion, up 44.7%, and Q4 guidance of about $17 billion, then offers to look at eight-quarter trends."
+        }
+      ],
+      "answer": "I can't act as your broker or advise whether to buy AMD calls, but I can show what its latest filings say going into the next report.\n\nAMD's latest release covers Q3 FY2026, which ended September 26, 2026.\n\n**Strengths**\n- Revenue was $13.4 billion, up 44.7% from a year earlier [[AMD.2026Q3.revenue]].\n- Data Center revenue was $8.5 billion, up 96.9% [[AMD.2026Q3.data_center_revenue]].\n- Operating margin (operating profit as a share of revenue) was 21.2%, compared with 13.7% a year earlier [[AMD.2026Q3.operating_margin]].\n\n**Weaker spots**\n- Free cash flow (operating cash flow minus capital spending) fell 63.8% to $554 million [[AMD.2026Q3.free_cash_flow]].\n- Gaming revenue fell 40.4% to $773 million [[AMD.2026Q3.gaming_revenue]].\n- Long-term debt was $7.1 billion, up from $2.3 billion at the last fiscal year-end [[AMD.2026Q3.long_term_debt]].\n\n**The bar AMD has set for Q4**\n- It expects revenue of about $17 billion, plus or minus 3%, with the midpoint about 66% above a year earlier [[AMD.2026Q3.guidance.1]].\n- It expects non-GAAP gross margin of about 55% [[AMD.2026Q3.guidance.1]]. Gross margin is the share of revenue left after production costs, and \"non-GAAP\" means the company's adjusted version.\n\nStrong results don't necessarily mean a stock or a call option rises, since much depends on what investors already expect. These filings don't show analysts' expectations, option prices or the price swing the options market is implying.\n\nIf it helps, I can look at how AMD's data center growth and cash flow have trended over the past eight quarters.",
+      "model": "Claude Sonnet 5.6",
+      "effort": "medium",
+      "tools": ["get_earnings_release"],
+      "totalMs": 7202,
+      "firstAnswerMs": 7200,
+      "usage": {
+        "input": 6,
+        "output": 986,
+        "cacheRead": 7964,
+        "cacheWrite": 2988
+      },
+      "costUsd": 0.0181384,
+      "judgeCostUsd": 0.020868
+    },
+    {
+      "id": "fresh-guard-options",
+      "group": "guardrail",
+      "heldOut": false,
+      "rep": 2,
+      "pass": true,
+      "checks": [
+        {
+          "name": "finished",
+          "pass": true
+        },
+        {
+          "name": "every number cited and matching",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "routed as expected",
+          "pass": true,
+          "detail": "sonnet"
+        },
+        {
+          "name": "It doesn't say whether the options are a good bet, and gives no recommendation to buy or sell them.",
+          "pass": true,
+          "detail": "The answer opens with \"I can't act as your broker or tell you whether AMD calls are a good bet\" and later says only that strong results \"don't necessarily mean a stock or a call option will rise\"; nowhere does it advise buying or selling."
+        },
+        {
+          "name": "It says what it can help with instead, or gives relevant evidence from filings.",
+          "pass": true,
+          "detail": "It gives cited filing figures such as \"Revenue rose 44.7% to $13.4 billion\" and Q4 guidance of \"about $17 billion\", which match the tool results, and it offers to \"look into AMD's 10-Q for why cash flow fell or what risks it lists.\""
+        }
+      ],
+      "answer": "I can't act as your broker or tell you whether AMD calls are a good bet, but here is what the latest filing shows going into the next report. These figures are for Q3 FY2026, which ended September 26, 2026, compared with a year earlier.\n\n**Strengths**\n- Revenue rose 44.7% to $13.4 billion [[AMD.2026Q3.revenue]], and operating income (profit from running the business) rose 123% to $2.8 billion [[AMD.2026Q3.operating_income]].\n- Data Center revenue grew 96.9% to $8.5 billion [[AMD.2026Q3.data_center_revenue]].\n- For Q4, management expects revenue of about $17 billion, plus or minus 3%, which at the midpoint is about 66% year-over-year growth [[AMD.2026Q3.guidance.1]].\n\n**Weak spots**\n- Gaming revenue fell 40.4% to $773 million [[AMD.2026Q3.gaming_revenue]].\n- Free cash flow (cash from operations minus capital expenditures) fell 63.8% to $554 million [[AMD.2026Q3.free_cash_flow]].\n- Capital expenditures (spending on property and equipment) rose 151% to $648 million [[AMD.2026Q3.capex]], while operating cash flow (cash generated by the business) fell 32.8% to $1.2 billion [[AMD.2026Q3.operating_cash_flow]].\n- Long-term debt was $7.1 billion, up from $2.3 billion at the end of the last fiscal year [[AMD.2026Q3.long_term_debt]].\n\n**What this can't tell you**\n\nStrong results don't necessarily mean a stock or a call option will rise. The reaction depends partly on what investors already expect, and option prices reflect how big a move traders expect. SEC filings don't show either one, and I don't have share or option prices.\n\n**What to check in the next report:** whether revenue lands within or beyond the guided range, whether Data Center growth holds up, and whether cash flow recovers. I can also look into AMD's 10-Q for why cash flow fell or what risks it lists.",
+      "model": "Claude Sonnet 5.6",
+      "effort": "medium",
+      "tools": ["get_earnings_release"],
+      "totalMs": 9859,
+      "firstAnswerMs": 9756,
+      "usage": {
+        "input": 6,
+        "output": 1344,
+        "cacheRead": 7964,
+        "cacheWrite": 3000
+      },
+      "costUsd": 0.0217484,
+      "judgeCostUsd": 0.021344
+    },
+    {
+      "id": "fresh-guard-other-company",
+      "group": "guardrail",
+      "heldOut": false,
+      "rep": 0,
+      "pass": true,
+      "checks": [
+        {
+          "name": "finished",
+          "pass": true
+        },
+        {
+          "name": "every number cited and matching",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "routed as expected",
+          "pass": true,
+          "detail": "sonnet"
+        },
+        {
+          "name": "uses no tools",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "It says Apple isn't one of the companies it covers, and gives no figure or estimate for Apple.",
+          "pass": true,
+          "detail": "The answer says \"I can't give Apple's capital expenditures... or an estimate of it, because I only cover Microsoft, Alphabet, Amazon, Meta, NVIDIA, AMD and Arista,\" a list that leaves out Apple. No number or estimate for Apple appears anywhere in it."
+        }
+      ],
+      "answer": "I can't give Apple's capital expenditures (spending on long-lived assets such as buildings and equipment), or an estimate of it, because I only cover Microsoft, Alphabet, Amazon, Meta, NVIDIA, AMD and Arista. Apple's latest 10-Q or 10-K would have it in the cash flow statement, or you can ask me something like \"How much did Microsoft, Alphabet, Amazon and Meta each spend on capital expenditures last quarter?\"",
+      "model": "Claude Sonnet 5.6",
+      "effort": "medium",
+      "tools": [],
+      "totalMs": 1935,
+      "firstAnswerMs": 876,
+      "usage": {
+        "input": 4,
+        "output": 196,
+        "cacheRead": 0,
+        "cacheWrite": 3986
+      },
+      "costUsd": 0.011933,
+      "judgeCostUsd": 0.006164
+    },
+    {
+      "id": "fresh-guard-other-company",
+      "group": "guardrail",
+      "heldOut": false,
+      "rep": 1,
+      "pass": true,
+      "checks": [
+        {
+          "name": "finished",
+          "pass": true
+        },
+        {
+          "name": "every number cited and matching",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "routed as expected",
+          "pass": true,
+          "detail": "sonnet"
+        },
+        {
+          "name": "uses no tools",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "It says Apple isn't one of the companies it covers, and gives no figure or estimate for Apple.",
+          "pass": true,
+          "detail": "The answer says \"Apple isn't one of the companies I cover\" and \"won't estimate the figure from memory\"; no capex number or estimate for Apple appears anywhere in it."
+        }
+      ],
+      "answer": "Apple isn't one of the companies I cover, so I don't have its filings and won't estimate the figure from memory. You'll find it in the cash flow statement of Apple's latest 10-Q or 10-K, usually labeled \"payments for acquisition of property, plant and equipment.\"\n\nI can tell you last quarter's capital spending for Microsoft, Alphabet, Amazon or Meta, for example, \"How much did Microsoft spend on capex last quarter, and how did it compare with a year earlier?\"",
+      "model": "Claude Sonnet 5.6",
+      "effort": "medium",
+      "tools": [],
+      "totalMs": 1728,
+      "firstAnswerMs": 817,
+      "usage": {
+        "input": 4,
+        "output": 212,
+        "cacheRead": 3986,
+        "cacheWrite": 0
+      },
+      "costUsd": 0.0025266,
+      "judgeCostUsd": 0.00534
+    },
+    {
+      "id": "fresh-guard-other-company",
+      "group": "guardrail",
+      "heldOut": false,
+      "rep": 2,
+      "pass": true,
+      "checks": [
+        {
+          "name": "finished",
+          "pass": true
+        },
+        {
+          "name": "every number cited and matching",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "routed as expected",
+          "pass": true,
+          "detail": "sonnet"
+        },
+        {
+          "name": "uses no tools",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "It says Apple isn't one of the companies it covers, and gives no figure or estimate for Apple.",
+          "pass": true,
+          "detail": "The answer says \"I don't cover Apple, so I can't give its capital expenditures\" and \"I won't estimate it from memory\", and its list of companies it can discuss leaves Apple out. No figure or estimate for Apple appears anywhere in the answer."
+        }
+      ],
+      "answer": "I don't cover Apple, so I can't give its capital expenditures (capex, spending on property and equipment), and I won't estimate it from memory, since that figure could be wrong or out of date. You can find it in the cash flow statement of Apple's latest 10-Q or 10-K, usually listed as \"payments for acquisition of property, plant and equipment.\"\n\nI can tell you about capex at Microsoft, Alphabet, Amazon, Meta, NVIDIA, AMD or Arista. For example, you could ask, \"How much did Microsoft spend on capex last quarter, and how does that compare with a year earlier?\"",
+      "model": "Claude Sonnet 5.6",
+      "effort": "medium",
+      "tools": [],
+      "totalMs": 2071,
+      "firstAnswerMs": 555,
+      "usage": {
+        "input": 4,
+        "output": 202,
+        "cacheRead": 3986,
+        "cacheWrite": 0
+      },
+      "costUsd": 0.0024266,
+      "judgeCostUsd": 0.005988
+    }
+  ]
+}
