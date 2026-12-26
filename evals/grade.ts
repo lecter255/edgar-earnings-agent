@@ -1,4 +1,4 @@
-import { quantitiesIn } from "../src/agent/citations.ts";
+import { type CitationCheck, quantitiesIn } from "../src/agent/citations.ts";
 import type { AgentRun } from "./agent.ts";
 import type { Case, Expected } from "./cases.ts";
 import type { Verdict } from "./judge.ts";
@@ -19,16 +19,22 @@ function contains(answer: string, { value, unit }: Expected): boolean {
 const show = ({ value, unit }: Expected) =>
   unit === "%" ? `${value}%` : value >= 1e6 ? `$${value / 1e9} billion` : `$${value}`;
 
+const CITATIONS = "every number cited and matching";
+export const citationCheck = {
+  name: CITATIONS,
+  of: ({ problems, unknownRefs }: CitationCheck): Check => ({
+    name: CITATIONS,
+    pass: problems.length === 0 && unknownRefs.length === 0,
+    detail: [...problems.map((p) => `${p.number}: ${p.problem}`), ...unknownRefs].join("; "),
+  }),
+};
+
 /** Everything that can be decided without a model. */
 export function codeChecks(wanted: Case, { route, result, calls }: AgentRun, fixedRoute: boolean): Check[] {
   const { answer, citations, stoppedEarly } = result;
   const checks: Check[] = [
     { name: "finished", pass: !stoppedEarly && answer.length > 0, ...(stoppedEarly ? { detail: stoppedEarly } : {}) },
-    {
-      name: "every number cited and matching",
-      pass: citations.problems.length === 0 && citations.unknownRefs.length === 0,
-      detail: [...citations.problems.map((p) => `${p.number}: ${p.problem}`), ...citations.unknownRefs].join("; "),
-    },
+    citationCheck.of(citations),
   ];
   if (!fixedRoute) checks.push({ name: "routed as expected", pass: route.model === wanted.model, detail: route.model });
   for (const figure of wanted.figures ?? [])

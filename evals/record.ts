@@ -1,5 +1,6 @@
 import { liveSecClient } from "../src/sec/client.ts";
 import { COMPANIES } from "../src/sec/companies.ts";
+import { quarterFigures } from "../src/sec/figures.ts";
 import { quarterIndex } from "../src/sec/periods.ts";
 import { SECTIONS } from "../src/sec/sections.ts";
 import { edgarPool, replayClient } from "./replay.ts";
@@ -23,7 +24,10 @@ for (const company of COMPANIES) {
   const found = new Set<number>();
   for (const filing of releases) {
     const release = await edgar.releaseIn(filing);
-    if (release) found.add(quarterIndex(release.period));
+    if (!release) continue;
+    found.add(quarterIndex(release.period));
+    // Working out a quarter can need another release, so this saves that one too.
+    await quarterFigures(edgar, release);
   }
   for (const concept of new Set(company.metrics.flatMap((m) => m.concepts ?? []))) await edgar.facts(concept);
   const filings = await edgar.filings();

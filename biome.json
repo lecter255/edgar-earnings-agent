@@ -1,7 +1,18 @@
 {
   "files": {
-    "includes": ["src/**", "tests/**", "evals/**", "scripts/**", "*.json", "!**/fixtures", "!**/recorded"]
+    "includes": [
+      "src/**",
+      "tests/**",
+      "evals/**",
+      "scripts/**",
+      "web/src/**",
+      "web/*.ts",
+      "web/public/theme.js",
+      "*.json",
+      "!**/fixtures",
+      "!**/recorded"
+    ]
   },
   "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 120 },
-  "linter": { "rules": { "style": { "noNonNullAssertion": "off" } } }
+  "linter": { "rules": { "style": { "noNonNullAssertion": "off", "noDescendingSpecificity": "off" } } }
 }

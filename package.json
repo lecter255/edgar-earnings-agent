@@ -8,13 +8,15 @@
     "node": ">=22"
   },
   "scripts": {
+    "build": "vite build web",
     "check": "pnpm lint && pnpm typecheck && pnpm test",
     "lint": "biome check .",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p web",
     "test": "vitest run",
     "record": "tsx evals/record.ts",
     "evals": "tsx evals/run.ts",
     "demos": "tsx evals/demos.ts",
+    "models": "tsx scripts/models.ts",
     "ask": "tsx scripts/ask.ts",
     "dev": "wrangler dev"
   },
@@ -22,14 +24,23 @@
     "@anthropic-ai/sdk": "^1.25.0",
     "@modelcontextprotocol/sdk": "^1.32.3",
     "htmlparser2": "^12.0.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.12",
     "@cloudflare/workers-types": "^5.20261223.1",
+    "@fontsource-variable/inter": "^6.0.0",
+    "@fontsource-variable/schibsted-grotesk": "^6.0.0",
+    "@fontsource/tinos": "^6.0.0",
     "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
     "tsx": "^4.23.16",
     "typescript": "^7.1.2",
+    "vite": "^8.4.6",
     "vitest": "^5.1.2",
     "wrangler": "^4.177.0"
   }

@@ -27,7 +27,7 @@ describe.each(COMPANIES)("$name", (company) => {
       expect(
         view.tabs.map((tab) => tab.id),
         view.period,
-      ).toEqual(["key", "income", "segments", "cashflow", "balance"]);
+      ).toEqual(["key", "income", "cashflow", "balance", "segments"]);
       for (const tab of view.tabs) {
         expect(new Set(tab.rows.map((row) => row.id)).size, `${view.period} ${tab.id}`).toBe(tab.rows.length);
         expect(tab.before, `${view.period} ${tab.id}`).not.toBe("");

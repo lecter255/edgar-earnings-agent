@@ -208,14 +208,14 @@ export async function filingView(edgar: Edgar, quarter?: number): Promise<Filing
 
   quarterTab("key", "Key figures", "What analysts check first", rowsFor(keyIds));
   statement("income");
+  statement("cashflow");
+  statement("balance");
   quarterTab("segments", "Business lines", "As the company splits them", [
     ...group("Revenue", (f) => f.unit === "USD" && !isProfit(f)),
     ...group("Operating income", isProfit),
     ...group("Operating margin", isMargin),
     ...group("Growth from a year earlier", (f) => f.unit === "percent" && !isMargin(f)),
   ]);
-  statement("cashflow");
-  statement("balance");
 
   const previous = await edgar.release(index - 1);
   const marks: FilingView["marks"] = {};

@@ -11,7 +11,7 @@ export interface Figure {
   unit: Unit;
   value: number;
   precision: number;
-  /** The same quarter a year earlier, as the same release shows it. For a balance, the last fiscal year end. */
+  /** The same quarter a year earlier, as the same release shows it, or else as the release from that quarter does. For a balance, the last fiscal year end. */
   before: { value: number; label: "year_ago" | "last_fiscal_year_end" } | null;
   /** Total from the start of the fiscal year, when the release prints one. */
   yearToDate: number | null;
@@ -113,7 +113,12 @@ export async function quarterFigures(edgar: Edgar, release: ParsedRelease, asOf?
     const total = toDate > 3 ? read(release, metric, quarter, toDate) : null;
     const direct = read(release, metric, quarter, 3);
     if (direct) {
-      const yearAgo = read(release, metric, quarter - 4, 3);
+      let yearAgo = read(release, metric, quarter - 4, 3);
+      // Azure's growth rate is printed without last year's, which the release from a year ago has.
+      if (!yearAgo && metric.unit === "percent") {
+        const older = await edgar.release(quarter - 4, asOf);
+        yearAgo = older && read(older, metric, quarter - 4, 3);
+      }
       figures.push({
         ...base,
         value: direct.value,

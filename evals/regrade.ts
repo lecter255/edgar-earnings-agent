@@ -1,0 +1,26 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { checkCitations, sourcesIn } from "../src/agent/citations.ts";
+import { CASES } from "./cases.ts";
+import { citationCheck } from "./grade.ts";
+import { type Report, writeReport } from "./report.ts";
+
+// Checks the citations of a finished run again, after a fix to the checker. The answers and the judge's verdicts stay.
+// Usage: tsx evals/regrade.ts <report.json> <folder with that run's evidence>
+const [reportFile, evidenceDir] = process.argv.slice(2);
+if (!reportFile || !evidenceDir) throw new Error("Usage: tsx evals/regrade.ts <report.json> <evidence folder>");
+const report = JSON.parse(readFileSync(reportFile, "utf8")) as Report;
+
+for (const run of report.runs) {
+  const at = run.checks.findIndex((check) => check.name === citationCheck.name);
+  if (at < 0) continue;
+  const evidence = readFileSync(join(evidenceDir, `${run.id}-${run.rep}.txt`), "utf8").split("\n\n=====\n\n")[1] ?? "";
+  const sources = evidence
+    .split("\n\n")
+    .map((call) => call.slice(call.indexOf("\n") + 1))
+    .flatMap((result) => (result.startsWith("{") ? sourcesIn(JSON.parse(result)) : []));
+  const { question } = CASES.find((c) => c.id === run.id)!;
+  run.checks[at] = citationCheck.of(checkCitations(run.answer!, sources, question));
+  run.pass = run.checks.every((check) => check.pass);
+}
+console.log(writeReport(report));
