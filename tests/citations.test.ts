@@ -87,6 +87,11 @@ test("puts each link on the number it supports and hides the marks", () => {
   ]);
 });
 
+test("keeps a sign in the link", () => {
+  const pieces = linkNumbers("| +48.2% | from 40-48.2% | [[MSFT.2027Q1.azure_revenue]]", sources);
+  expect(pieces.filter((piece) => piece.source).map((piece) => piece.text)[0]).toBe("+48.2%");
+});
+
 test("a number repeated from the question needs no citation", () => {
   const check = checkCitations("I can't say how to invest $20,000. It fell 5%.", [], "Should I invest $20,000?");
   expect(check.problems).toEqual([{ number: "5%", problem: "no citation" }]);

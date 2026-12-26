@@ -37,6 +37,8 @@ function styled(text: string, style: Style): ReactNode[] {
   });
 }
 
+const isAmount = ({ text }: Piece) => /^[-+−]?\$/.test(text);
+
 /** The piece that stands out for each source: its amount if there is one, and otherwise its first number. */
 function mainPieces(pieces: Piece[]): Set<Piece> {
   const main = new Map<string, Piece>();
@@ -44,10 +46,13 @@ function mainPieces(pieces: Piece[]): Set<Piece> {
     if (!piece.source || !piece.text) continue;
     const { ref } = piece.source;
     const known = main.get(ref);
-    if (!known || (piece.text.startsWith("$") && !known.text.startsWith("$"))) main.set(ref, piece);
+    if (!known || (isAmount(piece) && !isAmount(known))) main.set(ref, piece);
   }
   return new Set(main.values());
 }
+
+/** Punctuation that follows a number, which may not start a line of its own. */
+const closing = (piece?: Piece) => (piece && !piece.source ? (piece.text.match(/^[.,;:!?)]+/)?.[0] ?? "") : "");
 
 function Pieces({ pieces, selected, openSource }: { pieces: Piece[] } & Pick<Props, "selected" | "openSource">) {
   const main = mainPieces(pieces);
@@ -56,7 +61,10 @@ function Pieces({ pieces, selected, openSource }: { pieces: Piece[] } & Pick<Pro
   return pieces.map((piece, i) => {
     const key = `${i}-${piece.text}`;
     const { source } = piece;
-    if (!source) return <Fragment key={key}>{styled(piece.text, style)}</Fragment>;
+    if (!source) {
+      const taken = pieces[i - 1]?.source && pieces[i - 1]!.text ? closing(piece).length : 0;
+      return <Fragment key={key}>{styled(piece.text.slice(taken), style)}</Fragment>;
+    }
     // A passage in a 10-K or 10-Q backs words, not a number, so its link stands after them.
     if (!piece.text) {
       const form = source.ref.match(/10-[KQ]/)?.[0];
@@ -70,16 +78,18 @@ function Pieces({ pieces, selected, openSource }: { pieces: Piece[] } & Pick<Pro
       );
     }
     return (
-      <button
-        key={key}
-        type="button"
-        className={main.has(piece) ? "mark" : "mark quiet"}
-        data-selected={selected === source.ref}
-        title={`Show in the filing: ${source.name}`}
-        onClick={() => openSource(source)}
-      >
-        {piece.text}
-      </button>
+      <span key={key} className="held">
+        <button
+          type="button"
+          className={main.has(piece) ? "mark" : "mark quiet"}
+          data-selected={selected === source.ref}
+          title={`Show in the filing: ${source.name}`}
+          onClick={() => openSource(source)}
+        >
+          {piece.text}
+        </button>
+        {closing(pieces[i + 1])}
+      </span>
     );
   });
 }

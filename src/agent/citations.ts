@@ -201,8 +201,11 @@ export function linkNumbers(line: string, sources: Source[]): Piece[] {
     for (const claim of quantitiesIn(text)) {
       const source = claim.at < from ? undefined : cited.find((candidate) => agrees(claim, candidate));
       if (!source) continue;
-      pieces.push({ text: text.slice(from, claim.at) }, { text: claim.text, source });
-      from = claim.at + claim.text.length;
+      // The sign in "+24.5%" belongs to the link, or a line could break after it.
+      const start = claim.at - (text.slice(from, claim.at).match(/(?<![\w)])[-+−]$/)?.[0].length ?? 0);
+      const end = claim.at + claim.text.length;
+      pieces.push({ text: text.slice(from, start) }, { text: text.slice(start, end), source });
+      from = end;
       used.add(source.ref);
     }
     const rest = text.slice(from);

@@ -248,6 +248,9 @@ a:hover {
   width: fit-content;
   border-bottom: 2px dashed var(--dash);
 }
+.held {
+  white-space: nowrap;
+}
 .mark {
   padding: 1px 5px;
   border: 0;

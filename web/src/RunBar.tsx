@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import type { Step } from "../../src/agent/loop.ts";
 import type { LiveStep, Turn } from "./turn.ts";
 
-const seconds = (ms: number) => (ms < 950 ? `${(ms / 1000).toFixed(2)} s` : `${(ms / 1000).toFixed(1)} s`);
+const seconds = (ms: number) =>
+  ms < 10 ? "<0.01 s" : ms < 950 ? `${(ms / 1000).toFixed(2)} s` : `${(ms / 1000).toFixed(1)} s`;
 const dollars = (usd: number) => `$${usd.toFixed(usd < 0.1 ? 3 : 2)}`;
 const count = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const thousands = (n: number) => (n < 1000 ? String(n) : `${(n / 1000).toFixed(1)}k`);
@@ -11,6 +12,22 @@ const askedFor = (input: Record<string, unknown> | undefined) =>
   Object.entries(input ?? {})
     .map(([key, value]) => `${key}: ${value}`)
     .join(", ");
+
+/** What a tool call was for, in the few words that fit the bar. "Show steps" has the tool's real name. */
+function purpose({ name, input }: Pick<LiveStep, "name" | "input">): string {
+  switch (name) {
+    case "find_filings":
+      return "Filing list";
+    case "get_earnings_release":
+      return "Earnings release";
+    case "get_financial_series":
+      return `Trend: ${String(input.metric ?? "").replaceAll("_", " ")}`;
+    case "get_filing_section":
+      return `${input.form ?? "Filing"} text${input.part ? `, part ${input.part}` : ""}`;
+    default:
+      return name;
+  }
+}
 
 /** Counts up while a run is under way. */
 function useNow(active: boolean): number {
@@ -77,8 +94,8 @@ export function RunBar({ turn }: { turn: Turn | null }) {
         </div>
         <ol className="steps">
           {calls.map((call, i) => (
-            <li key={i} data-live={call.ms === null} title={askedFor(call.input)}>
-              <span>{call.name}</span>
+            <li key={i} data-live={call.ms === null} title={`${call.name} ${askedFor(call.input)}`}>
+              <span>{purpose(call)}</span>
               <small>{call.ms === null ? "running" : call.failed ? "failed" : seconds(call.ms)}</small>
             </li>
           ))}
