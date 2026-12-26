@@ -681,6 +681,9 @@ h1 .mark[data-selected="true"] {
   border-color: var(--live);
   font-weight: 600;
 }
+.steps span::first-letter {
+  text-transform: uppercase;
+}
 .steps span {
   display: block;
   overflow: hidden;

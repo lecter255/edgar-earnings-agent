@@ -17,13 +17,13 @@ const askedFor = (input: Record<string, unknown> | undefined) =>
 function purpose({ name, input }: Pick<LiveStep, "name" | "input">): string {
   switch (name) {
     case "find_filings":
-      return "Filing list";
+      return "Filings";
     case "get_earnings_release":
-      return "Earnings release";
+      return "Release";
     case "get_financial_series":
-      return `Trend: ${String(input.metric ?? "").replaceAll("_", " ")}`;
+      return `${String(input.metric ?? "metric").replaceAll("_", " ")} trend`;
     case "get_filing_section":
-      return `${input.form ?? "Filing"} text${input.part ? `, part ${input.part}` : ""}`;
+      return `${input.form ?? "Filing"}${input.part ? ` part ${input.part}` : ""}`;
     default:
       return name;
   }
