@@ -17,6 +17,8 @@ export interface Figure {
   yearToDate: number | null;
   /** How the value was worked out, when the filing doesn't print it. */
   formula?: string;
+  /** The figures it was worked out from. */
+  parts?: string[];
   row?: string;
   /** The cell it was read from, in the release it was read from. Absent when worked out from other figures. */
   at?: Location;
@@ -179,6 +181,7 @@ export async function quarterFigures(edgar: Edgar, release: ParsedRelease, asOf?
       before: before === null ? null : { value: before, label: "year_ago" },
       yearToDate: from((f) => f.yearToDate),
       formula: formulaOf(computed),
+      parts: computed.parts,
       urls: [...new Set(parts.flatMap((f) => f.urls))],
     });
   }

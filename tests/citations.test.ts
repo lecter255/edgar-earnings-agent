@@ -1,0 +1,73 @@
+import { expect, test } from "vitest";
+import { checkCitations, quantitiesIn, type Source, sourcesIn } from "../src/agent/citations.ts";
+
+const sources: Source[] = [
+  {
+    ref: "MSFT.2027Q1.azure_revenue",
+    name: "Azure revenue",
+    url: "https://sec",
+    text: "$33.165 billion · $22.384 billion · +48.2%",
+  },
+  {
+    ref: "META.2026Q3.guidance.1",
+    name: "Guidance",
+    url: "https://sec",
+    text: "capital expenditures in the range of $135-145 billion",
+  },
+];
+const check = (answer: string) => checkCitations(answer, sources);
+
+test.each([
+  ["$33.2 billion", [33.2e9]],
+  ["$1,234 million", [1234e6]],
+  ["$135-145 billion", [135e9, 145e9]],
+  ["$240.0 billion and $247.0 billion", [240e9, 247e9]],
+  ["$5 billion and 12%", [5e9, 12]],
+  ["between 71.0% and 72.0%", [71, 72]],
+  ["10 to 12%", [10, 12]],
+  ["in fiscal 2026 and 12%", [12]],
+  ["$2.70 a share", [2.7]],
+  ["up 4.2 percentage points", [4.2]],
+  ["fell 27% in 3 quarters", [27]],
+])("finds the numbers in “%s”", (text, values) => {
+  expect(quantitiesIn(text).map((q) => Number(q.value.toPrecision(12)))).toEqual(values);
+});
+
+test("accepts a cited number that rounds to its source", () => {
+  expect(check("Azure rose 48% to $33.2 billion [[MSFT.2027Q1.azure_revenue]].")).toMatchObject({
+    numbers: 2,
+    matched: 2,
+    problems: [],
+  });
+});
+
+test("catches a number that doesn't match, one without a citation, and a made-up ref", () => {
+  const result = check(
+    "Azure made $35 billion [[MSFT.2027Q1.azure_revenue]]. Meta made $60 billion. Ads grew [[META.2026Q3.ads]].",
+  );
+  expect(result.problems).toEqual([
+    { number: "$35 billion", problem: "doesn't match its source" },
+    { number: "$60 billion", problem: "no citation" },
+  ]);
+  expect(result.unknownRefs).toEqual(["META.2026Q3.ads"]);
+});
+
+test("a citation covers its own sentence, not the next one", () => {
+  expect(check("Azure made $33.2 billion [[MSFT.2027Q1.azure_revenue]]. It grew 48.2%.").problems).toHaveLength(1);
+});
+
+test("a citation covers its table row", () => {
+  expect(check("| Azure | $33.2 billion | +48.2% | [[MSFT.2027Q1.azure_revenue]] |").matched).toBe(2);
+});
+
+test("collects refs from anywhere in a tool result, with the nearest link", () => {
+  const found = sourcesIn({
+    source_url: "https://a",
+    metrics: [{ ref: "x", name: "X", value: "$1", note: "n" }],
+    points: [{ ref: "y", value: "$2", source_url: "https://b" }],
+  });
+  expect(found.map((s) => [s.ref, s.url])).toEqual([
+    ["x", "https://a"],
+    ["y", "https://b"],
+  ]);
+});

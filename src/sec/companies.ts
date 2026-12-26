@@ -35,6 +35,8 @@ export interface Company {
   metrics: Metric[];
   /** The parts revenue splits into, for the revenue chart. A release has only the ones it prints. */
   segments: string[];
+  /** The line whose growth says most about AI demand at this company, for the growth chart. */
+  growth: { metric: string; title: string };
   /** Things a reader would expect but the company doesn't report. */
   notReported: { topic: string; note: string }[];
 }
@@ -104,6 +106,7 @@ export const COMPANIES: Company[] = [
       "intelligent_cloud_revenue",
       "personal_computing_revenue",
     ],
+    growth: { metric: "azure_growth", title: "Azure growth" },
     metrics: [
       revenue(/^total revenue$/),
       costOfRevenue(/^total cost of revenue$/),
@@ -184,6 +187,7 @@ export const COMPANIES: Company[] = [
     fiscalYearEndMonth: 12,
     exhibits: [/exhibit991/],
     segments: ["services_revenue", "cloud_revenue", "other_bets_revenue"],
+    growth: { metric: "cloud_revenue", title: "Google Cloud growth" },
     metrics: [
       revenue(/^revenues$/),
       costOfRevenue(/^cost of revenues$/),
@@ -227,6 +231,7 @@ export const COMPANIES: Company[] = [
     fiscalYearEndMonth: 12,
     exhibits: [/ex991/],
     segments: ["north_america_revenue", "international_revenue", "cloud_revenue"],
+    growth: { metric: "cloud_revenue", title: "AWS growth" },
     metrics: [
       revenue(/^total net sales$/),
       costOfRevenue(/^cost of sales$/),
@@ -281,6 +286,7 @@ export const COMPANIES: Company[] = [
     fiscalYearEndMonth: 12,
     exhibits: [/xexhibit991/],
     segments: ["family_of_apps_revenue", "reality_labs_revenue"],
+    growth: { metric: "advertising_revenue", title: "Advertising growth" },
     metrics: [
       revenue(/^revenue$/),
       costOfRevenue(/^cost of revenue$/),
@@ -335,6 +341,7 @@ export const COMPANIES: Company[] = [
       "professional_visualization_revenue",
       "automotive_revenue",
     ],
+    growth: { metric: "data_center_revenue", title: "Data Center growth" },
     metrics: [
       revenue(/^revenue$/, ["Revenues", "RevenueFromContractWithCustomerExcludingAssessedTax"]),
       costOfRevenue(/^cost of revenue$/),
@@ -378,6 +385,7 @@ export const COMPANIES: Company[] = [
     fiscalYearEndMonth: 12,
     exhibits: [/991\.htm$/],
     segments: ["data_center_revenue", "client_gaming_revenue", "client_revenue", "gaming_revenue", "embedded_revenue"],
+    growth: { metric: "data_center_revenue", title: "Data Center growth" },
     metrics: [
       revenue(/^net revenue$/),
       costOfRevenue(/^total cost of sales$/),
@@ -433,6 +441,7 @@ export const COMPANIES: Company[] = [
     fiscalYearEndMonth: 12,
     exhibits: [/ex991/],
     segments: ["product_revenue", "service_revenue"],
+    growth: { metric: "revenue", title: "Revenue growth" },
     metrics: [
       revenue(/^total revenue$/),
       costOfRevenue(/^total cost of revenue$/),

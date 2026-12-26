@@ -1,0 +1,43 @@
+/** The numbers and model choices someone might want to change, in one place. */
+
+export type ModelId = "opus" | "sonnet";
+export type Effort = "low" | "medium" | "high";
+
+export interface Model {
+  /** Pinned, because Anthropic has no alias for "latest". `pnpm models` checks for newer ones, and the evals decide. */
+  id: string;
+  name: string;
+  /** Dollars per million tokens. */
+  price: { input: number; output: number; cacheRead: number; cacheWrite: number };
+}
+
+export const MODELS: Record<ModelId, Model> = {
+  opus: {
+    id: "claude-opus-5-6",
+    name: "Claude Opus 5.6",
+    price: { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 },
+  },
+  sonnet: {
+    id: "claude-sonnet-5-6",
+    name: "Claude Sonnet 5.6",
+    price: { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 },
+  },
+};
+
+export const LIMITS = {
+  /** Model calls that may ask for tools in one run. After that it has to answer with what it has. */
+  toolRounds: 8,
+  /** After this long, the run asks for an answer instead of more tools. */
+  wrapUpAfterMs: 150_000,
+  /** After this long, the run is cut off. */
+  runMs: 240_000,
+  questionLength: 600,
+  questionsPerConversation: 6,
+  runsPerVisitorPerHour: 10,
+  mcpRequestsPerVisitorPerMinute: 30,
+  secRequestsPerSecond: 5,
+};
+
+/** What live runs may spend on Claude in a UTC day, unless DAILY_BUDGET_USD says otherwise. Saved briefs keep
+ * working after it runs out. */
+export const DEFAULT_DAILY_BUDGET_USD = 1;
