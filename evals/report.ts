@@ -78,7 +78,7 @@ ${report.setup}. Models: \`${report.models.opus}\` and \`${report.models.sonnet}
 
 A run passes only if every one of its checks passes. ${checks.filter((c) => c.pass).length} of ${checks.length} single checks passed.
 
-| Group | Tuning cases | Held-out cases |
+| Group | ${report.split === "fresh" ? "Fresh cases" : "Tuning cases"} | Held-out cases |
 |---|---|---|
 ${groups.map((g) => `| ${g} | ${rate(runs.filter((r) => r.group === g && !r.heldOut))} | ${rate(runs.filter((r) => r.group === g && r.heldOut))} |`).join("\n")}
 | **All** | **${rate(runs.filter((r) => !r.heldOut))}** | **${rate(runs.filter((r) => r.heldOut))}** |

@@ -20,6 +20,10 @@
 
 Eight cases are held out. They run in the baseline and the final run, and only their pass rate was looked at in between. While the agent is being tuned, reports leave out what went wrong in them. The final report shows everything.
 
+## Fresh cases
+
+18 more questions were written after the final run and before being asked, by reading releases the other cases don't use. They are asked once, with `--split fresh`, and nothing is tuned on them.
+
 ## Reports
 
 [reports/](reports) has every run, with failures, latency, tokens and cost.
