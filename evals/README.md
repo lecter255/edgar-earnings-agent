@@ -45,5 +45,5 @@ All reports are graded by the same, final version of the code checks. `evals/reg
 
 Changing a check after seeing results can hide a problem, so every change is listed.
 
-1. **Looser.** The checker reads a loss printed as $(703) million, and no longer reads "FY2025 to 48%" as a percentage range. A number that the same line has just cited may be pointed back to without a second citation. A figure may be rounded by up to 5% instead of 2%, because the prompt asks for one decimal place and that turns $1.27 billion into $1.3 billion. Together these moved the baseline from 39 to 42 tuning passes, and left the held-out score at 15 of 24.
+1. **Looser.** The checker reads a loss printed as $(703) million, and no longer reads "FY2025 to 48%" or "Q2 to 58%" as a percentage range. A number that the same line has just cited may be pointed back to without a second citation. A figure may be rounded by up to 5% instead of 2%, because the prompt asks for one decimal place and that turns $1.27 billion into $1.3 billion. Together these moved the baseline from 39 to 42 tuning passes, and left the held-out score at 15 of 24.
 2. **Stricter.** A number now fails if the sentence says "fell" for a rise, gives a loss as a profit, or gives last year's value as this year's. "50 billion dollars" is checked like "$50 billion". No round 2 answer failed because of this.

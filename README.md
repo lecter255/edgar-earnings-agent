@@ -21,7 +21,7 @@ flowchart LR
   company -- 5 requests a second --> sec[SEC EDGAR]
 ```
 
-1. **Tools.** An MCP server with four read-only tools: find filings, read an earnings release, get a metric over time, and read a section of a 10-K or 10-Q. The web app's agent and outside clients use the same server.
+1. **Tools.** An MCP server with four read-only tools: find filings, read an earnings release, get a metric over time, and read a section of a 10-K or 10-Q. A fifth reads share prices for people who bring their own token. The web app's agent and outside clients use the same server.
 2. **Parser.** Earnings releases are HTML tables made for people. The parser reads the figures, works out missing quarters from year-to-date totals, and computes changes, margins and free cash flow. The model never does arithmetic.
 3. **Agent loop.** Written directly on the Claude API, without a framework. A rule-based router sends lookups to the latest Claude Sonnet and analysis to the latest Claude Opus. Runs have limits on tool rounds, time and cost.
 4. **Citations.** The model marks each figure with the ref the tool gave it. Code then checks every number in the answer against that source, and the page turns it into a link to the printed row.
@@ -45,6 +45,9 @@ Then ask something like "Compare capital spending at Amazon and Microsoft over t
 | `get_financial_series` | One metric over up to 12 quarters |
 | `get_filing_section` | Text from a 10-K or 10-Q, such as management's discussion or risk factors |
 | `find_filings` | A list of filings with dates and links |
+| `get_market_context` | Share price, indicators and past moves after earnings. Listed only when you send your own [Tiingo](https://www.tiingo.com/) token |
+
+To turn on the last one, add `--header "x-tiingo-token: YOUR_TOKEN"` to the command. The free plan's data is for personal use, so everyone brings their own. The token is passed on to Tiingo and never stored.
 
 ## Run it yourself
 

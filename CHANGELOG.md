@@ -10,3 +10,4 @@ First public version.
 4. An open MCP server with four tools.
 5. 28 eval cases with dated reports.
 6. Limits on spending, on requests per visitor and on traffic to the SEC.
+7. A read of the share price for people who bring their own Tiingo token.

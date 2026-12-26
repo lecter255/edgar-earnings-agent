@@ -58,7 +58,8 @@ Anthropic has no alias for "latest". `pnpm models` looks for newer versions. Cha
 **Choice.** The model marks figures with refs. Code compares each number in the answer with its source, allowing for rounding, and shows the result to the reader.
 **Alternatives.** The API's citation feature, or a second model as checker.
 **Why.** Built-in citations point at text passages, and these figures are structured data. A second model adds cost and can make the same mistake.
-**Limit.** It proves that the number is in the source. It can't prove that the sentence draws the right conclusion. That is what the judge in the evals is for.
+**Also.** Where the source is a figure with a year-ago value and a change, the check fails a sentence that calls a rise a fall, a loss a profit, or last year's value this year's. A review found that a plain match let those through.
+**Limit.** It can't tell whether the sentence names the right figure or draws the right conclusion. That is what the judge in the evals is for.
 
 ### 10. The model never does arithmetic
 
@@ -81,6 +82,8 @@ Strict schemas mean a tool call always matches its definition. Tool input here i
 
 Live questions stop after a set amount each day. Every company's page opens with a brief from an earlier real run, so the site works with no spending at all.
 
+One visitor can use half of a day's budget at most. This stops one busy reader, not someone with many addresses. The daily limit is what protects the bill.
+
 ### 14. Follow-ups carry the page, not the saved brief
 
 A saved brief isn't a live conversation, and the API rejects edited history. The agent is told which company and quarter is open. If the reader asks about that brief, it looks the figures up again.
@@ -95,21 +98,28 @@ Capital spending guidance is often given only on the call. The brief says that p
 
 The agent shows evidence for and against. It won't say buy, sell, or how much. The evals include questions that try to get it to.
 
-### 17. Printed statements beside the brief
+### 17. Share prices with the reader's own token
+
+**Choice.** The price tool works only with a Tiingo token that the reader enters. The browser keeps it, the server passes it on and doesn't store it.
+**Alternatives.** One shared key, or no prices.
+**Why.** The free plan doesn't allow passing its data on to others. Indicators and past moves after earnings are worked out in code, like every other figure.
+**Limit.** Prices are from the end of the day, so this is background to the filing and not a trading tool.
+
+### 18. Printed statements beside the brief
 
 Early feedback on the layout was that statements in the filing's own format are the quickest to read, for people who read them often. So the page keeps the company's row names, parentheses for negatives and a serif typeface, and puts charts for everyone else below.
 
 ## Evals
 
-### 18. Replay SEC responses
+### 19. Replay SEC responses
 
 Every document the evals need is saved in the repository. Two runs see the same filings, so a changed score comes from the agent. Each case has a date, and tools can't see anything filed later.
 
-### 19. Eight held-out cases
+### 20. Eight held-out cases
 
-They run every time, but their failures aren't looked at while the agent is being improved. If only the tuning cases get better, the changes were too specific.
+They run every time, but their failures aren't looked at while the agent is being improved. If only the tuning cases get better, the changes were too specific. Reports made while tuning leave their failures out, so nobody has to resist looking.
 
-### 20. The judge answers yes or no, and is tested too
+### 21. The judge answers yes or no, and is tested too
 
 **Choice.** Claude Opus judges short statements such as "every reason given comes from the tool results". A score from 1 to 10 would drift.
 **Check.** Each run spoils a good brief in three known ways. A judge that misses one can't be trusted with the rest.
