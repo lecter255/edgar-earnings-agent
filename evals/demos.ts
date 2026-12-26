@@ -26,7 +26,8 @@ for (const company of COMPANIES.filter((c) => !wanted.length || wanted.includes(
   const filing = await filingView(edgar);
   const drawn = await charts(edgar);
   if (!filing || !drawn) throw new Error(`No release for ${company.name}`);
-  const question = `Write an earnings brief for ${company.name}’s ${filing.period}.`;
+  const owner = company.name.endsWith("s") ? `${company.name}’` : `${company.name}’s`;
+  const question = `Write an earnings brief for ${owner} ${filing.period}.`;
   for (let attempt = 1; ; attempt++) {
     const { result } = await askAgent(edgarFor, question, today, { apiKey });
     const { citations, trace, stoppedEarly } = result;
