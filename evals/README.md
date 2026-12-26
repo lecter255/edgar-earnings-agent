@@ -29,3 +29,8 @@ ANTHROPIC_API_KEY=... pnpm evals --name my-change --split tuning
 ```
 
 SEC responses come from [recorded/](recorded). Set `SEC_CONTACT_EMAIL` to fetch and save a document that isn't there yet. A full run costs a few dollars.
+
+## What changed between runs
+
+1. **Baseline, December 26.** After this run I fixed three faults in the checks, all found in tuning cases, and applied them to the saved answers with `evals/regrade.ts`. The checker now reads a loss printed as $(703) million, doesn't read "FY2025 to 48%" as a percentage range, and asks for a number's citation once per line. A figure may be rounded by up to 5%, because the prompt asks for one decimal place and that turns $1.27 billion into $1.3 billion. The baseline went from 54 to 57 passes out of 84.
+2. **Round 1.** Most failures were a missing citation: two sentences in a row used one source, and only the second cited it. The prompt now asks for a citation in every sentence with a figure, for terms explained where they first appear, and for a takeaway that names a consequence.

@@ -11,6 +11,8 @@ interface Props {
   filing: FilingView | null;
   turns: Turn[];
   problem: string | null;
+  /** False once live questions have used up the day's budget. */
+  live: boolean;
   selected: string | null;
   openSource: (source: Source) => void;
   send: (question: string, isBrief: boolean) => void;
@@ -156,7 +158,7 @@ function Answer({
   filing,
   selected,
   openSource,
-}: { turn: Turn } & Omit<Props, "ref" | "turns" | "send" | "name" | "problem">) {
+}: { turn: Turn } & Omit<Props, "ref" | "turns" | "send" | "name" | "problem" | "live">) {
   const { text, sources, isBrief, status } = turn;
   const blocks = useMemo(() => readAnswer(text, sources, isBrief), [text, sources, isBrief]);
   const noGuidance = isBrief && filing !== null && !filing.guidance.now.length;
@@ -256,7 +258,7 @@ function AskBox({ name, busy, send }: { name: string; busy: boolean; send: (ques
   );
 }
 
-export function Brief({ ref, name, filing, turns, problem, selected, openSource, send }: Props) {
+export function Brief({ ref, name, filing, turns, problem, live, selected, openSource, send }: Props) {
   const busy = turns.at(-1)?.status === "running";
   const last = useRef<HTMLElement>(null);
   // A new follow-up starts below what's on screen.
@@ -273,7 +275,7 @@ export function Brief({ ref, name, filing, turns, problem, selected, openSource,
           <button
             type="button"
             className="link"
-            disabled={busy}
+            disabled={busy || !live}
             onClick={() => send(`Write an earnings brief for ${name}’s ${filing.period}.`, true)}
           >
             Write it again, live
@@ -288,7 +290,15 @@ export function Brief({ ref, name, filing, turns, problem, selected, openSource,
           <Answer turn={turn} filing={filing} selected={selected} openSource={openSource} />
         </article>
       ))}
-      {turns.length > 0 && <AskBox name={name} busy={busy} send={(question) => send(question, false)} />}
+      {turns.length > 0 &&
+        (live || turns.length > 1 ? (
+          <AskBox name={name} busy={busy} send={(question) => send(question, false)} />
+        ) : (
+          <p className="closed">
+            Live questions have used up today’s budget and return at midnight UTC. The saved briefs, the filings and the
+            charts all still work.
+          </p>
+        ))}
     </section>
   );
 }

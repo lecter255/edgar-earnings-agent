@@ -1,0 +1,11 @@
+# Changelog
+
+## 1.0.0, 2026-12-26
+
+First public version.
+
+1. Earnings briefs for Microsoft, Alphabet, Amazon, Meta, NVIDIA, AMD and Arista, with every number linked to the filing.
+2. The filing's own tables beside the brief, and five charts below.
+3. Live follow-up questions, with each step's time, tokens and cost.
+4. An open MCP server with four tools.
+5. 28 eval cases with dated reports.

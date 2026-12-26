@@ -320,6 +320,10 @@ h1 .mark[data-selected="true"] {
 .working {
   color: var(--muted);
 }
+.closed {
+  margin-top: auto;
+}
+.closed,
 .failed {
   padding: 14px 16px;
   border: 1.5px solid var(--dash);
