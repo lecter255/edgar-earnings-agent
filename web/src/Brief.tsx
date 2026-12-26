@@ -57,6 +57,9 @@ function mainPieces(pieces: Piece[]): Set<Piece> {
 /** Punctuation that follows a number, which may not start a line of its own. */
 const closing = (piece?: Piece) => (piece && !piece.source ? (piece.text.match(/^[.,;:!?)]+/)?.[0] ?? "") : "");
 
+/** A real minus sign and apostrophe, as in the tables beside the brief. */
+const typeset = (text: string) => text.replace(/^-(?=[$\d])/, "−").replace(/(?<=\w)'/g, "’");
+
 function Pieces({ pieces, selected, openSource }: { pieces: Piece[] } & Pick<Props, "selected" | "openSource">) {
   const main = mainPieces(pieces);
   const style: Style = { bold: false, italic: false };
@@ -66,7 +69,7 @@ function Pieces({ pieces, selected, openSource }: { pieces: Piece[] } & Pick<Pro
     const { source } = piece;
     if (!source) {
       const taken = pieces[i - 1]?.source && pieces[i - 1]!.text ? closing(piece).length : 0;
-      return <Fragment key={key}>{styled(piece.text.slice(taken), style)}</Fragment>;
+      return <Fragment key={key}>{styled(typeset(piece.text.slice(taken)), style)}</Fragment>;
     }
     // A passage in a 10-K or 10-Q backs words, not a number, so its link stands after them.
     if (!piece.text) {
@@ -90,7 +93,7 @@ function Pieces({ pieces, selected, openSource }: { pieces: Piece[] } & Pick<Pro
           title={`Show in the filing: ${source.name}`}
           onClick={() => openSource(source)}
         >
-          {piece.text}
+          {typeset(piece.text)}
         </button>
         {closing(pieces[i + 1])}
       </span>

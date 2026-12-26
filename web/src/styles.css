@@ -379,6 +379,7 @@ form.prices {
   font-size: 14px;
 }
 .answer-table {
+  margin-block: 6px 10px;
   overflow-x: auto;
 }
 .answer-table table {
@@ -1337,6 +1338,11 @@ form.prices {
   }
 }
 
+@media (max-width: 480px) {
+  .waterfall .name {
+    font-size: 11.5px;
+  }
+}
 @media (prefers-reduced-motion: no-preference) {
   html {
     scroll-behavior: smooth;

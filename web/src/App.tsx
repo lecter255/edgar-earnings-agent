@@ -236,6 +236,7 @@ function Company({ ticker, go }: { ticker: Ticker; go: (ticker: Ticker) => void 
           <a href="https://github.com/lecter255/edgar-earnings-agent#use-the-tools-from-your-own-mcp-client">
             Use the tools over MCP
           </a>
+          <a href="https://derekxie.com/projects/earnings-brief/">How it was built</a>
           <a href="https://derekxie.com">Derek Xie</a>
         </nav>
       </footer>
