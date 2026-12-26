@@ -48,7 +48,7 @@ export const TOOLS = {
   get_earnings_release: {
     title: "Read an earnings release",
     description:
-      "Reads the numbers from one quarter’s earnings release: totals, segments, cash flow, capital spending, year-over-year changes, margins, and any guidance sentences the company printed. This is the first source to have a new quarter’s numbers. It also lists what the release doesn’t give.",
+      "Reads the numbers from one quarter’s earnings release: totals, segments, cash flow, capital spending, year-over-year changes, margins, any guidance sentences the company printed, and one-time charges or gains it calls out. This is the first source to have a new quarter’s numbers. It also lists what the release doesn’t give.",
     input: z.strictObject({ company, quarter, as_of: asOf }),
   },
   get_financial_series: {
@@ -113,6 +113,7 @@ async function findFilings(edgar: Edgar, input: ToolInput<"find_filings">) {
   return {
     company: `${name} (${ticker})`,
     filings: wanted.slice(0, clamp(input.limit, 8, 20)).map((f) => ({
+      ref: `${ticker}.${f.form}.${f.accession}`,
       form: f.form,
       accession: f.accession,
       filed: f.filed,
@@ -205,6 +206,9 @@ async function getEarningsRelease(edgar: Edgar, input: ToolInput<"get_earnings_r
     guidance: release.guidance.length
       ? release.guidance.map((text, i) => ({ ref: refFor(ticker, index, `guidance.${i + 1}`), text }))
       : "The release gives no guidance figures. Guidance given on the earnings call isn’t filed with the SEC.",
+    ...(release.unusual.length
+      ? { unusual_items: release.unusual.map((text, i) => ({ ref: refFor(ticker, index, `unusual.${i + 1}`), text })) }
+      : {}),
     not_in_this_release: missing.map((m) =>
       m.reason === "not found" ? m.name : `${m.name} (the release shows two different values)`,
     ),

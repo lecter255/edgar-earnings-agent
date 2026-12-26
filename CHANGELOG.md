@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.0, 2026-12-26
+
+1. Briefs cite guidance in the sentence that gives it.
+2. Briefs say when one-time charges or gains moved the quarter's profit, if the release calls them out.
+3. Filings in a list have a ref, so an answer about a filing date links to the filing.
+4. If Anthropic refuses a call because the credit is used up, live questions close and the saved brief stays.
+5. A test budget with an end date, then a daily budget of $10.
+6. 18 more eval questions, and a third round of tuning.
+
 ## 1.0.2, 2026-12-26
 
 1. On phones, the filing's tables come first and the brief follows.

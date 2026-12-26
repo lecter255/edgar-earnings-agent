@@ -32,6 +32,11 @@ test("offers four read-only tools", async () => {
   expect(tools.every((t) => t.annotations?.readOnlyHint)).toBe(true);
 });
 
+test("a filing in a list can be cited", async () => {
+  const { data } = await call("find_filings", { company: "MSFT", form: "10-K", limit: 1 });
+  expect(data).toMatchObject({ filings: [{ ref: "MSFT.10-K.0001193125-26-323660", filed: "2026-07-29" }] });
+});
+
 test("reads a release by fiscal quarter", async () => {
   const { data } = await call("get_earnings_release", { company: "Microsoft", quarter: "Q1 FY2027" });
   expect(data).toMatchObject({ fiscal_period: "Q1 FY2027", filed: "2026-10-28" });

@@ -1,14 +1,14 @@
 import { DurableObject } from "cloudflare:workers";
-import { DEFAULT_DAILY_BUDGET_USD, LIMITS } from "../config.ts";
+import { BUDGET, LIMITS } from "../config.ts";
+import { type Allowance, allowanceAt } from "./allowance.ts";
 import type { Env } from "./env.ts";
 
-export type Permission = { ok: true } | { ok: false; reason: "daily budget" | "visitor limit" | "visitor share" };
+export type Permission =
+  { ok: true } | { ok: false; reason: "budget" | "visitor limit" | "visitor share" | "no credit" };
 
 const HOUR = 3_600_000;
 /** What a run is assumed to cost until it reports. Keeps many runs starting at once from overspending. */
 const EXPECTED_RUN_USD = 0.2;
-
-const today = () => new Date().toISOString().slice(0, 10);
 
 /** Counts what live runs spend on Claude, and how many each visitor starts. There is one for the whole app. */
 export class Budget extends DurableObject<Env> {
@@ -18,59 +18,74 @@ export class Budget extends DurableObject<Env> {
       CREATE TABLE IF NOT EXISTS spending (day TEXT PRIMARY KEY, usd REAL NOT NULL, runs INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS runs (id TEXT PRIMARY KEY, visitor TEXT NOT NULL, started INTEGER NOT NULL, running INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS visitors (visitor TEXT PRIMARY KEY, day TEXT NOT NULL, usd REAL NOT NULL);
+      CREATE TABLE IF NOT EXISTS pause (id INTEGER PRIMARY KEY CHECK (id = 1), until INTEGER NOT NULL);
     `);
   }
 
-  private get limit(): number {
-    const set = Number(this.env.DAILY_BUDGET_USD);
-    return this.env.DAILY_BUDGET_USD === undefined || Number.isNaN(set) ? DEFAULT_DAILY_BUDGET_USD : set;
+  /** The `day` columns hold the allowance's period, which is a day except while the owner is testing. */
+  private get allowance(): Allowance {
+    return allowanceAt(new Date(), this.env.DAILY_BUDGET_USD);
   }
 
-  private spentToday(): number {
+  private spentIn(period: string): number {
     return (
-      this.ctx.storage.sql.exec<{ usd: number }>("SELECT usd FROM spending WHERE day = ?", today()).toArray()[0]?.usd ??
+      this.ctx.storage.sql.exec<{ usd: number }>("SELECT usd FROM spending WHERE day = ?", period).toArray()[0]?.usd ??
       0
     );
+  }
+
+  private isPaused(): boolean {
+    const [pause] = this.ctx.storage.sql.exec<{ until: number }>("SELECT until FROM pause").toArray();
+    return pause !== undefined && pause.until > Date.now();
+  }
+
+  /** Closes live questions for a while, after Anthropic refused a call for lack of credit. */
+  pause(): void {
+    this.ctx.storage.sql.exec("INSERT OR REPLACE INTO pause VALUES (1, ?)", Date.now() + BUDGET.pauseMs);
   }
 
   private count(where: string, ...values: (string | number)[]): number {
     return this.ctx.storage.sql.exec<{ n: number }>(`SELECT COUNT(*) AS n FROM runs WHERE ${where}`, ...values).one().n;
   }
 
-  /** Whether another live run would fit in today's budget. */
+  /** Whether another live run would fit in the budget. */
   isOpen(): boolean {
+    if (this.isPaused()) return false;
+    const { period, usd } = this.allowance;
     // A run that never reported back, because its object was restarted, stops counting after its time limit.
     const running = this.count("running = 1 AND started > ?", Date.now() - LIMITS.runMs);
-    return this.spentToday() + running * EXPECTED_RUN_USD < this.limit;
+    return this.spentIn(period) + running * EXPECTED_RUN_USD < usd;
   }
 
   start(runId: string, visitor: string): Permission {
+    if (this.isPaused()) return { ok: false, reason: "no credit" };
     const { sql } = this.ctx.storage;
+    const { period, usd, visitorShare, runsPerVisitorPerHour } = this.allowance;
     sql.exec("DELETE FROM runs WHERE started < ?", Date.now() - HOUR);
-    if (this.count("visitor = ?", visitor) >= LIMITS.runsPerVisitorPerHour)
-      return { ok: false, reason: "visitor limit" };
-    sql.exec("DELETE FROM visitors WHERE day < ?", today());
+    if (this.count("visitor = ?", visitor) >= runsPerVisitorPerHour) return { ok: false, reason: "visitor limit" };
+    sql.exec("DELETE FROM visitors WHERE day <> ?", period);
     const own = sql.exec<{ usd: number }>("SELECT usd FROM visitors WHERE visitor = ?", visitor).toArray()[0]?.usd ?? 0;
     const ownRunning = this.count("visitor = ? AND running = 1 AND started > ?", visitor, Date.now() - LIMITS.runMs);
-    if (own + ownRunning * EXPECTED_RUN_USD >= this.limit * LIMITS.visitorShare)
+    if (visitorShare < 1 && own + ownRunning * EXPECTED_RUN_USD >= usd * visitorShare)
       return { ok: false, reason: "visitor share" };
-    if (!this.isOpen()) return { ok: false, reason: "daily budget" };
+    if (!this.isOpen()) return { ok: false, reason: "budget" };
     sql.exec("INSERT INTO runs VALUES (?, ?, ?, 1)", runId, visitor, Date.now());
-    sql.exec("INSERT INTO spending VALUES (?, 0, 1) ON CONFLICT (day) DO UPDATE SET runs = runs + 1", today());
+    sql.exec("INSERT INTO spending VALUES (?, 0, 1) ON CONFLICT (day) DO UPDATE SET runs = runs + 1", period);
     return { ok: true };
   }
 
   spend(usd: number, visitor: string): void {
     const { sql } = this.ctx.storage;
+    const { period } = this.allowance;
     sql.exec(
       "INSERT INTO visitors VALUES (?, ?, ?) ON CONFLICT (visitor) DO UPDATE SET usd = usd + excluded.usd",
       visitor,
-      today(),
+      period,
       usd,
     );
     sql.exec(
       "INSERT INTO spending VALUES (?, ?, 0) ON CONFLICT (day) DO UPDATE SET usd = usd + excluded.usd",
-      today(),
+      period,
       usd,
     );
   }

@@ -11,7 +11,7 @@ interface Props {
   filing: FilingView | null;
   turns: Turn[];
   problem: string | null;
-  /** False once live questions have used up the day's budget. */
+  /** False once live questions have used up their budget. */
   live: boolean;
   /** Whether the reader has added a token for share prices. */
   hasPrices: boolean;
@@ -405,8 +405,7 @@ export function Brief({
           />
         ) : (
           <p className="closed">
-            Live questions have used up today’s budget and return at midnight UTC. The saved briefs, the filings and the
-            charts all still work.
+            Live questions are closed for now. The saved briefs, the filings and the charts all still work.
           </p>
         ))}
     </section>

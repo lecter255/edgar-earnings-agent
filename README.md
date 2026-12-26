@@ -58,9 +58,19 @@ To turn on the last one, add `--header "x-tiingo-token: YOUR_TOKEN"` to the comm
 | 20 tuning questions | 42 of 60 (70%) | 55 of 60 (92%) |
 | 8 held-out questions | 15 of 24 (63%) | 22 of 24 (92%) |
 
-No final run got a figure wrong. Five of the seven failures were a number without a citation, and two were a term the judge found unexplained. A full brief takes about 22 seconds and costs about $0.16. A lookup takes about 3 seconds and costs about $0.01.
+No final run got a figure wrong. Five of the seven failures were a number without a citation, and two were a term the judge found unexplained.
 
-After tuning had ended, 18 fresh questions were written and asked once. 46 of 54 runs passed (85%), again with no wrong figure. That's the better guess for a question nobody has tried.
+After tuning had ended, 18 fresh questions were written and asked once. 46 of 54 runs passed (85%). They showed that briefs often cited guidance one sentence too late, so one more round fixed that, and 18 newer questions were asked once:
+
+| | Before | After |
+|---|---|---|
+| The 28 questions above | 77 of 84 (92%) | 77 of 84 (92%) |
+| 18 questions it had never seen, a new set each time | 46 of 54 (85%) | 45 of 54 (83%) |
+| Briefs with a number that isn't cited or doesn't match | 5 of 30 | 0 of 30 |
+
+The round fixed what it was meant to fix. The overall score didn't move, because new questions find new gaps. Two of those are fixed since: the agent now gets the one-time charges that a release calls out, and can cite a filing in a list. So expect about 5 in 6 answers to pass every check, and the usual failure to be a missing link and not a wrong figure. No run in either set got a figure wrong.
+
+A full brief takes about 26 seconds and costs about $0.20. A lookup takes about 3 seconds and costs about $0.01.
 
 [evals/](evals/README.md) has the method, every failure and what changed between runs.
 

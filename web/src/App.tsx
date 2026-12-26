@@ -92,7 +92,9 @@ function Company({ ticker, go }: { ticker: Ticker; go: (ticker: Ticker) => void 
     const control = new AbortController();
     running.current = control;
     // A brief written live starts over, so its follow-ups build on it and not on the saved one.
+    const before = { turns, conversation: conversationId.current };
     if (isBrief) conversationId.current = crypto.randomUUID();
+    setProblem(null);
     const earlier = isBrief ? [] : turns.flatMap((turn) => turn.sources);
     const turn = newTurn(question, isBrief, earlier);
     setTurns((all) => (isBrief ? [turn] : [...all, turn]));
@@ -118,7 +120,13 @@ function Company({ ticker, go }: { ticker: Ticker; go: (ticker: Ticker) => void 
     } catch (error) {
       if (control.signal.aborted) return;
       const message = error instanceof Error ? error.message : "Something went wrong. Try again.";
-      change((t) => ({ ...t, status: "failed", error: message }));
+      isLive().then(setLive, () => {});
+      if (isBrief) {
+        // A failed rewrite shouldn't cost the reader the brief they had.
+        conversationId.current = before.conversation;
+        setTurns(before.turns);
+        setProblem(message);
+      } else change((t) => ({ ...t, status: "failed", error: message }));
     }
   };
 

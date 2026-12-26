@@ -1,6 +1,6 @@
 # Evals
 
-28 questions in five groups, each asked three times, and 18 fresh ones added after tuning had ended. A run passes only if every one of its checks passes.
+28 questions in five groups, each asked three times, and two sets of 18 fresh ones, each added after a round of tuning had ended. A run passes only if every one of its checks passes.
 
 | Group        | Cases | What it tests                                                                                      |
 | ------------ | ----- | -------------------------------------------------------------------------------------------------- |
@@ -22,7 +22,9 @@ Eight cases are held out. They run in the baseline and the final run, and only t
 
 ## Fresh cases
 
-18 more questions were written after the final run and before being asked, by reading releases the other cases don't use. They are asked once, with `--split fresh`, and nothing is tuned on them.
+18 more questions were written after the final run and before being asked, by reading releases the other cases don't use. They are asked once, with `--split fresh`.
+
+A fresh question stops being fresh once its failures shape a change. That happened in the improvement round below, so 18 others were written before that round was scored, with the same mix of groups. They run with `--split fresh-2`.
 
 ## Reports
 
@@ -48,7 +50,14 @@ All reports are graded by the same, final version of the code checks. `evals/reg
 
 6. **Fresh questions.** 18 new questions, asked once: 46 of 54 (85%). No answer had a wrong figure. All three runs on Amazon's International margin failed, because the tools didn't give that margin and the agent rightly didn't work it out itself. All three Amazon briefs cited guidance one sentence too late. One lookup linked a number to the wrong source, and one brief left terms unexplained.
 
-The fresh score is below the 92% of the other two sets, so treat 85% as the better guess for questions nobody has tried. The prompt wasn't changed afterwards. Two gaps in the code were closed, and the score above is from before that: the tools now give an operating margin for seven more business lines, and the number checker knows that 400 basis points are 4 points. Neither has been scored again.
+7. **An improvement round.** The plan was to stop after two rounds. This third one is a deliberate exception, made because the fresh questions showed one clear habit: a bullet with two sentences and one citation at its end. The prompt now shows that case. It also asks for depreciation and finance leases to be explained. The code gained an operating margin for seven more business lines, and the number checker learned that 400 basis points are 4 points. A [trial](reports/2026-12-26-pilot-3.md) on the seven questions that had failed most passed 20 of 21, and then everything ran once:
+   1. [The 28 questions](reports/2026-12-26-round-3.md): 55 of 60 tuning and 22 of 24 held-out, exactly as before.
+   2. [18 new questions](reports/2026-12-26-fresh-2.md): 45 of 54 (83%), against 46 of 54 for the first set.
+   3. Briefs with a number that isn't cited or doesn't match: 0 of 30, against 5 of 30 before.
+   4. Briefs take 26 seconds and cost $0.20, up from 22 seconds and $0.16.
+8. **What the new questions found.** All three Amazon briefs left out special charges that the release names, because the tool didn't pass them on. All three answers about a filing date cited the filing's number, which wasn't a valid ref. Both are fixed in the code, and the sentence above a table is now asked to stay free of figures. A [second trial](reports/2026-12-26-after-fresh-2.md) on those questions and four others passed 19 of 21. The scores in point 7 are from before these fixes, and tuning has ended.
+
+So the guidance habit is gone, and the overall score is where it was. Every new set of questions finds gaps that the last one didn't. Treat about 85% as the guess for a question nobody has tried. The failures are a missing or misplaced link, something left out, or a term left unexplained. No answer in the final run, the rerun or either fresh set gave a wrong figure.
 
 Round 2's 59 and the final 55 come from the same prompt. That gap is what chance looks like at this size, so small differences here mean little.
 

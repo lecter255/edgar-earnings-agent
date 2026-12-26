@@ -82,9 +82,11 @@ Strict schemas mean a tool call always matches its definition. Tool input here i
 
 ### 13. A daily budget, and saved briefs
 
-Live questions stop after a set amount each day. Every company's page opens with a brief from an earlier real run, so the site works with no spending at all.
+Live questions stop after a set amount: $20 in total while the owner tests the app until December 28, 2026, then $10 a day. The switch is a date in `src/config.ts`, so it needs no deploy. Every company's page opens with a brief from an earlier real run, so the site works with no spending at all.
 
 One visitor can use half of a day's budget at most. This stops one busy reader, not someone with many addresses. The daily limit is what protects the bill.
+
+The budget can be larger than the credit left at Anthropic. If Anthropic refuses a call for that reason, live questions close for 15 minutes at a time, and the reader keeps the saved brief.
 
 ### 14. Follow-ups carry the page, not the saved brief
 
@@ -133,3 +135,10 @@ They run every time, but their failures aren't looked at while the agent is bein
 **Alternatives.** Writing new briefs automatically, or alerts from the app.
 **Why.** Companies rename rows and lines of business. NVIDIA and Microsoft both did in 2026. A person should look before a brief goes public, and this uses no model, so it costs nothing.
 **Limit.** It runs once each weekday evening. A row that is found but means something new isn't noticed.
+
+### 23. A third round of tuning, against the plan
+
+**Choice.** The plan allowed two rounds, so that the score wouldn't be polished until it meant nothing. One more was added after the first fresh questions.
+**Alternatives.** Leave a known habit in place, or tune until the fresh questions pass.
+**Why.** Briefs cited guidance too late, which a reader sees as a number without a link. To keep the score honest, new questions were written before the round was scored, and asked once.
+**Result.** That habit is gone, in 30 of 30 briefs. The overall score on unseen questions stayed at about 85%. Both are in the README.
