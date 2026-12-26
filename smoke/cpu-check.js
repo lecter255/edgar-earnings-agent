@@ -4,7 +4,7 @@ const base = process.argv[2];
 const CALLS = 40;
 const rates = {};
 for (const place of ["worker", "object"]) {
-  for (const job of ["parse", "stream"]) {
+  for (const job of ["parse", "heavy", "stream"]) {
     const outcomes = {};
     for (let sent = 0; sent < CALLS; sent += 4) {
       await Promise.all(
@@ -24,7 +24,7 @@ for (const place of ["worker", "object"]) {
     console.log(`${place}/${job}`, JSON.stringify(outcomes));
   }
 }
-const carries = (place) => rates[`${place}/parse`] === 1 && rates[`${place}/stream`] === 1;
+const carries = (place) => ["parse", "heavy", "stream"].every((job) => rates[`${place}/${job}`] === 1);
 console.log("Plain Worker is enough:", carries("worker"));
 console.log("Durable Object is enough:", carries("object"));
 if (!carries("worker") && !carries("object")) process.exitCode = 1;

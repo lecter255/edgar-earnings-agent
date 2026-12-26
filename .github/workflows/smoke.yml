@@ -75,10 +75,10 @@ jobs:
           pnpm exec wrangler deploy --config smoke/wrangler.jsonc
           printf '%s' "$SEC_CONTACT_EMAIL" | pnpm exec wrangler secret put SEC_CONTACT_EMAIL --config smoke/wrangler.jsonc
       - name: The live address works and the SEC accepts the Worker
-        if: steps.deploy.outcome == 'success'
+        if: always() && steps.deploy.outcome == 'success'
         run: |
           curl -sS --fail --retry 20 --retry-delay 15 --retry-all-errors https://earnings.derekxie.com/health
           curl -sS --fail-with-body --retry 3 --retry-delay 10 https://earnings.derekxie.com/smoke/sec
       - name: The plan gives enough CPU
-        if: steps.deploy.outcome == 'success'
+        if: always() && steps.deploy.outcome == 'success'
         run: node smoke/cpu-check.js https://earnings.derekxie.com
