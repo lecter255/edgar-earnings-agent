@@ -16,6 +16,8 @@ export interface TableRow {
   before: string;
   change: string;
   calculated?: boolean;
+  /** The year-ago value comes from the release a year earlier. */
+  older?: boolean;
   heading?: boolean;
 }
 
@@ -93,7 +95,8 @@ const inScale = (scale: number) => (value: number) => {
 };
 
 function figureRow(f: Figure, ref: string, scale?: number): TableRow {
-  const show = (value: number) => (scale && f.unit === "USD" ? inScale(scale)(value) : short(value, f.unit));
+  const show = (value: number) =>
+    scale && f.unit === "USD" ? inScale(scale)(value) : short(value, f.unit, f.precision);
   return {
     id: ref,
     label: f.name
@@ -101,8 +104,9 @@ function figureRow(f: Figure, ref: string, scale?: number): TableRow {
       .replace(/, year over year$/, ""),
     now: show(f.value),
     before: f.before ? show(f.before.value) : "",
-    change: f.before ? (change(f.value, f.before.value, f.unit) ?? "") : "",
+    change: f.before ? (change(f.value, f.before.value, f.unit, f.precision) ?? "") : "",
     ...(f.formula ? { calculated: true } : {}),
+    ...(f.before?.fromOlderRelease ? { older: true } : {}),
   };
 }
 
@@ -111,6 +115,8 @@ function printedChange(now: PrintedValue | null, before: PrintedValue | null): s
   if (!now || !before) return "";
   if (now.percent) return change(now.value, before.value, "percent") ?? "";
   if (Math.sign(now.value) !== Math.sign(before.value)) return "";
+  // From 2 to 2,253 is a change, but "+112550%" tells nobody anything.
+  if (Math.abs(now.value) > Math.abs(before.value) * 10) return "";
   return change(Math.abs(now.value), Math.abs(before.value), "USD") ?? "";
 }
 

@@ -64,6 +64,7 @@ function Table({ tab, citedRows, selectedRow }: { tab: TableTab; citedRows: Set<
                 <th scope="row">
                   {row.label}
                   {row.calculated && <sup title="Calculated from the filing">c</sup>}
+                  {row.older && <sup title="The year-ago figure is from the release a year earlier">e</sup>}
                 </th>
                 <td>{row.now}</td>
                 <td>{row.before}</td>
@@ -75,7 +76,9 @@ function Table({ tab, citedRows, selectedRow }: { tab: TableTab; citedRows: Set<
       </table>
       <p className="note">
         {tab.rows.some((row) => row.calculated) ? "Rows marked c and the Change column are" : "The Change column is"}{" "}
-        calculated in code from the filing. Everything else is as filed.
+        calculated in code from the filing.
+        {tab.rows.some((row) => row.older) && " Year-ago figures in rows marked e are from the release a year earlier."}{" "}
+        Everything else is as filed.
       </p>
     </>
   );

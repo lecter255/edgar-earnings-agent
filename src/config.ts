@@ -31,9 +31,13 @@ export const LIMITS = {
   wrapUpAfterMs: 150_000,
   /** After this long, the run is cut off. */
   runMs: 240_000,
+  /** After spending this much on Claude, the run asks for an answer instead of more tools. */
+  wrapUpAfterUsd: 0.5,
   questionLength: 600,
   questionsPerConversation: 6,
   runsPerVisitorPerHour: 10,
+  /** The most of a day's budget that one visitor can use. */
+  visitorShare: 0.5,
   mcpRequestsPerVisitorPerMinute: 30,
   secRequestsPerSecond: 5,
   /** A request that would wait longer than this for its turn at the SEC is refused instead. */

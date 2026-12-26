@@ -9,8 +9,9 @@ import type { Entry } from "../agent/provider.ts";
 import { nextRoute, type Route } from "../agent/router.ts";
 import { mcpToolbox } from "../agent/tools.ts";
 import { LIMITS } from "../config.ts";
+import type { Permission } from "./budget.ts";
 import type { Env } from "./env.ts";
-import { OWN_AGENT } from "./mcp-endpoint.ts";
+import { MARKET_TOKEN_HEADER, OWN_AGENT } from "./mcp-endpoint.ts";
 import { sqliteStore } from "./sqlite-store.ts";
 
 interface Saved {
@@ -24,6 +25,23 @@ const KEEP_FOR_MS = 24 * 3_600_000;
 /** Proxies close a stream that stays silent too long, and the model can think for a while. */
 const HEARTBEAT_MS = 15_000;
 
+interface Asked {
+  question: string;
+  visitor: string;
+  /** The company and quarter on the reader's page. */
+  reading?: string;
+  /** The reader's own Tiingo token, for share prices. Passed on, and never saved. */
+  marketToken?: string;
+}
+
+const REFUSALS: Record<Extract<Permission, { ok: false }>["reason"], string> = {
+  "daily budget":
+    "Live questions have used up today’s budget. The saved briefs still work, and live questions return at midnight UTC.",
+  "visitor limit": "That’s a lot of questions in an hour. Try again a little later, or read a saved brief.",
+  "visitor share":
+    "You’ve used your share of today’s live questions. The saved briefs still work, and live questions return at midnight UTC.",
+};
+
 const today = () => new Date().toISOString().slice(0, 10);
 
 /** One visitor's conversation. It holds the history and runs the agent, streaming events as they happen. */
@@ -36,18 +54,14 @@ export class Conversation extends DurableObject<Env> {
     this.store = sqliteStore(this.ctx.storage);
   }
 
-  /** Expects `{ question, visitor, reading }` from the Worker, which has already checked the question. */
+  /** Expects an `Asked` from the Worker, which has already checked the question. */
   override async fetch(request: Request): Promise<Response> {
-    const { question, visitor, reading } = (await request.json()) as {
-      question: string;
-      visitor: string;
-      reading?: string;
-    };
+    const asked = (await request.json()) as Asked;
     if (this.running) return Response.json({ error: "Still answering the last question." }, { status: 409 });
     this.running = true;
     let started = false;
     try {
-      const response = await this.start(question, visitor, reading);
+      const response = await this.start(asked);
       started = response.ok;
       return response;
     } finally {
@@ -55,7 +69,8 @@ export class Conversation extends DurableObject<Env> {
     }
   }
 
-  private async start(question: string, visitor: string, reading?: string): Promise<Response> {
+  private async start(asked: Asked): Promise<Response> {
+    const { question, visitor, reading } = asked;
     const saved = (await this.store.get<Saved>("conversation"))?.value ?? null;
     if (saved && saved.questions >= LIMITS.questionsPerConversation) {
       return Response.json({ error: "This conversation is full. Start a new one." }, { status: 409 });
@@ -65,10 +80,7 @@ export class Conversation extends DurableObject<Env> {
     const budget = this.env.BUDGET.getByName("all");
     const permission = await budget.start(runId, visitor);
     if (!permission.ok) {
-      const error =
-        permission.reason === "daily budget"
-          ? "Live questions have used up today’s budget. The saved briefs still work, and live questions return at midnight UTC."
-          : "That’s a lot of questions in an hour. Try again a little later, or read a saved brief.";
+      const error = REFUSALS[permission.reason];
       return Response.json({ error, reason: permission.reason }, { status: 429 });
     }
 
@@ -80,13 +92,8 @@ export class Conversation extends DurableObject<Env> {
     const emit = (event: RunEvent) => void write(`data: ${JSON.stringify(event)}\n\n`);
     const heartbeat = setInterval(() => void write(": still working\n\n"), HEARTBEAT_MS);
 
-    const work = this.answer(
-      saved ? question : openingMessage(question, today(), reading),
-      question,
-      saved,
-      emit,
-      gone.signal,
-    )
+    const message = saved ? question : openingMessage(question, today(), reading);
+    const work = this.answer(asked, message, saved, emit, gone.signal)
       .catch((error) => {
         if (gone.signal.aborted) return;
         console.error("run failed", error);
@@ -104,8 +111,8 @@ export class Conversation extends DurableObject<Env> {
   }
 
   private async answer(
+    { question, visitor, marketToken }: Asked,
     message: string,
-    question: string,
     saved: Saved | null,
     emit: (event: RunEvent) => void,
     signal: AbortSignal,
@@ -115,6 +122,7 @@ export class Conversation extends DurableObject<Env> {
     // The same MCP the public endpoint speaks, carried over an internal call instead of the internet.
     const transport = new StreamableHTTPClientTransport(new URL("https://mcp.internal/mcp"), {
       fetch: (url, init) => mcp.fetch(new Request(url, init as RequestInit)),
+      ...(marketToken ? { requestInit: { headers: { [MARKET_TOKEN_HEADER]: marketToken } } } : {}),
     });
     await client.connect(transport);
     try {
@@ -129,7 +137,7 @@ export class Conversation extends DurableObject<Env> {
         history,
         sources: saved?.sources ?? [],
         emit,
-        spent: (usd) => budget.spend(usd),
+        spent: (usd) => budget.spend(usd, visitor),
         signal,
       });
       const sources = [...(saved?.sources ?? []), ...result.sources];

@@ -13,6 +13,9 @@ interface Props {
   problem: string | null;
   /** False once live questions have used up the day's budget. */
   live: boolean;
+  /** Whether the reader has added a token for share prices. */
+  hasPrices: boolean;
+  changeToken: (token: string | null) => void;
   selected: string | null;
   openSource: (source: Source) => void;
   send: (question: string, isBrief: boolean) => void;
@@ -73,7 +76,8 @@ function Pieces({ pieces, selected, openSource }: { pieces: Piece[] } & Pick<Pro
       lastPassage = source.url ?? "";
       return (
         <button key={key} type="button" className="passage" title={source.name} onClick={() => openSource(source)}>
-          {form ?? "Source"}
+          {form ??
+            source.ref.replace(/^[A-Z]+\.20(\d\d)Q(\d)\..*$|^.*$/, (_, year, q) => (q ? `Q${q} FY${year}` : "Source"))}
         </button>
       );
     }
@@ -168,7 +172,7 @@ function Answer({
   filing,
   selected,
   openSource,
-}: { turn: Turn } & Omit<Props, "ref" | "turns" | "send" | "name" | "problem" | "live">) {
+}: { turn: Turn } & Omit<Props, "ref" | "turns" | "send" | "name" | "problem" | "live" | "hasPrices" | "changeToken">) {
   const { text, sources, isBrief, status } = turn;
   const blocks = useMemo(() => readAnswer(text, sources, isBrief), [text, sources, isBrief]);
   const noGuidance = isBrief && filing !== null && !filing.guidance.now.length;
@@ -210,18 +214,92 @@ function Answer({
       {citations && citations.numbers > 0 && (
         <p className="checked">
           {citations.matched === citations.numbers
-            ? `Checked by code: all ${citations.numbers} numbers match the filing they link to.`
-            : `Checked by code: ${citations.matched} of ${citations.numbers} numbers match the filing they link to. Treat the ones without a link with care.`}
+            ? `Checked by code: all ${citations.numbers} numbers appear in the source they link to.`
+            : `Checked by code: ${citations.matched} of ${citations.numbers} numbers appear in the source they link to. Treat the others with care.`}{" "}
+          The check can’t judge the sentence around a number, so follow the link when it matters.
+        </p>
+      )}
+      {turn.result?.stoppedEarly && turn.result.stoppedEarly !== "declined" && (
+        <p className="checked">
+          {turn.result.stoppedEarly === "tool limit"
+            ? "This run used all its tool calls, so the answer may leave something out."
+            : `This run reached its ${turn.result.stoppedEarly}, so the answer may be incomplete.`}
         </p>
       )}
     </div>
   );
 }
 
-function AskBox({ name, busy, send }: { name: string; busy: boolean; send: (question: string) => void }) {
+/** Share prices need the reader's own Tiingo token, because free price data may not be passed on. */
+function Prices({ hasPrices, changeToken }: Pick<Props, "hasPrices" | "changeToken">) {
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  const [token, setToken] = useState("");
+  if (hasPrices)
+    return (
+      <p className="prices">
+        Share prices are on.{" "}
+        <button type="button" className="link" onClick={() => changeToken(null)}>
+          Remove my token
+        </button>
+      </p>
+    );
+  if (!open)
+    return (
+      <p className="prices">
+        <button type="button" className="link" onClick={() => setOpen(true)}>
+          Add share prices
+        </button>
+      </p>
+    );
+  return (
+    <form
+      className="prices"
+      onSubmit={(event) => {
+        event.preventDefault();
+        changeToken(token.trim());
+      }}
+    >
+      <p>
+        With a free token from <a href="https://www.tiingo.com/account/api/token">Tiingo</a>, you can also ask how the
+        shares moved after past reports. The token stays in this browser. It’s sent with your questions to fetch prices,
+        and never saved on the server.
+      </p>
+      <label htmlFor={id}>Tiingo token</label>
+      <div>
+        <input
+          id={id}
+          type="password"
+          autoComplete="off"
+          pattern="[a-zA-Z0-9]{20,64}"
+          title="Letters and digits, as Tiingo shows it"
+          required
+          value={token}
+          onChange={(event) => setToken(event.target.value)}
+        />
+        <button type="submit">Save</button>
+        <button type="button" className="link" onClick={() => setOpen(false)}>
+          Cancel
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function AskBox({
+  name,
+  busy,
+  send,
+  hasPrices,
+  changeToken,
+}: { name: string; busy: boolean; send: (question: string) => void } & Pick<Props, "hasPrices" | "changeToken">) {
   const id = useId();
   const [question, setQuestion] = useState("");
-  const ideas = ["Why did capital spending change?", "Is cash flow keeping up with it?"];
+  const ideas = [
+    "Why did capital spending change?",
+    "Is cash flow keeping up with it?",
+    ...(hasPrices ? ["Give me a market read"] : []),
+  ];
   const submit = (text: string) => {
     if (!text.trim() || busy) return;
     send(text.trim());
@@ -238,6 +316,7 @@ function AskBox({ name, busy, send }: { name: string; busy: boolean; send: (ques
           ))}
         </div>
       )}
+      {!busy && <Prices hasPrices={hasPrices} changeToken={changeToken} />}
       <div className="ask-area">
         <form
           className="ask"
@@ -268,7 +347,19 @@ function AskBox({ name, busy, send }: { name: string; busy: boolean; send: (ques
   );
 }
 
-export function Brief({ ref, name, filing, turns, problem, live, selected, openSource, send }: Props) {
+export function Brief({
+  ref,
+  name,
+  filing,
+  turns,
+  problem,
+  live,
+  hasPrices,
+  changeToken,
+  selected,
+  openSource,
+  send,
+}: Props) {
   const busy = turns.at(-1)?.status === "running";
   const last = useRef<HTMLElement>(null);
   // A new follow-up starts below what's on screen.
@@ -302,7 +393,13 @@ export function Brief({ ref, name, filing, turns, problem, live, selected, openS
       ))}
       {turns.length > 0 &&
         (live || turns.length > 1 ? (
-          <AskBox name={name} busy={busy} send={(question) => send(question, false)} />
+          <AskBox
+            name={name}
+            busy={busy}
+            send={(question) => send(question, false)}
+            hasPrices={hasPrices}
+            changeToken={changeToken}
+          />
         ) : (
           <p className="closed">
             Live questions have used up today’s budget and return at midnight UTC. The saved briefs, the filings and the

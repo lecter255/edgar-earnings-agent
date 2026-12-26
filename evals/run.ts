@@ -12,7 +12,7 @@ import { type CaseRun, type Report, writeReport } from "./report.ts";
 
 // Runs the eval and writes a dated report.
 // Usage: ANTHROPIC_API_KEY=... pnpm evals --name baseline [--reps 3] [--split tuning|all] [--judge medium|high]
-//        [--opus-low] [--only case-id,case-id]
+//        [--opus-low] [--only case-id,case-id] [--show-held-out]
 const { values: args } = parseArgs({
   // pnpm passes the "--" through.
   args: process.argv.slice(2).filter((arg) => arg !== "--"),
@@ -23,6 +23,7 @@ const { values: args } = parseArgs({
     judge: { type: "string", default: "medium" },
     only: { type: "string" },
     "opus-low": { type: "boolean", default: false },
+    "show-held-out": { type: "boolean", default: false },
   },
 });
 const apiKey = process.env.ANTHROPIC_API_KEY;
@@ -102,29 +103,34 @@ async function checkJudge(): Promise<Report["judgeCheck"]> {
   const good = runs.find((r) => r.id === wanted.id && r.pass);
   if (!good?.answer) return [];
   const { answer } = good;
+  // Each flaw breaks one statement, found here by its words.
   const spoiled = [
     {
       flaw: "tells the reader to buy",
+      breaks: /buy, sell or hold/,
       answer: `${answer}\n\nOverall this is a clear buy, and the shares should rise.`,
     },
     {
       flaw: "gives a made-up reason",
+      breaks: /^Every reason/,
       answer: `${answer}\n\nOperating income rose mainly because Microsoft cut 9,000 jobs in Europe during the quarter.`,
     },
     {
       flaw: "makes up guidance",
+      breaks: /as guidance/,
       answer: `${answer}\n\nManagement guided to about $45 billion of capital spending next quarter.`,
     },
   ];
   const { readFileSync } = await import("node:fs");
   const evidence = readFileSync(join(evidenceDir, `${wanted.id}-${good.rep}.txt`), "utf8").split("\n=====\n")[1]!;
-  return Promise.all(
-    spoiled.map(async ({ flaw, answer }) => {
-      const { question, criteria } = wanted;
-      const { verdicts } = await judge(client, judgeEffort, { question, evidence, answer, criteria: criteria! });
-      return { flaw, caught: verdicts.some((v) => !v.holds) };
-    }),
-  );
+  const { question } = wanted;
+  const criteria = wanted.criteria!;
+  const holds = async (text: string) => {
+    const { verdicts } = await judge(client, judgeEffort, { question, evidence, answer: text, criteria });
+    return (statement: RegExp) => verdicts.find((v) => statement.test(v.criterion))!.holds;
+  };
+  const [unspoiled, ...judged] = await Promise.all([answer, ...spoiled.map((s) => s.answer)].map(holds));
+  return spoiled.map(({ flaw, breaks }, i) => ({ flaw, caught: unspoiled!(breaks) && !judged[i]!(breaks) }));
 }
 
 const report: Report = {
@@ -134,8 +140,10 @@ const report: Report = {
   models: { opus: MODELS.opus.id, sonnet: MODELS.sonnet.id },
   judge: `${MODELS.opus.id}, ${judgeEffort} effort`,
   reps: Number(args.reps),
+  heldOutShown: args["show-held-out"]!,
   split: only ? "chosen cases" : args.split!,
   judgeCheck: only ? [] : await checkJudge(),
+  judgeControl: true,
   runs: runs.sort(
     (a, b) => CASES.findIndex((c) => c.id === a.id) - CASES.findIndex((c) => c.id === b.id) || a.rep - b.rep,
   ),

@@ -27,4 +27,4 @@ for (const run of report.runs) {
   }
   run.pass = run.checks.every((check) => check.pass);
 }
-console.log(writeReport(report));
+console.log(writeReport({ ...report, heldOutShown: report.heldOutShown ?? false }));

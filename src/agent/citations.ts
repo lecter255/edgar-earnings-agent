@@ -1,6 +1,8 @@
-/** Checks an answer against the tool results it was written from, without a model. Every dollar amount and
- * percentage has to sit next to a citation, and match a number in what that citation points to. The page uses the
- * same code to turn those numbers into links. */
+/** Checks an answer against the tool results it was written from, without a model. Every amount and percentage has to
+ * sit next to a citation, and match a number in what that citation points to. For a figure with a value, a year-ago
+ * value and a change, the sentence also can't call a rise a fall, a loss a profit, or last year's value this year's.
+ * The check can't tell whether the sentence names the right figure or draws the right conclusion. The page uses the same
+ * code to turn numbers into links. */
 
 export interface Source {
   ref: string;
@@ -8,12 +10,16 @@ export interface Source {
   url: string | null;
   /** All the printed text behind the ref: the value, the year-ago value, the change, or a passage. */
   text: string;
+  /** For a figure, its parts as printed in the tool result. */
+  figure?: { value: string; before?: string; change?: string };
 }
+
+export type Problem = "no citation" | "doesn't match its source" | "wrong direction" | "wrong sign" | "year-ago figure";
 
 export interface CitationCheck {
   numbers: number;
   matched: number;
-  problems: { number: string; problem: "no citation" | "doesn't match its source" }[];
+  problems: { number: string; problem: Problem }[];
   unknownRefs: string[];
   refs: string[];
 }
@@ -25,7 +31,8 @@ interface Quantity {
   value: number;
   /** Half of the last printed digit, so $33.2 billion matches $33.165 billion. */
   tolerance: number;
-  unit: "$" | "%" | "points";
+  /** A bare "50 billion" has no unit, and can match dollars. */
+  unit: "$" | "%" | "points" | "none";
 }
 
 const REF = /\[\[([^[\]]+)\]\]/g;
@@ -49,11 +56,13 @@ const DOLLARS = new RegExp(
   `\\$\\(?(${AMOUNT})\\)?${SUFFIX}(?:\\s*(?:-|–|—|to|and)\\s*\\$?(${AMOUNT})${SUFFIX})?`,
   "gi",
 );
-// "71% to 72%", "71 to 72%" and "71-72%", but not the year in "2026 and 72%".
+// "71% to 72%", "71 to 72%" and "71-72%", but not the year in "2026 and 72%", or the quarter in "Q2 to 58%".
 const PERCENTS = new RegExp(
-  `(?<![\\d.,])((?!20\\d\\d\\b)${AMOUNT}|20\\d\\d(?=\\s?%))(?:(?:\\s?%\\s*(?:-|–|—|to|and)|\\s*(?:-|–|—|to))\\s*[-+−]?(${AMOUNT}))?\\s?(%|percent\\b|(?:percentage )?points?\\b)`,
+  `(?<![\\w.,])((?!20\\d\\d\\b)${AMOUNT}|20\\d\\d(?=\\s?%))(?:(?:\\s?%\\s*(?:-|–|—|to|and)|\\s*(?:-|–|—|to))\\s*[-+−]?(${AMOUNT}))?\\s?(%|percent\\b|(?:percentage )?points?\\b)`,
   "gi",
 );
+
+const BARE = new RegExp(`(?<![$\\d.,])(${AMOUNT})\\s(trillion|billion|million)\\b`, "gi");
 
 const quantity = (text: string, at: number, amount: string, scale: number, unit: Quantity["unit"]): Quantity => ({
   text,
@@ -87,6 +96,8 @@ export function quantitiesIn(passage: string): Quantity[] {
     found.push(quantity(text, match.index, first!, 1, kind));
     if (second) found.push(quantity(text, match.index, second, 1, kind));
   }
+  for (const match of rest.matchAll(BARE))
+    found.push(quantity(match[0], match.index, match[1]!, scaleOf(match[2])!, "none"));
   return found.sort((a, b) => a.at - b.at);
 }
 
@@ -104,7 +115,10 @@ export function sourcesIn(result: unknown, url: string | null = null): Source[] 
     .map(([, value]) => value)
     .join(" · ");
   const name = String(result.name ?? result.section ?? result.period ?? "Guidance");
-  return [{ ref: result.ref, name, url: here, text }, ...nested];
+  const { value, year_ago, last_fiscal_year_end, change } = result as Record<string, string | undefined>;
+  const before = year_ago ?? last_fiscal_year_end;
+  const figure = value && { value, ...(before ? { before } : {}), ...(change ? { change } : {}) };
+  return [{ ref: result.ref, name, url: here, text, ...(figure ? { figure } : {}) }, ...nested];
 }
 
 /** Splits a line into pieces small enough that a citation clearly belongs to the numbers beside it. The pieces
@@ -126,7 +140,8 @@ function tableAmounts(text: string): Quantity[] {
     if (scale === 1 || !line.includes(" | ")) return [];
     return line.split(" | ").flatMap((cell) => {
       const amount = cell.trim().match(AMOUNT_CELL)?.[1];
-      return amount ? [quantity(cell, 0, amount, scale, "$")] : [];
+      // A column headed 2026 is a year.
+      return amount && !/^20\d\d$/.test(amount) ? [quantity(cell, 0, amount, scale, "$")] : [];
     });
   });
 }
@@ -143,14 +158,57 @@ function numbersOf(source: Source): Quantity[] {
   return numbers;
 }
 
-/** Whether the source's number, rounded the way the claim is, gives the claim. */
-const agrees = (claim: Quantity, source: Source) =>
-  numbersOf(source).some(
-    (number) => number.unit === claim.unit && Math.abs(number.value - claim.value) <= claim.tolerance * 1.001,
-  );
+const sameUnit = (a: Quantity, b: Quantity) =>
+  a.unit === b.unit || (a.unit === "none" && b.unit === "$") || (a.unit === "$" && b.unit === "none");
+
+/** Whether one of the numbers, rounded the way the claim is, gives the claim. */
+const fits = (claim: Quantity, numbers: Quantity[]) =>
+  numbers.some((number) => sameUnit(number, claim) && Math.abs(number.value - claim.value) <= claim.tolerance * 1.001);
+
+const agrees = (claim: Quantity, source: Source) => fits(claim, numbersOf(source));
+
+const UP = "rose|rise|risen|rising|grew|grow|grown|growth|up|increased?|climbed|jumped|gained|surged|soared|expanded";
+const DOWN =
+  "fell|fall|fallen|falling|down|declined?|dropped|drop|decreased?|shrank|slid|slipped|eased|dipped|sank|tumbled|plunged|collapsed";
+const DIRECTION = new RegExp(`\\b(?:(${UP})|(${DOWN}))\\b`, "gi");
+const LOSS = /negative|loss|lost|deficit|shortfall|burn|minus|outflow/i;
+const COMPARISON =
+  /\b(from|ago|earlier|versus|vs|against|compared|than|last|before|prior|previous|previously|year-end|end of|start of)\b/i;
+
+/** Which way a sentence says a number went: its own sign, or the closest word before it, or one right after. */
+function directionOf(claim: Quantity, passage: string, from: number): "up" | "down" | null {
+  const before = passage.slice(from, claim.at);
+  const sign = before.match(/(?:^|[\s|(*])([-+−])$/)?.[1];
+  if (sign) return sign === "+" ? "up" : "down";
+  // "Growth fell to 40%" gives a level, not a change.
+  if (/\b(to|at|from)\s+[*]*$/i.test(before)) return null;
+  const end = claim.at + claim.text.length;
+  const word =
+    [...before.slice(-60).matchAll(DIRECTION)].at(-1) ?? [...passage.slice(end, end + 20).matchAll(DIRECTION)][0];
+  if (!word) return null;
+  return word[1] ? "up" : "down";
+}
+
+/** What's wrong with using this number from this source in this sentence, if anything. */
+function misuse(claim: Quantity, { figure }: Source, passage: string, from: number): Problem | null {
+  if (!figure) return null;
+  if (fits(claim, quantitiesIn(figure.value))) {
+    const negative = /^[-−]/.test(figure.value);
+    const signed = /[-−(]\s?$/.test(passage.slice(0, claim.at));
+    return negative && !signed && !LOSS.test(passage) ? "wrong sign" : null;
+  }
+  if (figure.change && fits(claim, quantitiesIn(figure.change))) {
+    const said = directionOf(claim, passage, from);
+    return said && said !== (figure.change.startsWith("-") ? "down" : "up") ? "wrong direction" : null;
+  }
+  const isRow = passage.trim().startsWith("|");
+  if (figure.before && fits(claim, quantitiesIn(figure.before)) && !isRow && !COMPARISON.test(passage))
+    return "year-ago figure";
+  return null;
+}
 
 /** Numbers from the reader's own question, such as an amount they want to invest, need no citation. Neither does a
- * number that the same line has already given with one. */
+ * number the same line has just cited, when it's only pointed back to, as in "more than $21.4 billion". */
 export function checkCitations(answer: string, sources: Source[], question = ""): CitationCheck {
   const asked = quantitiesIn(question);
   const check: CitationCheck = { numbers: 0, matched: 0, problems: [], unknownRefs: [], refs: [] };
@@ -166,17 +224,25 @@ export function checkCitations(answer: string, sources: Source[], question = "")
       if (!cited.some((source) => source.ref === ref)) check.unknownRefs.push(ref);
       else if (!check.refs.includes(ref)) check.refs.push(ref);
     }
-    for (const claim of quantitiesIn(passage.replace(REF, " "))) {
-      if ([...asked, ...matched].some((own) => own.unit === claim.unit && own.value === claim.value)) continue;
+    const text = passage.replace(REF, " ");
+    const same = (claim: Quantity) => (own: Quantity) => own.unit === claim.unit && own.value === claim.value;
+    let from = 0;
+    for (const claim of quantitiesIn(text)) {
+      const start = from;
+      from = claim.at + claim.text.length;
+      const lead = text.slice(0, claim.at);
+      if (asked.some(same(claim)) && (!refs.length || /\byour\s+$/i.test(lead))) continue;
+      if (matched.some(same(claim)) && /\b(than|from|above|below|that|the)\s+[*]*$/i.test(lead)) continue;
       check.numbers++;
-      if (cited.some((source) => agrees(claim, source))) {
+      const fitting = cited.filter((source) => agrees(claim, source));
+      const problems = fitting.map((source) => misuse(claim, source, text, start));
+      if (problems.includes(null)) {
         check.matched++;
         matched.push(claim);
-      } else
-        check.problems.push({
-          number: claim.text.trim(),
-          problem: refs.length ? "doesn't match its source" : "no citation",
-        });
+      } else {
+        const problem = problems[0] ?? (refs.length ? "doesn't match its source" : "no citation");
+        check.problems.push({ number: claim.text.trim(), problem });
+      }
     }
   }
   return check;

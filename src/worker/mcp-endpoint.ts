@@ -1,6 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { LIMITS } from "../config.ts";
+import { isToken, marketContext } from "../market/context.ts";
 import { createMcpServer, type RunTool } from "../mcp/server.ts";
 import { requireCompany, ToolError } from "../tools/tools.ts";
 import type { Env } from "./env.ts";
@@ -8,6 +9,7 @@ import type { Env } from "./env.ts";
 /** The name of the instance the app's own agent uses. Visitors get one named after their address, which the
  * Worker sets, so nobody outside can ask for this one. */
 export const OWN_AGENT = "agent";
+export const MARKET_TOKEN_HEADER = "x-tiingo-token";
 
 const MINUTE = 60_000;
 
@@ -24,6 +26,20 @@ export class McpEndpoint extends DurableObject<Env> {
     if (!outcome.ok) throw new ToolError(outcome.message);
     return JSON.parse(outcome.json);
   };
+
+  private async market(name: string, token: string): Promise<object> {
+    const company = requireCompany(name);
+    const { filings } = (await this.runTool("find_filings", {
+      company: company.ticker,
+      form: "earnings_release",
+      limit: 8,
+    })) as { filings: { filed: string }[] };
+    return marketContext(
+      company,
+      token,
+      filings.map((filing) => filing.filed),
+    );
+  }
 
   private overLimit(): boolean {
     if (this.ctx.id.name === OWN_AGENT) return false;
@@ -47,7 +63,10 @@ export class McpEndpoint extends DurableObject<Env> {
     if (text.trimStart().startsWith("[")) return refuse(400, "Send one message at a time.");
     // No sessions: every request stands alone, so any client can reconnect at any time.
     const transport = new WebStandardStreamableHTTPServerTransport({ enableJsonResponse: true });
-    const server = createMcpServer(this.runTool);
+    // Used for this request only. It's never stored or logged.
+    const token = request.headers.get(MARKET_TOKEN_HEADER);
+    const market = isToken(token) ? (company: string) => this.market(company, token) : undefined;
+    const server = createMcpServer(this.runTool, market);
     await server.connect(transport);
     return transport.handleRequest(new Request(request.url, { method: "POST", headers: request.headers, body: text }));
   }

@@ -323,6 +323,48 @@ h1 .mark[data-selected="true"] {
 .working {
   color: var(--muted);
 }
+.prices {
+  color: var(--muted);
+  font-size: 15px;
+}
+form.prices {
+  display: grid;
+  gap: 10px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.prices label {
+  color: var(--ink);
+  font-weight: 600;
+}
+.prices div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+.prices input {
+  flex: 1 1 220px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--muted);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+}
+.prices button[type="submit"] {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--chosen);
+  color: var(--chosen-ink);
+  font: inherit;
+  font-weight: 600;
+}
 .closed {
   margin-top: auto;
 }

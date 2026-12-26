@@ -2,7 +2,7 @@ import { DurableObject } from "cloudflare:workers";
 import { DEFAULT_DAILY_BUDGET_USD, LIMITS } from "../config.ts";
 import type { Env } from "./env.ts";
 
-export type Permission = { ok: true } | { ok: false; reason: "daily budget" | "visitor limit" };
+export type Permission = { ok: true } | { ok: false; reason: "daily budget" | "visitor limit" | "visitor share" };
 
 const HOUR = 3_600_000;
 /** What a run is assumed to cost until it reports. Keeps many runs starting at once from overspending. */
@@ -17,6 +17,7 @@ export class Budget extends DurableObject<Env> {
     ctx.storage.sql.exec(`
       CREATE TABLE IF NOT EXISTS spending (day TEXT PRIMARY KEY, usd REAL NOT NULL, runs INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS runs (id TEXT PRIMARY KEY, visitor TEXT NOT NULL, started INTEGER NOT NULL, running INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS visitors (visitor TEXT PRIMARY KEY, day TEXT NOT NULL, usd REAL NOT NULL);
     `);
   }
 
@@ -48,14 +49,26 @@ export class Budget extends DurableObject<Env> {
     sql.exec("DELETE FROM runs WHERE started < ?", Date.now() - HOUR);
     if (this.count("visitor = ?", visitor) >= LIMITS.runsPerVisitorPerHour)
       return { ok: false, reason: "visitor limit" };
+    sql.exec("DELETE FROM visitors WHERE day < ?", today());
+    const own = sql.exec<{ usd: number }>("SELECT usd FROM visitors WHERE visitor = ?", visitor).toArray()[0]?.usd ?? 0;
+    const ownRunning = this.count("visitor = ? AND running = 1 AND started > ?", visitor, Date.now() - LIMITS.runMs);
+    if (own + ownRunning * EXPECTED_RUN_USD >= this.limit * LIMITS.visitorShare)
+      return { ok: false, reason: "visitor share" };
     if (!this.isOpen()) return { ok: false, reason: "daily budget" };
     sql.exec("INSERT INTO runs VALUES (?, ?, ?, 1)", runId, visitor, Date.now());
     sql.exec("INSERT INTO spending VALUES (?, 0, 1) ON CONFLICT (day) DO UPDATE SET runs = runs + 1", today());
     return { ok: true };
   }
 
-  spend(usd: number): void {
-    this.ctx.storage.sql.exec(
+  spend(usd: number, visitor: string): void {
+    const { sql } = this.ctx.storage;
+    sql.exec(
+      "INSERT INTO visitors VALUES (?, ?, ?) ON CONFLICT (visitor) DO UPDATE SET usd = usd + excluded.usd",
+      visitor,
+      today(),
+      usd,
+    );
+    sql.exec(
       "INSERT INTO spending VALUES (?, ?, 0) ON CONFLICT (day) DO UPDATE SET usd = usd + excluded.usd",
       today(),
       usd,

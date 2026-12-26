@@ -24,6 +24,8 @@ function purpose({ name, input }: Pick<LiveStep, "name" | "input">): string {
       return `${String(input.metric ?? "metric").replaceAll("_", " ")} trend`;
     case "get_filing_section":
       return `${input.form ?? "Filing"}${input.part ? ` part ${input.part}` : ""}`;
+    case "get_market_context":
+      return "Share prices";
     default:
       return name;
   }

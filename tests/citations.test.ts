@@ -120,7 +120,45 @@ test("a number needs its citation once per line", () => {
   expect(checkCitations(line.replace(" [[A.capex]]. ", " [[A.capex]].\n"), sources).problems).toHaveLength(1);
 });
 
-test("reads a loss printed in parentheses, and doesn't take a fiscal year for a percentage", () => {
+test("reads a loss printed in parentheses, and doesn't take a period for a percentage", () => {
   expect(quantitiesIn("$10.2 billion and $(703) million").map((q) => q.value)).toEqual([10.2e9, 703e6]);
   expect(quantitiesIn("from 39% in FY2025 to 48%").map((q) => q.value)).toEqual([39, 48]);
+  expect(quantitiesIn("from 60.2% in Q2 to 58.5%").map((q) => q.value)).toEqual([60.2, 58.5]);
+});
+
+const [azure, cash] = sourcesIn([
+  { ref: "M.azure", name: "Azure", value: "$33.165 billion", year_ago: "$22.384 billion", change: "+48.2%" },
+  { ref: "A.fcf", name: "Free cash flow", value: "-$34.837 billion", year_ago: "$430 million" },
+]) as [Source, Source];
+
+test.each([
+  ["Azure revenue fell 48.2% [[M.azure]].", "wrong direction"],
+  ["Azure revenue was -48.2% [[M.azure]].", "wrong direction"],
+  ["Azure revenue was $22.4 billion [[M.azure]].", "year-ago figure"],
+  ["Free cash flow was $34.8 billion [[A.fcf]].", "wrong sign"],
+  ["Azure brought in 50 billion dollars [[M.azure]].", "doesn't match its source"],
+  ["Azure brought in 33.2 billion dollars.", "no citation"],
+])("catches a real number used wrongly: “%s”", (answer, problem) => {
+  expect(checkCitations(answer, [azure, cash]).problems.map((p) => p.problem)).toEqual([problem]);
+});
+
+test.each([
+  "Azure revenue rose 48.2% to $33.2 billion, from $22.4 billion [[M.azure]].",
+  "Azure revenue, up 48.2%, was $33.2 billion [[M.azure]].",
+  "Growth slowed to 48.2% [[M.azure]].",
+  "Free cash flow was negative $34.8 billion, against $430 million a year earlier [[A.fcf]].",
+  "| Free cash flow | -$34.8 billion | $430 million | [[A.fcf]] |",
+])("accepts “%s”", (answer) => {
+  expect(checkCitations(answer, [azure, cash]).problems).toEqual([]);
+});
+
+test("a repeated number needs its own citation when it says something new", () => {
+  const line = "Azure brought in $33.2 billion [[M.azure]]. Capital spending was also $33.2 billion.";
+  expect(checkCitations(line, [azure]).problems).toHaveLength(1);
+});
+
+test("doesn't take a year that heads a column for an amount", () => {
+  const text = "in billions\nCosts | 2026 | 2025\nR&D | 20.1 | 15.2";
+  const passage: Source = { ref: "P", name: "10-Q", url: null, text };
+  expect(checkCitations("It cost $2,026 billion [[P]].", [passage]).matched).toBe(0);
 });

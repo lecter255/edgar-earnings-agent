@@ -226,6 +226,12 @@ export const COMPANIES: Company[] = [
       ),
       segment("services_revenue", "Google Services revenue", /^google services$/, /^revenues$/),
       segment("other_bets_revenue", "Other Bets revenue", /^other bets$/, /^revenues$/),
+      segment(
+        "other_bets_operating_income",
+        "Other Bets operating income (loss)",
+        /^other bets$/,
+        /^operating income \(loss\)$/,
+      ),
       operatingCashFlow(/^net cash provided by operating activities$/),
       capex(/^purchases of property and equipment$/),
       depreciation(/^depreciation (of|and impairment of) property and equipment$/),
@@ -423,6 +429,18 @@ export const COMPANIES: Company[] = [
       usd("client_gaming_revenue", "Client and Gaming segment revenue", [
         { label: /^total client and gaming$/, section: /^client and gaming segment$/ },
       ]),
+      segment(
+        "client_gaming_operating_income",
+        "Client and Gaming segment operating income",
+        /^client and gaming( segment)?$/,
+        /^operating income( \(loss\))?$/,
+      ),
+      segment(
+        "embedded_operating_income",
+        "Embedded segment operating income",
+        /^embedded( segment)?$/,
+        /^operating income( \(loss\))?$/,
+      ),
       segment("client_revenue", "Client revenue", /^client( segment)?$/, /^(net revenue|client and gaming segment)$/),
       segment("gaming_revenue", "Gaming revenue", /^gaming( segment)?$/, /^(net revenue|client and gaming segment)$/),
       segment(
@@ -435,12 +453,12 @@ export const COMPANIES: Company[] = [
         "operating_cash_flow",
         "Cash flow from operations",
         [
-          { label: /^net cash provided by operating activities$/, in: "cashflow" },
           { label: /^net cash provided by operating activities of continuing operations$/, in: "cashflow" },
+          { label: /^net cash provided by operating activities$/, in: "cashflow" },
         ],
         {
           concepts: ["NetCashProvidedByUsedInOperatingActivities"],
-          note: "While AMD owned ZT Systems’ manufacturing business (2025), some releases give continuing operations only.",
+          note: "Continuing operations, which AMD’s own free cash flow is based on. It leaves out ZT Systems’ manufacturing business, which AMD owned for part of 2025.",
         },
       ),
       capex(/^purchases of property and equipment$/),

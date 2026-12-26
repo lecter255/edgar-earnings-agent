@@ -28,6 +28,7 @@ async function startRun(request: Request, env: Env): Promise<Response> {
     conversationId?: unknown;
     company?: unknown;
     period?: unknown;
+    marketToken?: unknown;
   } | null;
   const question = typeof body?.question === "string" ? body.question.trim() : "";
   if (!question) return failure(400, "Ask a question first.");
@@ -44,6 +45,7 @@ async function startRun(request: Request, env: Env): Promise<Response> {
       question,
       visitor: await visitorId(request),
       reading: company && `${company.name}${period}`,
+      marketToken: typeof body?.marketToken === "string" ? body.marketToken : undefined,
     }),
   });
 }

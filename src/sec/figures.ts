@@ -12,7 +12,12 @@ export interface Figure {
   value: number;
   precision: number;
   /** The same quarter a year earlier, as the same release shows it, or else as the release from that quarter does. For a balance, the last fiscal year end. */
-  before: { value: number; label: "year_ago" | "last_fiscal_year_end" } | null;
+  before: {
+    value: number;
+    label: "year_ago" | "last_fiscal_year_end";
+    /** True when this release doesn't print it and it was read from the one a year earlier. */
+    fromOlderRelease?: boolean;
+  } | null;
   /** Total from the start of the fiscal year, when the release prints one. */
   yearToDate: number | null;
   /** How the value was worked out, when the filing doesn't print it. */
@@ -74,6 +79,7 @@ const COMPUTED: Computed[] = [
   margin("cloud", "Cloud"),
   margin("intelligent_cloud", "Intelligent Cloud"),
   margin("agents_infra", "Agents and Infra"),
+  margin("devices_consumer", "Devices and Consumer"),
   margin("data_center", "Data Center"),
 ];
 
@@ -114,6 +120,7 @@ export async function quarterFigures(edgar: Edgar, release: ParsedRelease, asOf?
     const direct = read(release, metric, quarter, 3);
     if (direct) {
       let yearAgo = read(release, metric, quarter - 4, 3);
+      const printed = yearAgo !== null;
       // Azure's growth rate is printed without last year's, which the release from a year ago has.
       if (!yearAgo && metric.unit === "percent") {
         const older = await edgar.release(quarter - 4, asOf);
@@ -123,7 +130,7 @@ export async function quarterFigures(edgar: Edgar, release: ParsedRelease, asOf?
         ...base,
         value: direct.value,
         precision: direct.precision,
-        before: yearAgo && { value: yearAgo.value, label: "year_ago" },
+        before: yearAgo && { value: yearAgo.value, label: "year_ago", ...(printed ? {} : { fromOlderRelease: true }) },
         yearToDate: total?.value ?? null,
         row: direct.row,
         at: direct.at,

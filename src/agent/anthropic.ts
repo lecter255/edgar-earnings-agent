@@ -2,7 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import type { BetaMessage, BetaMessageParam, BetaTool } from "@anthropic-ai/sdk/resources/beta/messages/messages";
 import type { Entry, Provider, ToolDefinition, Turn } from "./provider.ts";
 
-const MAX_TOKENS = 32_000;
+const MAX_TOKENS = 16_000;
 
 /** Strict tools take a subset of JSON Schema: no length or range limits. The MCP server still checks those. */
 function strictSchema(schema: unknown): unknown {
@@ -97,7 +97,7 @@ export function anthropicProvider(apiKey: string): Provider {
         raw: message,
         text: message.content.flatMap((block) => (block.type === "text" ? [block.text] : [])).join(""),
         calls:
-          stop === "tools"
+          stop === "tools" || stop === "cut off"
             ? message.content.flatMap((block) =>
                 block.type === "tool_use"
                   ? [{ id: block.id, name: block.name, input: block.input as Record<string, unknown> }]

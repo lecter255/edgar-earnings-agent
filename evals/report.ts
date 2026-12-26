@@ -32,6 +32,10 @@ export interface Report {
   reps: number;
   split: string;
   judgeCheck: { flaw: string; caught: boolean }[];
+  /** Whether the unspoiled brief was judged again too. Runs before the final one didn't do that. */
+  judgeControl?: boolean;
+  /** Whether answers and failures of held-out cases are in the report. They stay out until tuning has ended. */
+  heldOutShown: boolean;
   runs: CaseRun[];
 }
 
@@ -39,6 +43,17 @@ const rate = (runs: CaseRun[]) => {
   if (!runs.length) return "–";
   const passed = runs.filter((run) => run.pass).length;
   return `${passed} of ${runs.length} (${Math.round((passed / runs.length) * 100)}%)`;
+};
+
+/** The range the true pass rate is likely in (95% Wilson interval), as far as these runs can tell. */
+const range = (runs: CaseRun[]) => {
+  const n = runs.length;
+  if (!n) return "–";
+  const p = runs.filter((run) => run.pass).length / n;
+  const z = 1.96;
+  const center = (p + (z * z) / (2 * n)) / (1 + (z * z) / n);
+  const half = (z * Math.sqrt((p * (1 - p)) / n + (z * z) / (4 * n * n))) / (1 + (z * z) / n);
+  return `${Math.round((center - half) * 100)}% to ${Math.round((center + half) * 100)}%`;
 };
 
 const middle = (values: number[], at = 0.5) => {
@@ -54,7 +69,8 @@ function markdown(report: Report): string {
   const done = runs.filter((r) => r.totalMs !== undefined);
   const setups = [...new Set(done.map((r) => `${r.model}, ${r.effort} effort`))].sort();
   const total = (pick: (run: CaseRun) => number | undefined) => runs.reduce((sum, run) => sum + (pick(run) ?? 0), 0);
-  const failures = runs.filter((r) => !r.pass);
+  const hidden = report.heldOutShown ? [] : runs.filter((r) => !r.pass && r.heldOut);
+  const failures = runs.filter((r) => !r.pass && !hidden.includes(r));
   const checks = done.flatMap((r) => r.checks);
   return `# ${report.name}, ${report.date}
 
@@ -66,6 +82,9 @@ A run passes only if every one of its checks passes. ${checks.filter((c) => c.pa
 |---|---|---|
 ${groups.map((g) => `| ${g} | ${rate(runs.filter((r) => r.group === g && !r.heldOut))} | ${rate(runs.filter((r) => r.group === g && r.heldOut))} |`).join("\n")}
 | **All** | **${rate(runs.filter((r) => !r.heldOut))}** | **${rate(runs.filter((r) => r.heldOut))}** |
+| 95% range | ${range(runs.filter((r) => !r.heldOut))} | ${range(runs.filter((r) => r.heldOut))} |
+
+The range treats every run as independent. Three runs of one question aren't quite, so the real one is a little wider.
 
 | Setup | Runs | Pass | Until first words, median | Total, median | Total, 90th percentile | Tool calls, median | Cost, average |
 |---|---|---|---|---|---|---|---|
@@ -85,7 +104,7 @@ SEC responses are replayed from disk, so tool time is shorter than in the live a
 
 ${
   report.judgeCheck.length
-    ? `A passing brief was spoiled in ${report.judgeCheck.length} known ways and judged again.\n\n${report.judgeCheck.map((c, i) => `${i + 1}. It ${c.flaw}: ${c.caught ? "caught" : "**missed**"}.`).join("\n")}`
+    ? `${report.judgeControl ? `A passing brief was judged again as it was, and spoiled in ${report.judgeCheck.length} known ways. A flaw counts as caught only if the statement it breaks fails, and that statement held for the unspoiled brief.` : `A passing brief was spoiled in ${report.judgeCheck.length} known ways and judged again. A flaw counted as caught if any statement failed, which is a weaker test than the final run's.`}\n\n${report.judgeCheck.map((c, i) => `${i + 1}. It ${c.flaw}: ${c.caught ? "caught" : "**missed**"}.`).join("\n")}`
     : "Not checked in this run."
 }
 
@@ -103,7 +122,7 @@ ${[...new Set(runs.map((r) => r.id))]
 
 ## Failures
 
-${
+${hidden.length ? `${hidden.length} held-out runs failed. What went wrong stays out of this report until tuning has ended.\n\n` : ""}${
   failures.length
     ? failures
         .map((run) => {
@@ -118,8 +137,16 @@ ${
 `;
 }
 
+const withheld = ({ checks: _checks, answer: _answer, error, ...run }: CaseRun): CaseRun => ({
+  ...run,
+  checks: [],
+  ...(error ? { error: "withheld" } : {}),
+});
+
 /** Writes the numbers as JSON and the story as Markdown, and returns the Markdown file's path. */
-export function writeReport(report: Report): string {
+export function writeReport(full: Report): string {
+  const runs = full.heldOutShown ? full.runs : full.runs.map((run) => (run.heldOut ? withheld(run) : run));
+  const report = { ...full, runs };
   const dir = join(import.meta.dirname, "reports");
   mkdirSync(dir, { recursive: true });
   const file = join(dir, `${report.date}-${report.name}`);
