@@ -1,4 +1,4 @@
-import { type KeyboardEvent, type Ref, useEffect, useRef } from "react";
+import { type KeyboardEvent, type ReactNode, type Ref, useEffect, useRef, useState } from "react";
 import type { FilingView, TabId, TableTab } from "../../src/app/filing.ts";
 
 const TABS: { id: TabId; name: string }[] = [
@@ -136,6 +136,65 @@ function Guidance({
   );
 }
 
+/** The row of tabs. Where it doesn't fit, an arrow over a faded edge shows that there are more on that side. */
+function TabRow({
+  tab,
+  onKeyDown,
+  children,
+}: {
+  tab: TabId;
+  onKeyDown: (event: KeyboardEvent) => void;
+  children: ReactNode;
+}) {
+  const row = useRef<HTMLDivElement>(null);
+  const [more, setMore] = useState({ left: false, right: false });
+
+  useEffect(() => {
+    const box = row.current!;
+    const look = () =>
+      setMore({ left: box.scrollLeft > 4, right: box.scrollLeft + box.clientWidth < box.scrollWidth - 4 });
+    const resized = new ResizeObserver(look);
+    resized.observe(box);
+    box.addEventListener("scroll", look, { passive: true });
+    return () => {
+      resized.disconnect();
+      box.removeEventListener("scroll", look);
+    };
+  }, []);
+
+  // A tab opened from a chart or a number in the brief may be out of sight.
+  useEffect(() => {
+    const box = row.current!;
+    const open = box.querySelector<HTMLElement>(`#tab-${tab}`);
+    if (open) box.scrollTo({ left: open.offsetLeft - (box.clientWidth - open.offsetWidth) / 2 });
+  }, [tab]);
+
+  // The arrow keys already move between tabs, so these are for pointers only.
+  const arrow = (side: "left" | "right") =>
+    more[side] && (
+      <button
+        type="button"
+        className={`more ${side}`}
+        aria-hidden="true"
+        tabIndex={-1}
+        onClick={() => row.current?.scrollBy({ left: (side === "left" ? -0.7 : 0.7) * row.current.clientWidth })}
+      >
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18">
+          <path d={side === "left" ? "M11 4L6 9l5 5" : "M7 4l5 5-5 5"} />
+        </svg>
+      </button>
+    );
+  return (
+    <div className="tab-row">
+      <div ref={row} className="tabs" role="tablist" aria-label="Tables" onKeyDown={onKeyDown}>
+        {children}
+      </div>
+      {arrow("left")}
+      {arrow("right")}
+    </div>
+  );
+}
+
 export function Filing({ ref, filing, home, tab, setTab, cited, selected, goHome }: Props) {
   const sheet = useRef<HTMLDivElement>(null);
 
@@ -178,7 +237,11 @@ export function Filing({ ref, filing, home, tab, setTab, cited, selected, goHome
           <span>
             {filing === home ? (
               <>
-                <b>Form 8-K, Exhibit 99.1.</b> Filed {longDate(filing.filed)}
+                <b className="not-on-phone">Form 8-K, Exhibit 99.1.</b>
+                <b className="on-phone">
+                  {filing.company}, {filing.period}.
+                </b>{" "}
+                Filed {longDate(filing.filed)}
               </>
             ) : (
               <>
@@ -197,7 +260,7 @@ export function Filing({ ref, filing, home, tab, setTab, cited, selected, goHome
             Open on sec.gov
           </a>
         </div>
-        <div className="tabs" role="tablist" aria-label="Tables" onKeyDown={onKeyDown}>
+        <TabRow tab={tab} onKeyDown={onKeyDown}>
           {TABS.map((t) => (
             <button
               key={t.id}
@@ -212,7 +275,7 @@ export function Filing({ ref, filing, home, tab, setTab, cited, selected, goHome
               {t.name}
             </button>
           ))}
-        </div>
+        </TabRow>
         {/* biome-ignore lint/a11y/noNoninteractiveTabindex: a tab panel that scrolls has to be reachable */}
         <div ref={sheet} className="sheet" role="tabpanel" id="sheet" aria-labelledby={`tab-${tab}`} tabIndex={0}>
           {tab === "guidance" ? (
