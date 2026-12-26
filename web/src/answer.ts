@@ -16,7 +16,7 @@ const cells = (line: string) =>
  * brief becomes its headline. */
 export function readAnswer(answer: string, sources: Source[], isBrief: boolean): Block[] {
   // While the answer streams in, its last citation mark or bold mark can be half written.
-  const text = answer.replace(/\s*\[\[?[^\]]*$/, "").replace(/\*+$/, (marks) => (marks.length === 1 ? "" : marks));
+  const text = answer.replace(/\s*\[(\[[^\]]*\]?)?$/, "").replace(/\*+$/, (marks) => (marks.length === 1 ? "" : marks));
   const link = (line: string) => linkNumbers(line, sources);
   const blocks: Block[] = [];
   const lines = text.split("\n");

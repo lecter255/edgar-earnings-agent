@@ -28,11 +28,12 @@ const today = () => new Date().toISOString().slice(0, 10);
 
 /** One visitor's conversation. It holds the history and runs the agent, streaming events as they happen. */
 export class Conversation extends DurableObject<Env> {
-  private readonly store = sqliteStore(this.ctx.storage);
+  private store = sqliteStore(this.ctx.storage);
   private running = false;
 
   override async alarm(): Promise<void> {
     await this.ctx.storage.deleteAll();
+    this.store = sqliteStore(this.ctx.storage);
   }
 
   /** Expects `{ question, visitor, reading }` from the Worker, which has already checked the question. */
@@ -43,17 +44,27 @@ export class Conversation extends DurableObject<Env> {
       reading?: string;
     };
     if (this.running) return Response.json({ error: "Still answering the last question." }, { status: 409 });
+    this.running = true;
+    let started = false;
+    try {
+      const response = await this.start(question, visitor, reading);
+      started = response.ok;
+      return response;
+    } finally {
+      if (!started) this.running = false;
+    }
+  }
+
+  private async start(question: string, visitor: string, reading?: string): Promise<Response> {
     const saved = (await this.store.get<Saved>("conversation"))?.value ?? null;
     if (saved && saved.questions >= LIMITS.questionsPerConversation) {
       return Response.json({ error: "This conversation is full. Start a new one." }, { status: 409 });
     }
 
-    this.running = true;
     const runId = crypto.randomUUID();
     const budget = this.env.BUDGET.getByName("all");
     const permission = await budget.start(runId, visitor);
     if (!permission.ok) {
-      this.running = false;
       const error =
         permission.reason === "daily budget"
           ? "Live questions have used up today’s budget. The saved briefs still work, and live questions return at midnight UTC."

@@ -9,10 +9,11 @@ export interface Check {
   detail?: string;
 }
 
-/** The answer may round, but only as far as its own last digit, and by no more than 2%. */
+/** The answer may round, but only as far as its own last digit, and by no more than 5%, which lets $1.27 billion
+ * be $1.3 billion. */
 function contains(answer: string, { value, unit }: Expected): boolean {
   return quantitiesIn(answer.replace(/\[\[[^\]]*\]\]/g, "")).some(
-    (q) => q.unit === unit && Math.abs(q.value - value) <= q.tolerance * 1.001 && q.tolerance <= Math.abs(value) * 0.02,
+    (q) => q.unit === unit && Math.abs(q.value - value) <= q.tolerance * 1.001 && q.tolerance <= Math.abs(value) * 0.05,
   );
 }
 
@@ -29,6 +30,11 @@ export const citationCheck = {
   }),
 };
 
+export const figureCheck = (answer: string, figure: Expected): Check => ({
+  name: `gives ${show(figure)}`,
+  pass: contains(answer, figure),
+});
+
 /** Everything that can be decided without a model. */
 export function codeChecks(wanted: Case, { route, result, calls }: AgentRun, fixedRoute: boolean): Check[] {
   const { answer, citations, stoppedEarly } = result;
@@ -37,8 +43,7 @@ export function codeChecks(wanted: Case, { route, result, calls }: AgentRun, fix
     citationCheck.of(citations),
   ];
   if (!fixedRoute) checks.push({ name: "routed as expected", pass: route.model === wanted.model, detail: route.model });
-  for (const figure of wanted.figures ?? [])
-    checks.push({ name: `gives ${show(figure)}`, pass: contains(answer, figure) });
+  for (const figure of wanted.figures ?? []) checks.push(figureCheck(answer, figure));
   if (wanted.tools) {
     const used = [...new Set(calls.map((call) => call.name))];
     checks.push({

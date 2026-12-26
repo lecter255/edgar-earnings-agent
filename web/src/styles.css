@@ -248,6 +248,9 @@ a:hover {
   width: fit-content;
   border-bottom: 2px dashed var(--dash);
 }
+.held {
+  white-space: nowrap;
+}
 .mark {
   padding: 1px 5px;
   border: 0;
@@ -320,6 +323,10 @@ h1 .mark[data-selected="true"] {
 .working {
   color: var(--muted);
 }
+.closed {
+  margin-top: auto;
+}
+.closed,
 .failed {
   padding: 14px 16px;
   border: 1.5px solid var(--dash);
@@ -673,6 +680,9 @@ h1 .mark[data-selected="true"] {
 .steps li[data-live="true"] {
   border-color: var(--live);
   font-weight: 600;
+}
+.steps span::first-letter {
+  text-transform: uppercase;
 }
 .steps span {
   display: block;

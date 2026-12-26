@@ -1,0 +1,21 @@
+# Earnings Brief
+
+An agent that writes earnings briefs from SEC filings, with every number linked to its source. README.md has the architecture, docs/decisions.md the reasons.
+
+## Commands
+
+- `pnpm check`: lint, types and tests. It has to pass before every push. Needs no network.
+- `pnpm build && pnpm dev`: the app at localhost:8787. `.dev.vars` holds `ANTHROPIC_API_KEY` and `SEC_CONTACT_EMAIL`.
+- `pnpm evals --name x --split tuning`: costs money. In GitHub, start the Evals workflow.
+- `pnpm demos MSFT`: writes the saved brief a company's page opens with.
+- `pnpm record`: saves SEC responses that tests and evals replay.
+
+## Rules
+
+1. The model never does arithmetic. A new derived figure goes in `src/sec/figures.ts`.
+2. Every value a parser returns carries the cell it came from. `tests/filing.test.ts` follows each one back.
+3. When a parser changes, raise `PARSER` in `src/sec/edgar.ts`, or production keeps its cached results.
+4. Don't look at failures in held-out eval cases while improving the agent.
+5. The SEC contact address and API keys never go in the repository, in logs or in a message to anyone but the SEC.
+6. Work that takes CPU runs in a Durable Object. A plain Worker gets 10 ms.
+7. Merging to main deploys, after CI passes on that commit.

@@ -8,10 +8,12 @@ const GAP_MS = 1000 / LIMITS.secRequestsPerSecond;
 export class SecGate extends DurableObject<Env> {
   private nextSlot = 0;
 
-  /** Returns how long to wait before sending the next request. */
-  reserve(): number {
+  /** Returns how long to wait before sending the next request, or null when the line is too long to join. */
+  reserve(): number | null {
     const now = Date.now();
-    this.nextSlot = Math.max(now, this.nextSlot + GAP_MS);
-    return this.nextSlot - now;
+    const slot = Math.max(now, this.nextSlot + GAP_MS);
+    if (slot - now > LIMITS.secQueueMs) return null;
+    this.nextSlot = slot;
+    return slot - now;
   }
 }

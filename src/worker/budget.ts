@@ -6,7 +6,7 @@ export type Permission = { ok: true } | { ok: false; reason: "daily budget" | "v
 
 const HOUR = 3_600_000;
 /** What a run is assumed to cost until it reports. Keeps many runs starting at once from overspending. */
-const EXPECTED_RUN_USD = 0.15;
+const EXPECTED_RUN_USD = 0.2;
 
 const today = () => new Date().toISOString().slice(0, 10);
 

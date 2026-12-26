@@ -11,6 +11,8 @@ interface Props {
   filing: FilingView | null;
   turns: Turn[];
   problem: string | null;
+  /** False once live questions have used up the day's budget. */
+  live: boolean;
   selected: string | null;
   openSource: (source: Source) => void;
   send: (question: string, isBrief: boolean) => void;
@@ -35,6 +37,8 @@ function styled(text: string, style: Style): ReactNode[] {
   });
 }
 
+const isAmount = ({ text }: Piece) => /^[-+−]?\$/.test(text);
+
 /** The piece that stands out for each source: its amount if there is one, and otherwise its first number. */
 function mainPieces(pieces: Piece[]): Set<Piece> {
   const main = new Map<string, Piece>();
@@ -42,10 +46,13 @@ function mainPieces(pieces: Piece[]): Set<Piece> {
     if (!piece.source || !piece.text) continue;
     const { ref } = piece.source;
     const known = main.get(ref);
-    if (!known || (piece.text.startsWith("$") && !known.text.startsWith("$"))) main.set(ref, piece);
+    if (!known || (isAmount(piece) && !isAmount(known))) main.set(ref, piece);
   }
   return new Set(main.values());
 }
+
+/** Punctuation that follows a number, which may not start a line of its own. */
+const closing = (piece?: Piece) => (piece && !piece.source ? (piece.text.match(/^[.,;:!?)]+/)?.[0] ?? "") : "");
 
 function Pieces({ pieces, selected, openSource }: { pieces: Piece[] } & Pick<Props, "selected" | "openSource">) {
   const main = mainPieces(pieces);
@@ -54,7 +61,10 @@ function Pieces({ pieces, selected, openSource }: { pieces: Piece[] } & Pick<Pro
   return pieces.map((piece, i) => {
     const key = `${i}-${piece.text}`;
     const { source } = piece;
-    if (!source) return <Fragment key={key}>{styled(piece.text, style)}</Fragment>;
+    if (!source) {
+      const taken = pieces[i - 1]?.source && pieces[i - 1]!.text ? closing(piece).length : 0;
+      return <Fragment key={key}>{styled(piece.text.slice(taken), style)}</Fragment>;
+    }
     // A passage in a 10-K or 10-Q backs words, not a number, so its link stands after them.
     if (!piece.text) {
       const form = source.ref.match(/10-[KQ]/)?.[0];
@@ -68,16 +78,18 @@ function Pieces({ pieces, selected, openSource }: { pieces: Piece[] } & Pick<Pro
       );
     }
     return (
-      <button
-        key={key}
-        type="button"
-        className={main.has(piece) ? "mark" : "mark quiet"}
-        data-selected={selected === source.ref}
-        title={`Show in the filing: ${source.name}`}
-        onClick={() => openSource(source)}
-      >
-        {piece.text}
-      </button>
+      <span key={key} className="held">
+        <button
+          type="button"
+          className={main.has(piece) ? "mark" : "mark quiet"}
+          data-selected={selected === source.ref}
+          title={`Show in the filing: ${source.name}`}
+          onClick={() => openSource(source)}
+        >
+          {piece.text}
+        </button>
+        {closing(pieces[i + 1])}
+      </span>
     );
   });
 }
@@ -156,7 +168,7 @@ function Answer({
   filing,
   selected,
   openSource,
-}: { turn: Turn } & Omit<Props, "ref" | "turns" | "send" | "name" | "problem">) {
+}: { turn: Turn } & Omit<Props, "ref" | "turns" | "send" | "name" | "problem" | "live">) {
   const { text, sources, isBrief, status } = turn;
   const blocks = useMemo(() => readAnswer(text, sources, isBrief), [text, sources, isBrief]);
   const noGuidance = isBrief && filing !== null && !filing.guidance.now.length;
@@ -256,7 +268,7 @@ function AskBox({ name, busy, send }: { name: string; busy: boolean; send: (ques
   );
 }
 
-export function Brief({ ref, name, filing, turns, problem, selected, openSource, send }: Props) {
+export function Brief({ ref, name, filing, turns, problem, live, selected, openSource, send }: Props) {
   const busy = turns.at(-1)?.status === "running";
   const last = useRef<HTMLElement>(null);
   // A new follow-up starts below what's on screen.
@@ -273,7 +285,7 @@ export function Brief({ ref, name, filing, turns, problem, selected, openSource,
           <button
             type="button"
             className="link"
-            disabled={busy}
+            disabled={busy || !live}
             onClick={() => send(`Write an earnings brief for ${name}’s ${filing.period}.`, true)}
           >
             Write it again, live
@@ -288,7 +300,15 @@ export function Brief({ ref, name, filing, turns, problem, selected, openSource,
           <Answer turn={turn} filing={filing} selected={selected} openSource={openSource} />
         </article>
       ))}
-      {turns.length > 0 && <AskBox name={name} busy={busy} send={(question) => send(question, false)} />}
+      {turns.length > 0 &&
+        (live || turns.length > 1 ? (
+          <AskBox name={name} busy={busy} send={(question) => send(question, false)} />
+        ) : (
+          <p className="closed">
+            Live questions have used up today’s budget and return at midnight UTC. The saved briefs, the filings and the
+            charts all still work.
+          </p>
+        ))}
     </section>
   );
 }

@@ -3,7 +3,7 @@ import type { Source } from "../../src/agent/citations.ts";
 import type { Charts as ChartData } from "../../src/app/charts.ts";
 import type { FilingView, TabId } from "../../src/app/filing.ts";
 import { placeOf } from "./answer.ts";
-import { ask, COMPANIES, filingFor, savedBrief, type Ticker } from "./api.ts";
+import { ask, COMPANIES, filingFor, isLive, savedBrief, type Ticker } from "./api.ts";
 import { Brief } from "./Brief.tsx";
 import { Charts } from "./Charts.tsx";
 import { Filing } from "./Filing.tsx";
@@ -39,6 +39,7 @@ function Company({ ticker, go }: { ticker: Ticker; go: (ticker: Ticker) => void 
   const [charts, setCharts] = useState<ChartData | null>(null);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [problem, setProblem] = useState<string | null>(null);
+  const [live, setLive] = useState(true);
 
   /** The filing on show: the brief's own, or another one that a citation led to. */
   const [other, setOther] = useState<FilingView | null>(null);
@@ -61,6 +62,11 @@ function Company({ ticker, go }: { ticker: Ticker; go: (ticker: Ticker) => void 
         setTurns([savedTurn(saved.question, saved.savedOn, saved.result)]);
       },
       () => current && setProblem("The saved brief didn’t load. Check your connection and reload the page."),
+    );
+    isLive().then(
+      (open) => current && setLive(open),
+      // Asking will say what's wrong, so there's no need to block it here.
+      () => {},
     );
     return () => {
       current = false;
@@ -164,6 +170,7 @@ function Company({ ticker, go }: { ticker: Ticker; go: (ticker: Ticker) => void 
               filing={home}
               turns={turns}
               problem={problem}
+              live={live}
               selected={selected}
               openSource={openSource}
               send={send}

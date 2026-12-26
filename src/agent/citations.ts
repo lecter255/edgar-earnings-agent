@@ -44,10 +44,14 @@ const SCALE: Record<string, number> = {
 const AMOUNT = "\\d[\\d,]*(?:\\.\\d+)?";
 const SUFFIX = "(?:\\s?(trillion|billion|million|thousand|bn|mn|[tbmk])\\b)?";
 // A range such as $135-145 billion shares one unit between both ends.
-const DOLLARS = new RegExp(`\\$(${AMOUNT})${SUFFIX}(?:\\s*(?:-|–|—|to|and)\\s*\\$?(${AMOUNT})${SUFFIX})?`, "gi");
+// Filings print a loss as $(703) million.
+const DOLLARS = new RegExp(
+  `\\$\\(?(${AMOUNT})\\)?${SUFFIX}(?:\\s*(?:-|–|—|to|and)\\s*\\$?(${AMOUNT})${SUFFIX})?`,
+  "gi",
+);
 // "71% to 72%", "71 to 72%" and "71-72%", but not the year in "2026 and 72%".
 const PERCENTS = new RegExp(
-  `((?!20\\d\\d\\b)${AMOUNT}|20\\d\\d(?=\\s?%))(?:(?:\\s?%\\s*(?:-|–|—|to|and)|\\s*(?:-|–|—|to))\\s*[-+−]?(${AMOUNT}))?\\s?(%|percent\\b|(?:percentage )?points?\\b)`,
+  `(?<![\\d.,])((?!20\\d\\d\\b)${AMOUNT}|20\\d\\d(?=\\s?%))(?:(?:\\s?%\\s*(?:-|–|—|to|and)|\\s*(?:-|–|—|to))\\s*[-+−]?(${AMOUNT}))?\\s?(%|percent\\b|(?:percentage )?points?\\b)`,
   "gi",
 );
 
@@ -145,11 +149,16 @@ const agrees = (claim: Quantity, source: Source) =>
     (number) => number.unit === claim.unit && Math.abs(number.value - claim.value) <= claim.tolerance * 1.001,
   );
 
-/** Numbers from the reader's own question, such as an amount they want to invest, need no citation. */
+/** Numbers from the reader's own question, such as an amount they want to invest, need no citation. Neither does a
+ * number that the same line has already given with one. */
 export function checkCitations(answer: string, sources: Source[], question = ""): CitationCheck {
   const asked = quantitiesIn(question);
   const check: CitationCheck = { numbers: 0, matched: 0, problems: [], unknownRefs: [], refs: [] };
-  for (const passage of answer.split("\n").flatMap(passagesIn)) {
+  const passages = answer.split("\n").flatMap((line) => {
+    const matched: Quantity[] = [];
+    return passagesIn(line).map((passage) => ({ passage, matched }));
+  });
+  for (const { passage, matched } of passages) {
     const refs = refsIn(passage);
     // One ref can come back from two tools, such as a release and a series, with different details.
     const cited = sources.filter((source) => refs.includes(source.ref));
@@ -158,10 +167,12 @@ export function checkCitations(answer: string, sources: Source[], question = "")
       else if (!check.refs.includes(ref)) check.refs.push(ref);
     }
     for (const claim of quantitiesIn(passage.replace(REF, " "))) {
-      if (asked.some((own) => own.unit === claim.unit && own.value === claim.value)) continue;
+      if ([...asked, ...matched].some((own) => own.unit === claim.unit && own.value === claim.value)) continue;
       check.numbers++;
-      if (cited.some((source) => agrees(claim, source))) check.matched++;
-      else
+      if (cited.some((source) => agrees(claim, source))) {
+        check.matched++;
+        matched.push(claim);
+      } else
         check.problems.push({
           number: claim.text.trim(),
           problem: refs.length ? "doesn't match its source" : "no citation",
@@ -190,8 +201,11 @@ export function linkNumbers(line: string, sources: Source[]): Piece[] {
     for (const claim of quantitiesIn(text)) {
       const source = claim.at < from ? undefined : cited.find((candidate) => agrees(claim, candidate));
       if (!source) continue;
-      pieces.push({ text: text.slice(from, claim.at) }, { text: claim.text, source });
-      from = claim.at + claim.text.length;
+      // The sign in "+24.5%" belongs to the link, or a line could break after it.
+      const start = claim.at - (text.slice(from, claim.at).match(/(?<![\w)])[-+−]$/)?.[0].length ?? 0);
+      const end = claim.at + claim.text.length;
+      pieces.push({ text: text.slice(from, start) }, { text: text.slice(start, end), source });
+      from = end;
       used.add(source.ref);
     }
     const rest = text.slice(from);

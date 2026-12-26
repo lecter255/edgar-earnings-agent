@@ -24,6 +24,9 @@ export const savedBrief = (ticker: Ticker) => json<SavedBrief>(`/briefs/${ticker
 export const filingFor = (ticker: string, quarter: number) =>
   json<FilingView>(`/api/filing?company=${ticker}&quarter=${quarter}`);
 
+/** Whether today's budget still has room for live questions. */
+export const isLive = () => json<{ live: boolean }>("/api/status").then(({ live }) => live);
+
 /** Asks a live question and hands over each event as it arrives. */
 export async function ask(
   request: { question: string; conversationId: string; company: Ticker; period: string },

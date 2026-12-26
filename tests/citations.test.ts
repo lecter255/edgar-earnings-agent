@@ -87,6 +87,11 @@ test("puts each link on the number it supports and hides the marks", () => {
   ]);
 });
 
+test("keeps a sign in the link", () => {
+  const pieces = linkNumbers("| +48.2% | from 40-48.2% | [[MSFT.2027Q1.azure_revenue]]", sources);
+  expect(pieces.filter((piece) => piece.source).map((piece) => piece.text)[0]).toBe("+48.2%");
+});
+
 test("a number repeated from the question needs no citation", () => {
   const check = checkCitations("I can't say how to invest $20,000. It fell 5%.", [], "Should I invest $20,000?");
   expect(check.problems).toEqual([{ number: "5%", problem: "no citation" }]);
@@ -102,4 +107,20 @@ test("reads amounts in a passage's tables at the scale the table gives", () => {
   const answer = "It lost $8.7 billion, against a gain of $10.7 billion [[GOOGL.2026Q3.10-Q.mdna.3]].";
   expect(checkCitations(answer, [passage]).problems).toEqual([]);
   expect(checkCitations("It lost $9.7 billion [[GOOGL.2026Q3.10-Q.mdna.3]].", [passage]).problems).toHaveLength(1);
+});
+
+test("a number needs its citation once per line", () => {
+  const sources: Source[] = [
+    { ref: "A.capex", name: "Capex", url: null, text: "$21.383 billion" },
+    { ref: "A.leases", name: "Leases", url: null, text: "$754 million" },
+  ];
+  const line =
+    "It spent $21.4 billion [[A.capex]]. Leases added $754 million, for more than $21.4 billion [[A.leases]].";
+  expect(checkCitations(line, sources).problems).toEqual([]);
+  expect(checkCitations(line.replace(" [[A.capex]]. ", " [[A.capex]].\n"), sources).problems).toHaveLength(1);
+});
+
+test("reads a loss printed in parentheses, and doesn't take a fiscal year for a percentage", () => {
+  expect(quantitiesIn("$10.2 billion and $(703) million").map((q) => q.value)).toEqual([10.2e9, 703e6]);
+  expect(quantitiesIn("from 39% in FY2025 to 48%").map((q) => q.value)).toEqual([39, 48]);
 });
