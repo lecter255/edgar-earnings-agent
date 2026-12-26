@@ -48,12 +48,12 @@ Round 2's 59 and the final 55 come from the same prompt. That gap is what chance
 
 The same questions were asked with Opus at low effort for everything.
 
-| | App's routing | Opus at low effort |
-|---|---|---|
-| Passed | 77 of 84 | 79 of 84 |
-| Average cost of a question | $0.051 | $0.063 |
-| Average cost of a brief | $0.162 | $0.153 |
-| Median time for a brief | 21.9 s | 17.8 s |
+|                            | App's routing | Opus at low effort |
+| -------------------------- | ------------- | ------------------ |
+| Passed                     | 77 of 84      | 79 of 84           |
+| Average cost of a question | $0.051        | $0.063             |
+| Average cost of a brief    | $0.162        | $0.153             |
+| Median time for a brief    | 21.9 s        | 17.8 s             |
 
 The routing makes a question about 20% cheaper with this mix, because lookups go to Sonnet. It isn't more accurate. For briefs, high effort showed no gain over low effort on these checks. They test whether a brief is correct and clear, not how deep it goes, so high effort stays for now. The judge ran at high effort for the first column and medium for the second.
 
