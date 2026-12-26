@@ -49,6 +49,19 @@ Then ask something like "Compare capital spending at Amazon and Microsoft over t
 
 To turn on the last one, add `--header "x-tiingo-token: YOUR_TOKEN"` to the command. The free plan's data is for personal use, so everyone brings their own. The token is passed on to Tiingo and never stored.
 
+## How well does it work?
+
+28 questions, three runs each. A run passes only if every check on it passes: the right figures, every number cited and matching, the right tools, and a judge's yes on each statement about the writing. Eight questions were held out, so their failures weren't looked at while the prompt was tuned.
+
+| | Baseline | Final |
+|---|---|---|
+| 20 tuning questions | 42 of 60 (70%) | 55 of 60 (92%) |
+| 8 held-out questions | 15 of 24 (63%) | 22 of 24 (92%) |
+
+No final run got a figure wrong. Five of the seven failures were a number without a citation, and two were a term the judge found unexplained. A full brief takes about 22 seconds and costs about $0.16. A lookup takes about 3 seconds and costs about $0.01.
+
+[evals/](evals/README.md) has the method, every failure and what changed between runs.
+
 ## Run it yourself
 
 You need Node 22, pnpm, a [Claude API key](https://platform.claude.com/), and an email address for the SEC, which asks automated clients to say who they are.

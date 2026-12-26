@@ -40,7 +40,9 @@ They are the big cloud spenders and their main suppliers, so the same question w
 
 **Choice.** Lookups go to the latest Sonnet at medium effort. Analysis goes to the latest Opus at high effort. A few word patterns decide.
 **Alternatives.** A small model as router, or one model for everything.
-**Why.** Rules cost nothing, add no delay and can be explained in one sentence. The evals compare this with Opus at low effort for everything.
+**Why.** Rules cost nothing, add no delay and can be explained in one sentence.
+**Check.** The evals compared this with Opus at low effort for everything. Both passed about the same number of runs, 77 and 79 of 84. Routing cost about 20% less. High effort for briefs showed no gain on these checks.
+**What would change it.** A test of how useful a brief is, not only whether it's right. If high effort shows no gain there either, briefs should move to low.
 **Detail.** A conversation can move up to Opus but never down. Changing models drops the prompt cache, and the smaller model can't read the larger one's reasoning.
 
 ### 7. Pinned model IDs

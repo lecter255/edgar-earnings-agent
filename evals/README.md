@@ -40,6 +40,22 @@ All reports are graded by the same, final version of the code checks. `evals/reg
 2. **Round 1.** The prompt asks for a citation in every sentence with a figure, for terms explained where they first appear, and for a takeaway that names a consequence. 51 of 60.
 3. **Round 2.** What was left: a sentence that sums up a table without citing it, a takeaway that claimed more than the figures show, and briefs that left out operating income in dollars. The prompt covers all three. 59 of 60.
 4. **An outside review.** Another Claude model reviewed the code, and re-read the seven newest releases by itself before comparing its figures with the app's. It found that the number checker let a real number pass when the sentence used it wrongly, and one wrong year-ago cash flow for AMD. Both are fixed.
+5. **Final.** One full run with the judge at high effort: 55 of 60 tuning and 22 of 24 held-out. The held-out score rose from 15, so the changes weren't only fitted to the tuning cases. Five of the seven failures are a number without a citation, and two are a term left unexplained. None is a wrong figure. Nothing was tuned after this run.
+
+Round 2's 59 and the final 55 come from the same prompt. That gap is what chance looks like at this size, so small differences here mean little.
+
+## Is the routing worth it?
+
+The same questions were asked with Opus at low effort for everything.
+
+| | App's routing | Opus at low effort |
+|---|---|---|
+| Passed | 77 of 84 | 79 of 84 |
+| Average cost of a question | $0.051 | $0.063 |
+| Average cost of a brief | $0.162 | $0.153 |
+| Median time for a brief | 21.9 s | 17.8 s |
+
+The routing makes a question about 20% cheaper with this mix, because lookups go to Sonnet. It isn't more accurate. For briefs, high effort showed no gain over low effort on these checks. They test whether a brief is correct and clear, not how deep it goes, so high effort stays for now. The judge ran at high effort for the first column and medium for the second.
 
 ## Changes to the checks
 
