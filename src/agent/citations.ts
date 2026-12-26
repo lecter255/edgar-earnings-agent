@@ -111,13 +111,29 @@ const passagesIn = (line: string) =>
 const refsIn = (passage: string) =>
   [...passage.matchAll(REF)].flatMap((match) => match[1]!.split(/[,;]\s*/)).map((ref) => ref.trim());
 
+const TABLE_SCALE = /\bin (billions|millions|thousands)\b/i;
+const AMOUNT_CELL = /^\$?\s?\(?(\d[\d,]*(?:\.\d+)?)\)?$/;
+
+/** Amounts in the tables of a 10-K or 10-Q passage, where "8,664" under "in millions" is $8.7 billion. */
+function tableAmounts(text: string): Quantity[] {
+  let scale = scaleOf(text.match(TABLE_SCALE)?.[1]?.slice(0, -1)) ?? 1;
+  return text.split("\n").flatMap((line) => {
+    scale = scaleOf(line.match(TABLE_SCALE)?.[1]?.slice(0, -1)) ?? scale;
+    if (scale === 1 || !line.includes(" | ")) return [];
+    return line.split(" | ").flatMap((cell) => {
+      const amount = cell.trim().match(AMOUNT_CELL)?.[1];
+      return amount ? [quantity(cell, 0, amount, scale, "$")] : [];
+    });
+  });
+}
+
 const known = new WeakMap<Source, Quantity[]>();
 
 /** A filing section holds hundreds of numbers, so each source is read once. */
 function numbersOf(source: Source): Quantity[] {
   let numbers = known.get(source);
   if (!numbers) {
-    numbers = quantitiesIn(source.text);
+    numbers = [...quantitiesIn(source.text), ...tableAmounts(source.text)];
     known.set(source, numbers);
   }
   return numbers;

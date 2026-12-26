@@ -2,6 +2,69 @@
 
 [![CI](https://github.com/lecter255/edgar-earnings-agent/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/lecter255/edgar-earnings-agent/actions/workflows/ci.yml)
 
-An LLM agent that turns a company's SEC filings into a one-screen earnings brief, with every number cited to its filing. Work in progress.
+An agent that reads a company's SEC filings and writes a one-page earnings brief. Every number links to the row of the filing it came from. It covers Microsoft, Alphabet, Amazon, Meta, NVIDIA, AMD and Arista.
 
-Not financial advice.
+**Try it: [earnings.derekxie.com](https://earnings.derekxie.com)**
+
+Derek Xie directed this project and made the product decisions. It was built with Claude Code.
+
+## How it works
+
+```mermaid
+flowchart LR
+  page[Web page<br/>React] -- question --> conversation[Conversation<br/>agent loop]
+  conversation -- streamed events --> page
+  conversation <-- messages --> claude[Claude API]
+  conversation -- MCP --> server[MCP server<br/>4 tools]
+  other[Your MCP client] -- MCP --> server
+  server --> company[Company filings<br/>parser and cache]
+  company -- 5 requests a second --> sec[SEC EDGAR]
+```
+
+1. **Tools.** An MCP server with four read-only tools: find filings, read an earnings release, get a metric over time, and read a section of a 10-K or 10-Q. The web app's agent and outside clients use the same server.
+2. **Parser.** Earnings releases are HTML tables made for people. The parser reads the figures, works out missing quarters from year-to-date totals, and computes changes, margins and free cash flow. The model never does arithmetic.
+3. **Agent loop.** Written directly on the Claude API, without a framework. A rule-based router sends lookups to the latest Claude Sonnet and analysis to the latest Claude Opus. Runs have limits on tool rounds, time and cost.
+4. **Citations.** The model marks each figure with the ref the tool gave it. Code then checks every number in the answer against that source, and the page turns it into a link to the printed row.
+5. **Hosting.** Cloudflare Workers. The loop, the parser and the MCP server run in Durable Objects.
+
+[docs/decisions.md](docs/decisions.md) explains why, with the alternatives. [evals/README.md](evals/README.md) covers how it's tested.
+
+## Use the tools from your own MCP client
+
+The MCP server is open, with a limit of 30 requests a minute.
+
+```sh
+claude mcp add --transport http earnings-brief https://earnings.derekxie.com/mcp
+```
+
+Then ask something like "Compare capital spending at Amazon and Microsoft over the last six quarters."
+
+| Tool | What it gives |
+|---|---|
+| `get_earnings_release` | One quarter's figures, segments, changes, margins and guidance, each with a ref and a link |
+| `get_financial_series` | One metric over up to 12 quarters |
+| `get_filing_section` | Text from a 10-K or 10-Q, such as management's discussion or risk factors |
+| `find_filings` | A list of filings with dates and links |
+
+## Run it yourself
+
+You need Node 22, pnpm, a [Claude API key](https://platform.claude.com/), and an email address for the SEC, which asks automated clients to say who they are.
+
+```sh
+pnpm install
+printf 'ANTHROPIC_API_KEY=...\nSEC_CONTACT_EMAIL=...\n' > .dev.vars
+pnpm build && pnpm dev
+```
+
+`pnpm check` runs the linter, the type checker and the tests. The tests replay saved SEC responses, so they need no key and no network.
+
+## What it doesn't do
+
+1. It has no analyst estimates, so it can't say whether a company beat them.
+2. Guidance given only on an earnings call isn't filed with the SEC. The brief says so instead of guessing.
+3. It can still be wrong. The citation check proves that a number matches its source, not that the sentence around it is right.
+4. It isn't financial advice, and it won't say what to buy.
+
+## License
+
+[MIT](LICENSE)

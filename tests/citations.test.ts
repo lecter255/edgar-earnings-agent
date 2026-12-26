@@ -91,3 +91,15 @@ test("a number repeated from the question needs no citation", () => {
   const check = checkCitations("I can't say how to invest $20,000. It fell 5%.", [], "Should I invest $20,000?");
   expect(check.problems).toEqual([{ number: "5%", problem: "no citation" }]);
 });
+
+test("reads amounts in a passage's tables at the scale the table gives", () => {
+  const passage: Source = {
+    ref: "GOOGL.2026Q3.10-Q.mdna.3",
+    name: "MD&A",
+    url: null,
+    text: "Other income (in millions):\nGain (loss) on equity securities, net | 10,734 | (8,664) | 21,778\nTotal | $12,759 | $(8,221)",
+  };
+  const answer = "It lost $8.7 billion, against a gain of $10.7 billion [[GOOGL.2026Q3.10-Q.mdna.3]].";
+  expect(checkCitations(answer, [passage]).problems).toEqual([]);
+  expect(checkCitations("It lost $9.7 billion [[GOOGL.2026Q3.10-Q.mdna.3]].", [passage]).problems).toHaveLength(1);
+});

@@ -1,0 +1,294 @@
+import { Fragment, type ReactNode, type Ref, useEffect, useId, useMemo, useRef, useState } from "react";
+import type { Piece, Source } from "../../src/agent/citations.ts";
+import type { FilingView } from "../../src/app/filing.ts";
+import { LIMITS } from "../../src/config.ts";
+import { type Block, readAnswer } from "./answer.ts";
+import type { Turn } from "./turn.ts";
+
+interface Props {
+  ref: Ref<HTMLElement>;
+  name: string;
+  filing: FilingView | null;
+  turns: Turn[];
+  problem: string | null;
+  selected: string | null;
+  openSource: (source: Source) => void;
+  send: (question: string, isBrief: boolean) => void;
+}
+
+const longDate = (iso: string) =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", { dateStyle: "long", timeZone: "UTC" });
+
+type Style = { bold: boolean; italic: boolean };
+
+/** Reads bold and italic marks. They can open before a linked number and close after it, so `style` carries over from
+ * one piece to the next. */
+function styled(text: string, style: Style): ReactNode[] {
+  return text.split(/(\*\*|\*)/).flatMap((part, i) => {
+    if (part === "**") style.bold = !style.bold;
+    else if (part === "*") style.italic = !style.italic;
+    else if (part) {
+      const inner = style.italic ? <em>{part}</em> : part;
+      return [<Fragment key={`${i}-${part}`}>{style.bold ? <b>{inner}</b> : inner}</Fragment>];
+    }
+    return [];
+  });
+}
+
+/** The piece that stands out for each source: its amount if there is one, and otherwise its first number. */
+function mainPieces(pieces: Piece[]): Set<Piece> {
+  const main = new Map<string, Piece>();
+  for (const piece of pieces) {
+    if (!piece.source || !piece.text) continue;
+    const { ref } = piece.source;
+    const known = main.get(ref);
+    if (!known || (piece.text.startsWith("$") && !known.text.startsWith("$"))) main.set(ref, piece);
+  }
+  return new Set(main.values());
+}
+
+function Pieces({ pieces, selected, openSource }: { pieces: Piece[] } & Pick<Props, "selected" | "openSource">) {
+  const main = mainPieces(pieces);
+  const style: Style = { bold: false, italic: false };
+  let lastPassage = "";
+  return pieces.map((piece, i) => {
+    const key = `${i}-${piece.text}`;
+    const { source } = piece;
+    if (!source) return <Fragment key={key}>{styled(piece.text, style)}</Fragment>;
+    // A passage in a 10-K or 10-Q backs words, not a number, so its link stands after them.
+    if (!piece.text) {
+      const form = source.ref.match(/10-[KQ]/)?.[0];
+      // Two parts of one filing open the same document.
+      if (source.url === lastPassage) return null;
+      lastPassage = source.url ?? "";
+      return (
+        <button key={key} type="button" className="passage" title={source.name} onClick={() => openSource(source)}>
+          {form ?? "Source"}
+        </button>
+      );
+    }
+    return (
+      <button
+        key={key}
+        type="button"
+        className={main.has(piece) ? "mark" : "mark quiet"}
+        data-selected={selected === source.ref}
+        title={`Show in the filing: ${source.name}`}
+        onClick={() => openSource(source)}
+      >
+        {piece.text}
+      </button>
+    );
+  });
+}
+
+/** The headline's own words set its size, so a long one doesn't push the brief off the screen. */
+const headlineSize = (pieces: Piece[]) => {
+  const length = pieces.reduce((sum, piece) => sum + piece.text.length, 0);
+  return length > 140 ? "small" : length > 85 ? "medium" : "large";
+};
+
+function BlockView({ block, ...links }: { block: Block } & Pick<Props, "selected" | "openSource">) {
+  switch (block.kind) {
+    case "headline":
+      return (
+        <h1 data-size={headlineSize(block.pieces)}>
+          <Pieces pieces={block.pieces.filter((piece) => piece.text)} {...links} />
+        </h1>
+      );
+    case "heading":
+      return (
+        <h2>
+          <Pieces pieces={block.pieces} {...links} />
+        </h2>
+      );
+    case "paragraph":
+      return (
+        <p>
+          <Pieces pieces={block.pieces} {...links} />
+        </p>
+      );
+    case "list": {
+      const List = block.ordered ? "ol" : "ul";
+      return (
+        <List>
+          {block.items.map((item, i) => (
+            <li key={i}>
+              <Pieces pieces={item} {...links} />
+            </li>
+          ))}
+        </List>
+      );
+    }
+    case "table":
+      return (
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: a wide table has to scroll from the keyboard too
+        <section className="answer-table" tabIndex={0} aria-label="Comparison table">
+          <table>
+            <thead>
+              <tr>
+                {block.head.map((cell, i) => (
+                  <th key={i} scope="col">
+                    <Pieces pieces={cell} {...links} />
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {block.rows.map((row, r) => (
+                <tr key={r}>
+                  {row.map((cell, i) => (
+                    <td key={i}>
+                      <Pieces pieces={cell} {...links} />
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      );
+  }
+}
+
+function Answer({
+  turn,
+  filing,
+  selected,
+  openSource,
+}: { turn: Turn } & Omit<Props, "ref" | "turns" | "send" | "name" | "problem">) {
+  const { text, sources, isBrief, status } = turn;
+  const blocks = useMemo(() => readAnswer(text, sources, isBrief), [text, sources, isBrief]);
+  const noGuidance = isBrief && filing !== null && !filing.guidance.now.length;
+
+  // Each heading and what follows it, so that a section can be set apart.
+  const sections: Block[][] = [];
+  for (const block of blocks) {
+    if (block.kind === "heading" || block.kind === "headline" || !sections.length) sections.push([block]);
+    else if (sections.at(-1)![0]!.kind === "headline") sections.push([block]);
+    else sections.at(-1)!.push(block);
+  }
+  const citations = turn.result?.citations;
+
+  return (
+    <div className="answer" data-running={status === "running" && text !== ""} aria-busy={status === "running"}>
+      {sections.map((blocksInIt, i) => {
+        const heading = blocksInIt[0]!.kind === "heading" ? blocksInIt[0]!.pieces.map((p) => p.text).join("") : "";
+        const gap = noGuidance && /management expects|guidance/i.test(heading);
+        const inside = blocksInIt.map((block, j) => (
+          <BlockView key={j} block={block} selected={selected} openSource={openSource} />
+        ));
+        return (
+          <div key={i} className={gap ? "section gap" : "section"}>
+            {inside}
+          </div>
+        );
+      })}
+      {status === "running" && !text && (
+        <p className="working" role="status">
+          {turn.note.trim() || (turn.steps.length ? "Reading the filings" : "Deciding what to look up")}
+          <span className="caret" aria-hidden="true" />
+        </p>
+      )}
+      {status === "failed" && (
+        <p className="failed" role="alert">
+          {turn.error}
+        </p>
+      )}
+      {citations && citations.numbers > 0 && (
+        <p className="checked">
+          {citations.matched === citations.numbers
+            ? `Checked by code: all ${citations.numbers} numbers match the filing they link to.`
+            : `Checked by code: ${citations.matched} of ${citations.numbers} numbers match the filing they link to. Treat the ones without a link with care.`}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function AskBox({ name, busy, send }: { name: string; busy: boolean; send: (question: string) => void }) {
+  const id = useId();
+  const [question, setQuestion] = useState("");
+  const ideas = ["Why did capital spending change?", "Is cash flow keeping up with it?"];
+  const submit = (text: string) => {
+    if (!text.trim() || busy) return;
+    send(text.trim());
+    setQuestion("");
+  };
+  return (
+    <>
+      {!busy && (
+        <div className="ideas">
+          {ideas.map((idea) => (
+            <button key={idea} type="button" onClick={() => submit(idea)}>
+              {idea}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="ask-area">
+        <form
+          className="ask"
+          onSubmit={(event) => {
+            event.preventDefault();
+            submit(question);
+          }}
+        >
+          <label htmlFor={id}>Follow-up question</label>
+          <input
+            id={id}
+            type="text"
+            enterKeyHint="send"
+            autoComplete="off"
+            maxLength={LIMITS.questionLength}
+            placeholder={`Ask a follow-up about ${name}`}
+            value={question}
+            onChange={(event) => setQuestion(event.target.value)}
+          />
+          <button type="submit" aria-label="Send question" disabled={busy || !question.trim()}>
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18">
+              <path d="M9 15V3M4 8l5-5 5 5" />
+            </svg>
+          </button>
+        </form>
+      </div>
+    </>
+  );
+}
+
+export function Brief({ ref, name, filing, turns, problem, selected, openSource, send }: Props) {
+  const busy = turns.at(-1)?.status === "running";
+  const last = useRef<HTMLElement>(null);
+  // A new follow-up starts below what's on screen.
+  useEffect(() => {
+    if (turns.length > 1) last.current?.scrollIntoView({ block: "start" });
+  }, [turns.length]);
+  return (
+    <section ref={ref} className="brief" aria-label="Brief">
+      {filing && (
+        <p className="meta">
+          <span>
+            {name}, quarter ended {longDate(filing.periodEnd)}
+          </span>
+          <button
+            type="button"
+            className="link"
+            disabled={busy}
+            onClick={() => send(`Write an earnings brief for ${name}’s ${filing.period}.`, true)}
+          >
+            Write it again, live
+          </button>
+        </p>
+      )}
+      {problem && <p role="alert">{problem}</p>}
+      {!turns.length && !problem && <div className="loading" role="status" aria-label="Loading the brief" />}
+      {turns.map((turn, i) => (
+        <article key={i} ref={i === turns.length - 1 ? last : undefined} className="turn">
+          {!turn.isBrief && <h2 className="question">{turn.question}</h2>}
+          <Answer turn={turn} filing={filing} selected={selected} openSource={openSource} />
+        </article>
+      ))}
+      {turns.length > 0 && <AskBox name={name} busy={busy} send={(question) => send(question, false)} />}
+    </section>
+  );
+}

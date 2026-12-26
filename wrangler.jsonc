@@ -6,7 +6,7 @@
   "compatibility_flags": ["nodejs_compat"],
   "workers_dev": false,
   "routes": [{ "pattern": "earnings.derekxie.com", "custom_domain": true }],
-  "assets": { "directory": "web/public", "binding": "ASSETS", "not_found_handling": "single-page-application", "run_worker_first": ["/api/*", "/mcp", "/health"] },
+  "assets": { "directory": "web/dist", "binding": "ASSETS", "not_found_handling": "single-page-application", "run_worker_first": ["/api/*", "/mcp", "/health"] },
   "observability": { "enabled": true },
   // Dollars a day for live runs. Saved briefs don't use it. Set to "0" to turn live runs off.
   "vars": { "DAILY_BUDGET_USD": "1" },

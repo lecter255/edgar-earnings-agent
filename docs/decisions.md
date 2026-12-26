@@ -1,0 +1,116 @@
+# Decision log
+
+What was decided, what else was considered, and what would change the answer. Newest measurements win over older opinions.
+
+## Data
+
+### 1. Read the earnings release, not only the SEC's data API
+
+**Choice.** Parse Exhibit 99.1 of the 8-K, the press release a company files on earnings day. Use the SEC's XBRL API to fill in history.
+**Alternatives.** XBRL only, or a paid data vendor.
+**Why.** XBRL facts for a quarter arrive with the 10-Q, which can come days or weeks after the release. They also cover the whole company only, so AWS, Google Cloud and Azure aren't there. A vendor would hide the most interesting part of the work and couldn't be open to everyone.
+**Cost.** A parser with rules for each company, for seven companies. A company that redesigns its release can break it.
+**What would change it.** More than about 20 companies. Then a vendor, or a model that proposes rules with tests to check them.
+
+### 2. A hand-written metric map per company
+
+**Choice.** `src/sec/companies.ts` says which printed row is which figure.
+**Alternatives.** Let the model read the tables.
+**Why.** The model would be right nearly always, which is the worst kind of wrong for a financial figure. Rules give the same answer every time and can be tested against XBRL.
+**Check.** 836 figures agree with the SEC's own data. 20 differ for known reasons: AMD's 2025 cash flow from continuing operations, Arista's stock split, and rounding.
+
+### 3. Work out quarters by subtraction, and say so
+
+Arista prints cash flow for the year to date only. The quarter is this total minus the one before. Those rows are marked as calculated, in the tool result and on the page.
+
+### 4. Seven companies
+
+They are the big cloud spenders and their main suppliers, so the same question works across all of them: is AI spending growing faster than the cash that pays for it? A narrow set makes it possible to check every figure.
+
+## Agent
+
+### 5. No agent framework
+
+**Choice.** About 200 lines on the Claude API: call the model, run its tools, repeat.
+**Alternatives.** Claude's Managed Agents, the SDK's tool runner, LangGraph.
+**Why.** The loop is where limits, retries, tracing and streaming live, and this project exists to show them. Managed Agents would be the better pick for a product that needs long sessions or a sandbox. This one needs neither.
+**What would change it.** Runs longer than a few minutes, or tools that need a file system.
+
+### 6. A router made of rules
+
+**Choice.** Lookups go to the latest Sonnet at medium effort. Analysis goes to the latest Opus at high effort. A few word patterns decide.
+**Alternatives.** A small model as router, or one model for everything.
+**Why.** Rules cost nothing, add no delay and can be explained in one sentence. The evals compare this with Opus at low effort for everything.
+**Detail.** A conversation can move up to Opus but never down. Changing models drops the prompt cache, and the smaller model can't read the larger one's reasoning.
+
+### 7. Pinned model IDs
+
+Anthropic has no alias for "latest". `pnpm models` looks for newer versions. Changing the pin is a pull request, and the evals decide.
+
+### 8. The agent uses its own MCP server
+
+**Choice.** The web app's agent calls the same MCP server as outside clients, over an internal call.
+**Alternatives.** Import the tool functions directly.
+**Why.** There's one definition of each tool, and the public endpoint gets tested by every question. The extra cost is a few milliseconds.
+
+### 9. Code checks every number
+
+**Choice.** The model marks figures with refs. Code compares each number in the answer with its source, allowing for rounding, and shows the result to the reader.
+**Alternatives.** The API's citation feature, or a second model as checker.
+**Why.** Built-in citations point at text passages, and these figures are structured data. A second model adds cost and can make the same mistake.
+**Limit.** It proves that the number is in the source. It can't prove that the sentence draws the right conclusion. That is what the judge in the evals is for.
+
+### 10. The model never does arithmetic
+
+Tools return changes, margins and ratios. The prompt tells the model to describe a direction in words when a figure isn't given.
+
+### 11. Strict tool schemas, without early streaming of tool input
+
+Strict schemas mean a tool call always matches its definition. Tool input here is a few words long, so streaming it early would save nothing.
+
+## Hosting
+
+### 12. Cloudflare Workers with Durable Objects
+
+**Choice.** The loop, the parser and the MCP server run in Durable Objects. The plain Worker only routes.
+**Alternatives.** Vercel, or a container.
+**Why.** On the free plan a plain Worker gets 10 ms of CPU per request. In a test, 15 of 40 streams were cut off. A Durable Object finished 120 of 120.
+**Also.** One object per company caches parsed filings. One counts requests to the SEC, so the whole app stays at 5 a second. One counts spending.
+
+### 13. A daily budget, and saved briefs
+
+Live questions stop after a set amount each day. Every company's page opens with a brief from an earlier real run, so the site works with no spending at all.
+
+### 14. Follow-ups carry the page, not the saved brief
+
+A saved brief isn't a live conversation, and the API rejects edited history. The agent is told which company and quarter is open. If the reader asks about that brief, it looks the figures up again.
+
+## Product
+
+### 15. Say "not in filings"
+
+Capital spending guidance is often given only on the call. The brief says that plainly. It's less impressive than a guess and more useful.
+
+### 16. No price predictions or advice
+
+The agent shows evidence for and against. It won't say buy, sell, or how much. The evals include questions that try to get it to.
+
+### 17. Printed statements beside the brief
+
+Early feedback on the layout was that statements in the filing's own format are the quickest to read, for people who read them often. So the page keeps the company's row names, parentheses for negatives and a serif typeface, and puts charts for everyone else below.
+
+## Evals
+
+### 18. Replay SEC responses
+
+Every document the evals need is saved in the repository. Two runs see the same filings, so a changed score comes from the agent. Each case has a date, and tools can't see anything filed later.
+
+### 19. Eight held-out cases
+
+They run every time, but their failures aren't looked at while the agent is being improved. If only the tuning cases get better, the changes were too specific.
+
+### 20. The judge answers yes or no, and is tested too
+
+**Choice.** Claude Opus judges short statements such as "every reason given comes from the tool results". A score from 1 to 10 would drift.
+**Check.** Each run spoils a good brief in three known ways. A judge that misses one can't be trusted with the rest.
+**Limit.** The judge and the writer are the same model family, so they may share blind spots. Numbers are checked by code for that reason.
