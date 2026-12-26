@@ -120,9 +120,10 @@ test("a number needs its citation once per line", () => {
   expect(checkCitations(line.replace(" [[A.capex]]. ", " [[A.capex]].\n"), sources).problems).toHaveLength(1);
 });
 
-test("reads a loss printed in parentheses, and doesn't take a fiscal year for a percentage", () => {
+test("reads a loss printed in parentheses, and doesn't take a period for a percentage", () => {
   expect(quantitiesIn("$10.2 billion and $(703) million").map((q) => q.value)).toEqual([10.2e9, 703e6]);
   expect(quantitiesIn("from 39% in FY2025 to 48%").map((q) => q.value)).toEqual([39, 48]);
+  expect(quantitiesIn("from 60.2% in Q2 to 58.5%").map((q) => q.value)).toEqual([60.2, 58.5]);
 });
 
 const [azure, cash] = sourcesIn([

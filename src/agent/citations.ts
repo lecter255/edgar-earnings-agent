@@ -56,9 +56,9 @@ const DOLLARS = new RegExp(
   `\\$\\(?(${AMOUNT})\\)?${SUFFIX}(?:\\s*(?:-|–|—|to|and)\\s*\\$?(${AMOUNT})${SUFFIX})?`,
   "gi",
 );
-// "71% to 72%", "71 to 72%" and "71-72%", but not the year in "2026 and 72%".
+// "71% to 72%", "71 to 72%" and "71-72%", but not the year in "2026 and 72%", or the quarter in "Q2 to 58%".
 const PERCENTS = new RegExp(
-  `(?<![\\d.,])((?!20\\d\\d\\b)${AMOUNT}|20\\d\\d(?=\\s?%))(?:(?:\\s?%\\s*(?:-|–|—|to|and)|\\s*(?:-|–|—|to))\\s*[-+−]?(${AMOUNT}))?\\s?(%|percent\\b|(?:percentage )?points?\\b)`,
+  `(?<![\\w.,])((?!20\\d\\d\\b)${AMOUNT}|20\\d\\d(?=\\s?%))(?:(?:\\s?%\\s*(?:-|–|—|to|and)|\\s*(?:-|–|—|to))\\s*[-+−]?(${AMOUNT}))?\\s?(%|percent\\b|(?:percentage )?points?\\b)`,
   "gi",
 );
 
