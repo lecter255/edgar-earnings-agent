@@ -22,11 +22,15 @@ async function runProbe(job, env) {
     const relayed = await relayStream();
     return Response.json({ ok: relayed === 4000, relayed });
   }
-  if (job === "parse") {
+  if (job === "parse" || job === "heavy") {
     if (!env.SEC_CONTACT_EMAIL) return Response.json({ error: "SEC contact is not set" }, { status: 503 });
     const res = await secFetch(RELEASE, env);
     if (!res.ok) return Response.json({ ok: false, sec: res.status }, { status: 502 });
-    const row = findRow(readTables(await res.text()), "total revenue");
+    const html = await res.text();
+    // A 10-Q or 10-K is roughly ten times the size of a release, so the heavy job parses it ten times.
+    let tables;
+    for (let pass = 0; pass < (job === "heavy" ? 10 : 1); pass++) tables = readTables(html);
+    const row = findRow(tables, "total revenue");
     return Response.json({ ok: row !== null, row });
   }
   return new Response("Unknown probe", { status: 404 });
@@ -56,7 +60,7 @@ export default {
       const ok = Object.values(results).every((status) => status === 200);
       return Response.json({ ok, results }, { status: ok ? 200 : 502 });
     }
-    const probe = pathname.match(/^\/smoke\/cpu\/(worker|object)\/(parse|stream)$/);
+    const probe = pathname.match(/^\/smoke\/cpu\/(worker|object)\/(parse|heavy|stream)$/);
     if (probe) {
       const [, place, job] = probe;
       if (place === "worker") return runProbe(job, env);
