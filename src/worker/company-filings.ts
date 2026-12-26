@@ -2,7 +2,7 @@ import { DurableObject } from "cloudflare:workers";
 import { type Charts, charts } from "../app/charts.ts";
 import { type FilingView, filingView } from "../app/filing.ts";
 import { errorText } from "../mcp/server.ts";
-import { liveSecClient } from "../sec/client.ts";
+import { liveSecClient, SecError } from "../sec/client.ts";
 import { COMPANIES } from "../sec/companies.ts";
 import { Edgar, PARSER } from "../sec/edgar.ts";
 import { runTool, type ToolName } from "../tools/tools.ts";
@@ -24,6 +24,8 @@ export class CompanyFilings extends DurableObject<Env> {
     const gate = env.SEC_GATE.getByName("all");
     const takeTurn = async () => {
       const wait = await gate.reserve();
+      if (wait === null)
+        throw new SecError("Too many people are reading filings right now. Try again in a minute.", 429);
       if (wait > 0) await new Promise((done) => setTimeout(done, wait));
     };
     const store = sqliteStore(ctx.storage);

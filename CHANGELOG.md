@@ -9,3 +9,4 @@ First public version.
 3. Live follow-up questions, with each step's time, tokens and cost.
 4. An open MCP server with four tools.
 5. 28 eval cases with dated reports.
+6. Limits on spending, on requests per visitor and on traffic to the SEC.

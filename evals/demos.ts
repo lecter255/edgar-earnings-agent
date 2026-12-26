@@ -19,6 +19,7 @@ mkdirSync(dir, { recursive: true });
 
 /** A saved brief is the first thing a visitor reads, so a run with a flaw in it is done again. */
 const ATTEMPTS = 3;
+const missing: string[] = [];
 
 for (const company of COMPANIES.filter((c) => !wanted.length || wanted.includes(c.ticker))) {
   const edgar = edgarFor(company);
@@ -40,6 +41,10 @@ for (const company of COMPANIES.filter((c) => !wanted.length || wanted.includes(
       writeFileSync(join(dir, `${company.ticker}.json`), JSON.stringify(saved));
       break;
     }
-    if (attempt === ATTEMPTS) throw new Error(`${company.ticker}: no clean brief in ${ATTEMPTS} attempts`);
+    if (attempt === ATTEMPTS) {
+      missing.push(company.ticker);
+      break;
+    }
   }
 }
+if (missing.length) throw new Error(`No clean brief in ${ATTEMPTS} attempts for ${missing.join(", ")}`);

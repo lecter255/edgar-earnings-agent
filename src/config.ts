@@ -36,6 +36,10 @@ export const LIMITS = {
   runsPerVisitorPerHour: 10,
   mcpRequestsPerVisitorPerMinute: 30,
   secRequestsPerSecond: 5,
+  /** A request that would wait longer than this for its turn at the SEC is refused instead. */
+  secQueueMs: 15_000,
+  /** Far more than a question or an MCP call needs. */
+  requestBytes: 50_000,
 };
 
 /** What live runs may spend on Claude in a UTC day, unless DAILY_BUDGET_USD says otherwise. Saved briefs keep

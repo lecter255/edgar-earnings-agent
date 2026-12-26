@@ -22,7 +22,7 @@ async function visitorId(request: Request): Promise<string> {
 async function startRun(request: Request, env: Env): Promise<Response> {
   // Other sites can't spend this app's budget from their visitors' browsers.
   const origin = request.headers.get("origin");
-  if (origin && new URL(origin).host !== new URL(request.url).host) return failure(403, "Ask from the app itself.");
+  if (origin && origin !== new URL(request.url).origin) return failure(403, "Ask from the app itself.");
   const body = (await request.json().catch(() => null)) as {
     question?: unknown;
     conversationId?: unknown;
@@ -67,6 +67,7 @@ export default {
     const url = new URL(request.url);
     const route = `${request.method} ${url.pathname}`;
     try {
+      if (Number(request.headers.get("content-length")) > LIMITS.requestBytes) return failure(413, "That’s too long.");
       if (url.pathname === "/mcp") return await env.MCP.getByName(await visitorId(request)).fetch(request);
       switch (route) {
         case "POST /api/runs":

@@ -11,6 +11,9 @@ export const OWN_AGENT = "agent";
 
 const MINUTE = 60_000;
 
+const refuse = (status: number, message: string, headers: Record<string, string> = {}) =>
+  Response.json({ jsonrpc: "2.0", id: null, error: { code: -32000, message } }, { status, headers });
+
 /** Speaks MCP over HTTP. Each visitor has their own, which makes counting their requests simple. */
 export class McpEndpoint extends DurableObject<Env> {
   private recent: number[] = [];
@@ -32,23 +35,20 @@ export class McpEndpoint extends DurableObject<Env> {
   }
 
   override async fetch(request: Request): Promise<Response> {
+    // There are no sessions, so there's no stream to open and nothing to delete.
+    if (request.method !== "POST") return refuse(405, "Send MCP messages with POST.", { allow: "POST" });
     if (this.overLimit()) {
-      return Response.json(
-        {
-          jsonrpc: "2.0",
-          id: null,
-          error: {
-            code: -32000,
-            message: `Limit of ${LIMITS.mcpRequestsPerVisitorPerMinute} requests a minute reached. Wait a minute.`,
-          },
-        },
-        { status: 429, headers: { "retry-after": "60" } },
-      );
+      const message = `Limit of ${LIMITS.mcpRequestsPerVisitorPerMinute} requests a minute reached. Wait a minute.`;
+      return refuse(429, message, { "retry-after": "60" });
     }
+    const text = await request.text();
+    if (text.length > LIMITS.requestBytes) return refuse(413, "That request is too long.");
+    // A batch would count as one request however many calls it holds, and MCP has dropped them.
+    if (text.trimStart().startsWith("[")) return refuse(400, "Send one message at a time.");
     // No sessions: every request stands alone, so any client can reconnect at any time.
     const transport = new WebStandardStreamableHTTPServerTransport({ enableJsonResponse: true });
     const server = createMcpServer(this.runTool);
     await server.connect(transport);
-    return transport.handleRequest(request);
+    return transport.handleRequest(new Request(request.url, { method: "POST", headers: request.headers, body: text }));
   }
 }
