@@ -17,7 +17,7 @@ What was decided, what else was considered, and what would change the answer. Ne
 **Choice.** `src/sec/companies.ts` says which printed row is which figure.
 **Alternatives.** Let the model read the tables.
 **Why.** The model would be right nearly always, which is the worst kind of wrong for a financial figure. Rules give the same answer every time and can be tested against XBRL.
-**Check.** 836 figures agree with the SEC's own data. 20 differ for known reasons: AMD's 2025 cash flow from continuing operations, Arista's stock split, and rounding.
+**Check.** `tests/xbrl.test.ts` compares nine quarters of releases with the SEC's own data. 437 figures agree. 6 differ for known reasons, listed in the test: AMD's 2025 cash flow from continuing operations, Arista's stock split, and rounding.
 
 ### 3. Work out quarters by subtraction, and say so
 

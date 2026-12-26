@@ -210,8 +210,16 @@ function Answer({
       {citations && citations.numbers > 0 && (
         <p className="checked">
           {citations.matched === citations.numbers
-            ? `Checked by code: all ${citations.numbers} numbers match the filing they link to.`
-            : `Checked by code: ${citations.matched} of ${citations.numbers} numbers match the filing they link to. Treat the ones without a link with care.`}
+            ? `Checked by code: all ${citations.numbers} numbers appear in the source they link to.`
+            : `Checked by code: ${citations.matched} of ${citations.numbers} numbers appear in the source they link to. Treat the others with care.`}{" "}
+          The check can’t judge the sentence around a number, so follow the link when it matters.
+        </p>
+      )}
+      {turn.result?.stoppedEarly && turn.result.stoppedEarly !== "declined" && (
+        <p className="checked">
+          {turn.result.stoppedEarly === "tool limit"
+            ? "This run used all its tool calls, so the answer may leave something out."
+            : `This run reached its ${turn.result.stoppedEarly}, so the answer may be incomplete.`}
         </p>
       )}
     </div>

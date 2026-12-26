@@ -26,7 +26,7 @@ export interface ParsedRelease extends Omit<Release, "blocks"> {
 }
 
 /** Bump when a parser changes, so stored results are read again from the filing. */
-export const PARSER = "p2";
+export const PARSER = "p3";
 const FILINGS_FRESH_MS = 5 * 60_000;
 const FACTS_FRESH_MS = 60 * 60_000;
 const DAY = 86_400_000;
@@ -139,6 +139,9 @@ export class Edgar {
       if (!urls.length) return null;
       const exhibits: string[] = [];
       for (const url of urls) exhibits.push(await this.sec.text(url));
+      // A page cut short in transit would otherwise be remembered as a filing without results.
+      if (exhibits.some((page) => !/<\/html>|<\/document>/i.test(page.slice(-2000))))
+        throw new SecError("The SEC sent an incomplete document. Try again in a minute.", 502);
       try {
         const { blocks: _, ...release } = readRelease(this.company, exhibits);
         return { ...release, filed: filing.filed, accession: filing.accession, url: urls[0]! };

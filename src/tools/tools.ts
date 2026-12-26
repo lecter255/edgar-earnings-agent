@@ -85,8 +85,6 @@ export type ToolName = keyof typeof TOOLS;
 export type ToolInput<T extends ToolName> = z.infer<(typeof TOOLS)[T]["input"]>;
 export type EdgarFor = (company: Company) => Edgar;
 
-export const isToolName = (name: string): name is ToolName => Object.hasOwn(TOOLS, name);
-
 export function requireCompany(query: string): Company {
   const found = findCompany(query);
   if (!found)
@@ -156,7 +154,11 @@ const describe = (ticker: string, quarterNumber: number, f: Figure) => ({
     ? {
         [f.before.label]: display(f.before.value, f.unit, f.precision),
         ...(f.before.label === "year_ago"
-          ? { change: change(f.value, f.before.value, f.unit) ?? "not meaningful" }
+          ? {
+              change:
+                change(f.value, f.before.value, f.unit, f.precision) ??
+                "not given (zero or a loss a year ago, or amounts too rounded to tell)",
+            }
           : {}),
       }
     : {}),
@@ -235,7 +237,7 @@ async function getFinancialSeries(edgar: Edgar, input: ToolInput<"get_financial_
       ref: refFor(about.ticker, p.quarter, input.metric),
       period: label(p.quarter),
       value: display(p.value, unit, p.precision),
-      change: p.before === null ? null : change(p.value, p.before, unit),
+      change: p.before === null ? null : change(p.value, p.before, unit, p.precision),
       ...(p.derived ? { derived: "found by subtracting year-to-date totals" } : {}),
       source_url: p.url,
     })),

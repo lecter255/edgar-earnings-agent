@@ -9,6 +9,7 @@ import type { Entry } from "../agent/provider.ts";
 import { nextRoute, type Route } from "../agent/router.ts";
 import { mcpToolbox } from "../agent/tools.ts";
 import { LIMITS } from "../config.ts";
+import type { Permission } from "./budget.ts";
 import type { Env } from "./env.ts";
 import { OWN_AGENT } from "./mcp-endpoint.ts";
 import { sqliteStore } from "./sqlite-store.ts";
@@ -23,6 +24,14 @@ interface Saved {
 const KEEP_FOR_MS = 24 * 3_600_000;
 /** Proxies close a stream that stays silent too long, and the model can think for a while. */
 const HEARTBEAT_MS = 15_000;
+
+const REFUSALS: Record<Extract<Permission, { ok: false }>["reason"], string> = {
+  "daily budget":
+    "Live questions have used up today’s budget. The saved briefs still work, and live questions return at midnight UTC.",
+  "visitor limit": "That’s a lot of questions in an hour. Try again a little later, or read a saved brief.",
+  "visitor share":
+    "You’ve used your share of today’s live questions. The saved briefs still work, and live questions return at midnight UTC.",
+};
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -65,10 +74,7 @@ export class Conversation extends DurableObject<Env> {
     const budget = this.env.BUDGET.getByName("all");
     const permission = await budget.start(runId, visitor);
     if (!permission.ok) {
-      const error =
-        permission.reason === "daily budget"
-          ? "Live questions have used up today’s budget. The saved briefs still work, and live questions return at midnight UTC."
-          : "That’s a lot of questions in an hour. Try again a little later, or read a saved brief.";
+      const error = REFUSALS[permission.reason];
       return Response.json({ error, reason: permission.reason }, { status: 429 });
     }
 
@@ -86,6 +92,7 @@ export class Conversation extends DurableObject<Env> {
       saved,
       emit,
       gone.signal,
+      visitor,
     )
       .catch((error) => {
         if (gone.signal.aborted) return;
@@ -109,6 +116,7 @@ export class Conversation extends DurableObject<Env> {
     saved: Saved | null,
     emit: (event: RunEvent) => void,
     signal: AbortSignal,
+    visitor: string,
   ) {
     const mcp = this.env.MCP.getByName(OWN_AGENT);
     const client = new Client({ name: "earnings-brief-agent", version: "1.0.0" });
@@ -129,7 +137,7 @@ export class Conversation extends DurableObject<Env> {
         history,
         sources: saved?.sources ?? [],
         emit,
-        spent: (usd) => budget.spend(usd),
+        spent: (usd) => budget.spend(usd, visitor),
         signal,
       });
       const sources = [...(saved?.sources ?? []), ...result.sources];

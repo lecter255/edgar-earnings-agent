@@ -130,3 +130,15 @@ test("a conversation moves up to the larger model once and stays", () => {
     "opus",
   ]);
 });
+
+test("a turn cut off while asking for tools leaves the conversation usable", async () => {
+  const { result, history } = await run([{ stop: "cut off", text: "Looking", calls: [call("a")] }]);
+  expect(result.stoppedEarly).toBe("length limit");
+  expect(history.map((entry) => entry.role)).toEqual(["user"]);
+});
+
+test("a run that has spent enough answers with what it has", async () => {
+  const dear = { ...usage, output: 60_000 };
+  const { result } = await run([{ stop: "tools", calls: [call("a")], usage: dear }, { text: "Done." }]);
+  expect(result.stoppedEarly).toBe("cost limit");
+});

@@ -25,7 +25,7 @@ export type RunEvent =
   | { type: "done"; result: RunResult }
   | { type: "error"; message: string };
 
-export type EarlyStop = "tool limit" | "time limit" | "length limit" | "declined" | null;
+export type EarlyStop = "tool limit" | "time limit" | "cost limit" | "length limit" | "declined" | null;
 
 export interface Step {
   kind: "model" | "tool";
@@ -100,6 +100,7 @@ export async function runAgent(options: RunOptions): Promise<RunResult> {
   let costUsd = 0;
   let firstAnswerMs: number | null = null;
   let answer = "";
+  let streamed = "";
 
   const finish = (stoppedEarly: EarlyStop): RunResult => {
     const citations = checkCitations(answer, sources, question);
@@ -116,12 +117,14 @@ export async function runAgent(options: RunOptions): Promise<RunResult> {
     for (let attempt = 0; ; attempt++) {
       const startedAt = elapsed();
       let heardText = false;
+      streamed = "";
       const turn = await provider.turn(
         { model, effort: route.effort, system: SYSTEM_PROMPT, tools: toolbox.definitions, history, mustAnswer },
         {
           text(delta) {
             if (!heardText) firstAnswerMs = elapsed();
             heardText = true;
+            streamed += delta;
             emit({ type: "text", delta });
           },
           progress: (text) => emit({ type: "progress", text }),
@@ -168,7 +171,8 @@ export async function runAgent(options: RunOptions): Promise<RunResult> {
         answer = "Claude declined to answer this one. Try asking about a company’s results or filings.";
         return finish("declined");
       }
-      history.push({ role: "assistant", raw: turn.raw });
+      // A turn cut off while asking for tools can't stay in the history: the API rejects calls that got no answer.
+      if (turn.stop !== "cut off" || !turn.calls.length) history.push({ role: "assistant", raw: turn.raw });
       if (turn.stop !== "tools") {
         answer = turn.text;
         return finish(turn.stop === "cut off" ? "length limit" : limit);
@@ -176,11 +180,14 @@ export async function runAgent(options: RunOptions): Promise<RunResult> {
 
       const answers = await Promise.all(turn.calls.map(runTool));
       if (elapsed() > LIMITS.wrapUpAfterMs) limit = "time limit";
+      else if (costUsd > LIMITS.wrapUpAfterUsd) limit = "cost limit";
       else if (round >= LIMITS.toolRounds) limit = "tool limit";
       history.push({ role: "tools", answers, ...(limit ? { note: WRAP_UP } : {}) });
     }
   } catch (error) {
     if (!timeout.aborted) throw error;
+    // Keep what the reader has already seen.
+    answer = streamed;
     return finish("time limit");
   }
 }
