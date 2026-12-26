@@ -50,6 +50,8 @@ export interface Release {
   /** Metrics in the company's map that this release doesn't show, or shows in two ways that disagree. */
   missing: { metric: string; name: string; reason: "not found" | "conflicting values" }[];
   guidance: string[];
+  /** Sentences about one-time charges or gains that make the quarter hard to compare. */
+  unusual: string[];
   statements: PrintedStatement[];
   blocks: Block[];
 }
@@ -185,6 +187,29 @@ export function readGuidance(blocks: Block[]): string[] {
   return [...quotes].slice(0, 14);
 }
 
+const UNUSUAL =
+  /\b(special charges?|pre-?tax (?:gains?|other income)|one-time|severance|impairments?|valuation allowance|export controls?|fines?|compensation charge|charges? (?:for|related to)|legal settlement|settlement of|discrete items|restructuring charges?|gains? (?:from|on) (?:our |its |an? )?(?:investments?|stakes?|equity))\b/i;
+
+/** What the company itself calls out as unusual in the quarter, with an amount. Taken from the text before the
+ * outlook, so that guidance and definitions stay out. */
+export function readUnusual(blocks: Block[]): string[] {
+  const quotes = new Set<string>();
+  for (const block of blocks) {
+    if (block.kind !== "text") continue;
+    const text = block.text.replace(/^•\s*/, "");
+    if (
+      /^(forward-looking statements|about |webcast|(?:use of )?non-gaap (?:financial measures|definition))/i.test(text)
+    )
+      break;
+    if (BOILERPLATE.test(text)) continue;
+    for (const sentence of sentences(text)) {
+      if (UNUSUAL.test(sentence) && /\$\d/.test(sentence) && !FORWARD.test(sentence.replace(/than[- ]expected/gi, "")))
+        quotes.add(sentence);
+    }
+  }
+  return [...quotes].slice(0, 5);
+}
+
 function printStatement(kind: PrintedStatement["kind"], table: Table, quarter: Period): PrintedStatement | null {
   const periods = table.rows.flatMap((row) => row.values.map((v) => v.period)).filter((p) => p !== null);
   const index = quarterIndex(quarter);
@@ -250,6 +275,7 @@ export function readRelease(company: Company, exhibits: string[]): Release {
     values,
     missing,
     guidance: readGuidance(documents[0]!),
+    unusual: readUnusual(documents[0]!),
     statements: (["income", "cashflow", "balance"] as const).flatMap((kind) => {
       const table = tables.find((t) => t.kind === kind)?.table;
       return (table && printStatement(kind, table, period)) || [];

@@ -5,7 +5,7 @@ import type { ParsedRelease } from "../src/sec/edgar.ts";
 import { quarterlySeries } from "../src/sec/facts.ts";
 import { readBlocks } from "../src/sec/html.ts";
 import { quarterIndex } from "../src/sec/periods.ts";
-import { readGuidance } from "../src/sec/release.ts";
+import { readGuidance, readUnusual } from "../src/sec/release.ts";
 
 const edgarFor = edgarPool(replayClient());
 
@@ -116,5 +116,22 @@ describe("guidance", () => {
         "<p>Capital expenditures were $34.9 billion.</p><p>Actual results may differ from the $5 capital expenditures we expect.</p>",
       ),
     ).toEqual([]);
+  });
+});
+
+describe("unusual items", () => {
+  test.each([
+    ["AMZN", 2025 * 4 + 3, ["three special charges", "$730 million in estimated severance"]],
+    ["META", 2025 * 4 + 2, ["one-time, non-cash income tax charge of $15.93 billion"]],
+    ["MSFT", 2026 * 4 + 3, ["$3.2 billion gain from our investment in Anthropic"]],
+  ])("%s calls them out in its release", async (ticker, quarter, parts) => {
+    const release = await edgarFor(COMPANIES.find((c) => c.ticker === ticker)!).release(quarter);
+    for (const part of parts) expect(release!.unusual.join(" ")).toContain(part);
+  });
+
+  test("leaves out guidance, definitions and ordinary results", () => {
+    const html = `<p>Operating income was $5 billion.</p><p>We expect severance costs of $1 billion.</p>
+      <p>Non-GAAP Financial Measures</p><p>We exclude restructuring charges of $2 million.</p>`;
+    expect(readUnusual(readBlocks(html))).toEqual([]);
   });
 });
