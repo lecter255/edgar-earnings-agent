@@ -17,13 +17,32 @@ export interface MetricValue {
   precision: number;
 }
 
-export type StatementKind = "income" | "cashflow" | "balance" | "segments" | "reconciliation" | "other";
-
-/** A table worth showing whole. One that runs over a page break is several blocks. */
-export interface PrintedStatement {
-  kind: StatementKind;
-  blocks: number[];
+export interface PrintedValue {
+  printed: string;
+  value: number;
+  percent: boolean;
 }
+
+export interface PrintedRow {
+  /** Made from where the row sits, so a figure's location leads to its row. */
+  id: string;
+  label: string;
+  /** Null in a row that only names a group of rows. */
+  now: PrintedValue | null;
+  before: PrintedValue | null;
+}
+
+/** One of the three financial statements, cut down to the quarter and what it's compared with. */
+export interface PrintedStatement {
+  kind: "income" | "cashflow" | "balance";
+  /** What the plain amounts are in. */
+  scale: number;
+  now: Period;
+  before: Period | null;
+  rows: PrintedRow[];
+}
+
+export const rowId = ({ block, row }: Location) => `${block}-${row}`;
 
 export interface Release {
   period: Period;
@@ -98,6 +117,7 @@ function findMetric(
     const found: MetricValue[] = [];
     for (const { table, kind } of tables) {
       if (rule.in && rule.in !== "any" && kind !== rule.in) continue;
+      if (rule.table && !rule.table.test(table.caption)) continue;
       if (metric.unit === "USD" && table.scale === 1) continue;
       for (const row of table.rows) {
         if (!readRow(rule, metric, row)) continue;
@@ -109,6 +129,7 @@ function findMetric(
         }
         for (const value of row.values) {
           if (!value.period || value.percent) continue;
+          if (rule.heading && !rule.heading.test(value.heading)) continue;
           const read = toMetricValue(metric, table, row, value, value.period);
           const known = found.findIndex((f) => samePeriod(f.period, read.period));
           if (known < 0) found.push(read);
@@ -164,32 +185,36 @@ export function readGuidance(blocks: Block[]): string[] {
   return [...quotes].slice(0, 14);
 }
 
-function printedStatements(company: Company, tables: { table: Table; kind: Statement }[], values: MetricValue[]) {
-  const segmentBlocks = new Set(
-    values
-      .filter((v) => company.segments.includes(v.metric) || /_operating_income$/.test(v.metric))
-      .map((v) => v.at.block),
-  );
-  const usedBlocks = new Set(values.map((v) => v.at.block));
-  const statements: PrintedStatement[] = [];
-  const printed = new Set<string>();
-  for (const { table, kind } of tables) {
-    const blocks = [...new Set(table.rows.flatMap((row) => row.values.map((v) => v.at.block)))];
-    const isUsed = blocks.some((block) => usedBlocks.has(block));
-    if (!isUsed && (table.rows.length < 3 || !table.rows.some((row) => row.values.some((v) => v.period)))) continue;
-    // NVIDIA prints some tables in both the press release and the CFO's commentary.
-    const contents = JSON.stringify(table.rows.map((row) => [row.label, row.values.map((v) => v.value)]));
-    if (!isUsed && printed.has(contents)) continue;
-    printed.add(contents);
+function printStatement(kind: PrintedStatement["kind"], table: Table, quarter: Period): PrintedStatement | null {
+  const periods = table.rows.flatMap((row) => row.values.map((v) => v.period)).filter((p) => p !== null);
+  const index = quarterIndex(quarter);
+  // Arista's cash flow statement has only the year to date, so take the longest span that ends this quarter.
+  const lengths = kind === "balance" ? [0] : [3, quarter.fiscalQuarter * 3];
+  const now = lengths.flatMap(
+    (months) => periods.find((p) => quarterIndex(p) === index && p.months === months) ?? [],
+  )[0];
+  if (!now) return null;
+  const before =
+    periods.find((p) =>
+      kind === "balance" ? quarterIndex(p) < index : quarterIndex(p) === index - 4 && p.months === now.months,
+    ) ?? null;
 
-    let shown: StatementKind = "other";
-    if (blocks.some((block) => segmentBlocks.has(block)) && kind !== "income") shown = "segments";
-    else if (has(table, /non-gaap/)) shown = "reconciliation";
-    else if (kind !== "any") shown = kind;
-    else if (/reconciliation/i.test(table.caption)) shown = "reconciliation";
-    statements.push({ kind: shown, blocks });
+  const rows: PrintedRow[] = [];
+  let section = "";
+  for (const row of table.rows) {
+    const pick = (period: Period | null): PrintedValue | null => {
+      const value = period && row.values.find((v) => v.period && samePeriod(v.period, period));
+      return value ? { printed: value.printed, value: value.value, percent: value.percent } : null;
+    };
+    const current = pick(now);
+    if (!current && !pick(before)) continue;
+    if (row.section !== section) {
+      section = row.section;
+      rows.push({ id: `${rowId(row.values[0]!.at)}-heading`, label: section, now: null, before: null });
+    }
+    rows.push({ id: rowId(row.values[0]!.at), label: row.label, now: current, before: pick(before) });
   }
-  return statements;
+  return { kind, scale: table.scale, now, before, rows };
 }
 
 /** Reads one earnings release: its exhibits in order, press release first. */
@@ -225,7 +250,10 @@ export function readRelease(company: Company, exhibits: string[]): Release {
     values,
     missing,
     guidance: readGuidance(documents[0]!),
-    statements: printedStatements(company, tables, values),
+    statements: (["income", "cashflow", "balance"] as const).flatMap((kind) => {
+      const table = tables.find((t) => t.kind === kind)?.table;
+      return (table && printStatement(kind, table, period)) || [];
+    }),
     blocks: documents.flat(),
   };
 }

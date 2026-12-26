@@ -1,48 +1,260 @@
-import type { Edgar } from "../sec/edgar.ts";
-import { quarterFigures } from "../sec/figures.ts";
-import type { Cell } from "../sec/html.ts";
-import { periodLabel, quarterIndex } from "../sec/periods.ts";
-import type { StatementKind } from "../sec/release.ts";
+import { change, short } from "../format.ts";
+import type { Edgar, ParsedRelease } from "../sec/edgar.ts";
+import { computedMetrics, type Figure, quarterFigures } from "../sec/figures.ts";
+import { type Period, periodLabel, quarterIndex } from "../sec/periods.ts";
+import { type PrintedStatement, type PrintedValue, rowId } from "../sec/release.ts";
 import { latestRelease } from "../sec/series.ts";
 import { refFor } from "../tools/tools.ts";
 
-/** A release's tables as printed, and where each figure sits in them, so the page can show the brief and the
- * filing side by side. */
+export type TabId = "key" | "income" | "segments" | "cashflow" | "balance" | "guidance";
+
+export interface TableRow {
+  id: string;
+  label: string;
+  /** Empty strings in a row that only names a group. */
+  now: string;
+  before: string;
+  change: string;
+  calculated?: boolean;
+  heading?: boolean;
+}
+
+export interface TableTab {
+  id: Exclude<TabId, "guidance">;
+  title: string;
+  caption: string;
+  /** What the first column's heading says, such as "Three months ended". */
+  span: string;
+  now: string;
+  before: string;
+  rows: TableRow[];
+}
+
+/** An earnings release as the page shows it: the tables an analyst reads, and the row behind each figure. */
 export interface FilingView {
   company: string;
   ticker: string;
   period: string;
+  /** See `quarterIndex`. */
   quarter: number;
+  periodEnd: string;
   filed: string;
   url: string;
-  /** In the order printed. A statement that runs over a page break has more than one table. */
-  statements: { kind: StatementKind; tables: { id: number; rows: Cell[][] }[] }[];
-  /** Citation ref to the cell it points at. Figures worked out from others point at the ones they came from. */
-  marks: Record<string, { table: number; row: number; cell: number }[]>;
+  tabs: TableTab[];
+  guidance: {
+    now: { id: string; text: string }[];
+    /** The quarter before, to compare wording. */
+    before: { period: string; url: string; quotes: string[] } | null;
+    /** Why there may be none. */
+    note: string | null;
+  };
+  /** Citation ref to every row that shows its figure. The first is the best evidence: the printed statement. */
+  marks: Record<string, { tab: TabId; row: string }[]>;
 }
 
+/** Ids whose place is the first tab, in reading order. The company's growth line goes after earnings per share. */
+const KEY_BEFORE_GROWTH = [
+  "revenue",
+  "gross_margin",
+  "operating_income",
+  "operating_margin",
+  "eps_diluted",
+  "eps_non_gaap",
+];
+const KEY_AFTER_GROWTH = ["operating_cash_flow", "capex", "free_cash_flow"];
+/** Worked-out rows added under the printed statement they belong to. */
+const ADDED: Partial<Record<TabId, string[]>> = {
+  income: ["gross_margin", "operating_margin", "operating_expenses"],
+  cashflow: [
+    "operating_cash_flow",
+    "capex",
+    "free_cash_flow",
+    "capex_share_of_operating_cash_flow",
+    "capex_share_of_revenue",
+  ],
+};
+/** Printed for the quarter by most companies. They're added only when they had to be worked out. */
+const USUALLY_PRINTED = ["operating_cash_flow", "capex"];
+const TITLES = { income: "Income statement", cashflow: "Cash flow statement", balance: "Balance sheet" };
+const SCALES: Record<number, string> = { 1e9: "In billions", 1e6: "In millions", 1e3: "In thousands" };
+
+const date = (iso: string) =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+
+const heading = (period: Period | null) => (!period ? "" : period.end ? date(period.end) : periodLabel(period));
+
+function spanOf({ months }: Period): string {
+  if (months === 0) return "As of";
+  if (months === 12) return "Year ended";
+  return `${{ 3: "Three", 6: "Six", 9: "Nine" }[months]} months ended`;
+}
+
+/** Figures that go under a printed statement are written like the rows above them. */
+const inScale = (scale: number) => (value: number) => {
+  const size = (Math.abs(value) / scale).toLocaleString("en-US", { maximumFractionDigits: 1 });
+  return value < 0 ? `(${size})` : size;
+};
+
+function figureRow(f: Figure, ref: string, scale?: number): TableRow {
+  const show = (value: number) => (scale && f.unit === "USD" ? inScale(scale)(value) : short(value, f.unit));
+  return {
+    id: ref,
+    label: f.name
+      .replace(/ \((purchases of property|operating cash flow less).*\)$/, "")
+      .replace(/, year over year$/, ""),
+    now: show(f.value),
+    before: f.before ? show(f.before.value) : "",
+    change: f.before ? (change(f.value, f.before.value, f.unit) ?? "") : "",
+    ...(f.formula ? { calculated: true } : {}),
+  };
+}
+
+/** Spending is printed as a negative number, so compare sizes when both sides have the same sign. */
+function printedChange(now: PrintedValue | null, before: PrintedValue | null): string {
+  if (!now || !before) return "";
+  if (now.percent) return change(now.value, before.value, "percent") ?? "";
+  if (Math.sign(now.value) !== Math.sign(before.value)) return "";
+  return change(Math.abs(now.value), Math.abs(before.value), "USD") ?? "";
+}
+
+function printedTab(statement: PrintedStatement, added: TableRow[]): TableTab {
+  const show = (value: PrintedValue | null) =>
+    value ? value.printed + (value.percent && !value.printed.includes("%") ? "%" : "") : "";
+  const rows: TableRow[] = statement.rows.map((row) => ({
+    id: row.id,
+    label: row.label,
+    now: show(row.now),
+    before: show(row.before),
+    change: printedChange(row.now, row.before),
+    ...(row.now || row.before ? {} : { heading: true }),
+  }));
+  if (added.length)
+    rows.push(
+      {
+        id: `${statement.kind}-added`,
+        label: statement.now.months === 3 ? "Calculated" : "Calculated for the three months",
+        now: "",
+        before: "",
+        change: "",
+        heading: true,
+      },
+      ...added,
+    );
+  return {
+    id: statement.kind,
+    title: TITLES[statement.kind],
+    caption: `${SCALES[statement.scale] ?? "In dollars"}${statement.kind === "income" ? ", except per share amounts" : ""}. Unaudited.`,
+    span: spanOf(statement.now),
+    now: heading(statement.now),
+    before: heading(statement.before),
+    rows,
+  };
+}
+
+/** The release for one quarter, or the newest. Null when there is none. */
 export async function filingView(edgar: Edgar, quarter?: number): Promise<FilingView | null> {
-  const release = quarter === undefined ? await latestRelease(edgar) : await edgar.release(quarter);
+  const release: ParsedRelease | null =
+    quarter === undefined ? await latestRelease(edgar) : await edgar.release(quarter);
   if (!release) return null;
-  const { ticker, name } = edgar.company;
+  const { ticker, name, growth, segments, metrics, notReported } = edgar.company;
   const index = quarterIndex(release.period);
   const figures = await quarterFigures(edgar, release);
-  const cellsOf = (id: string): FilingView["marks"][string] => {
-    const figure = figures.find((f) => f.id === id);
-    if (figure?.at) return [{ table: figure.at.block, row: figure.at.row, cell: figure.at.cell }];
-    return (figure?.parts ?? []).flatMap(cellsOf);
+  const ref = (id: string) => refFor(ticker, index, id);
+  const rowsFor = (ids: string[], scale?: number) =>
+    ids.flatMap((id) => {
+      const figure = figures.find((f) => f.id === id);
+      return figure ? [figureRow(figure, ref(id), scale)] : [];
+    });
+
+  const keyIds = [...KEY_BEFORE_GROWTH, ...(growth.metric === "revenue" ? [] : [growth.metric]), ...KEY_AFTER_GROWTH];
+  const income = release.statements.find((s) => s.kind === "income");
+  const tabs: TableTab[] = [];
+  const quarterTab = (id: "key" | "segments", title: string, caption: string, rows: TableRow[]) => {
+    if (!rows.length) return;
+    tabs.push({
+      id,
+      title,
+      caption,
+      span: "Three months ended",
+      now: heading(release.period),
+      before: heading(income?.before ?? null),
+      rows,
+    });
   };
+  const statement = (kind: PrintedStatement["kind"]) => {
+    const printed = release.statements.find((s) => s.kind === kind);
+    if (!printed) return;
+    const added = (ADDED[kind] ?? []).filter(
+      (id) => !USUALLY_PRINTED.includes(id) || figures.some((f) => f.id === id && f.formula),
+    );
+    tabs.push(printedTab(printed, rowsFor(added, printed.scale)));
+  };
+
+  // Everything the statements don't hold: business lines, their profit and margins, and growth given only in percent.
+  const statementMetrics = new Set(
+    metrics.filter((m) => m.rules.some((r) => r.in) && !segments.includes(m.id)).map((m) => m.id),
+  );
+  const worked = new Set([...Object.values(ADDED).flat(), "operating_expenses"]);
+  const businessLines = figures.filter(
+    (f) => !statementMetrics.has(f.id) && !worked.has(f.id) && f.id !== "eps_non_gaap",
+  );
+  const group = (label: string, wanted: (f: Figure) => boolean): TableRow[] => {
+    const rows = rowsFor(businessLines.filter(wanted).map((f) => f.id));
+    return rows.length
+      ? [{ id: `group-${label}`, label, now: "", before: "", change: "", heading: true }, ...rows]
+      : [];
+  };
+  const isMargin = (f: Figure) => computedMetrics(edgar.company).some((c) => c.id === f.id);
+  const isProfit = (f: Figure) => f.id.endsWith("_operating_income");
+
+  quarterTab("key", "Key figures", "What analysts check first", rowsFor(keyIds));
+  statement("income");
+  quarterTab("segments", "Business lines", "As the company splits them", [
+    ...group("Revenue", (f) => f.unit === "USD" && !isProfit(f)),
+    ...group("Operating income", isProfit),
+    ...group("Operating margin", isMargin),
+    ...group("Growth from a year earlier", (f) => f.unit === "percent" && !isMargin(f)),
+  ]);
+  statement("cashflow");
+  statement("balance");
+
+  const previous = await edgar.release(index - 1);
+  const marks: FilingView["marks"] = {};
+  for (const figure of figures) {
+    const id = ref(figure.id);
+    // A figure worked out from year-to-date amounts isn't printed anywhere, so its own row is the place to look.
+    const printed = figure.at && !figure.formula && rowId(figure.at);
+    const places = tabs.flatMap((tab) =>
+      tab.rows.filter((row) => row.id === id || row.id === printed).map((row) => ({ tab: tab.id, row: row.id })),
+    );
+    if (places.length) marks[id] = places.sort((a, b) => Number(a.tab === "key") - Number(b.tab === "key"));
+  }
+  release.guidance.forEach((_, i) => {
+    const id = ref(`guidance.${i + 1}`);
+    marks[id] = [{ tab: "guidance", row: id }];
+  });
+
   return {
     company: name,
     ticker,
     period: periodLabel(release.period),
     quarter: index,
+    periodEnd: release.period.end ?? "",
     filed: release.filed,
     url: release.url,
-    statements: release.statements.map(({ kind, blocks }) => ({
-      kind,
-      tables: blocks.map((id) => ({ id, rows: release.tables[id]! })),
-    })),
-    marks: Object.fromEntries(figures.map((f) => [refFor(ticker, index, f.id), cellsOf(f.id)])),
+    tabs,
+    guidance: {
+      now: release.guidance.map((text, i) => ({ id: ref(`guidance.${i + 1}`), text })),
+      before: previous?.guidance.length
+        ? { period: periodLabel(previous.period), url: previous.url, quotes: previous.guidance }
+        : null,
+      note: notReported.find((n) => n.topic === "Guidance")?.note ?? null,
+    },
+    marks,
   };
 }

@@ -8,6 +8,10 @@ export interface Rule {
   section?: RegExp;
   /** Which kind of table to read. Defaults to "any" table with a stated scale. */
   in?: Statement;
+  /** Has to match the text above the table and its title, joined with " · ". */
+  table?: RegExp;
+  /** Has to match the column heading, for a table that puts GAAP and adjusted figures side by side. */
+  heading?: RegExp;
 }
 
 export type Unit = "USD" | "USD/share" | "percent";
@@ -22,6 +26,8 @@ export interface Metric {
   /** The matching XBRL concepts, newest first, where the SEC's data API has the figure. */
   concepts?: string[];
   note?: string;
+  /** Printed only now and then, so its absence isn’t worth reporting. */
+  occasional?: boolean;
 }
 
 export interface Company {
@@ -70,6 +76,14 @@ const costOfRevenue = (label: RegExp) =>
   usd("cost_of_revenue", "Cost of revenue", [{ label, in: "income" }], {
     concepts: ["CostOfRevenue", "CostOfGoodsAndServicesSold"],
   });
+const adjustedEps = (rule: Rule): Metric => ({
+  id: "eps_non_gaap",
+  name: "Diluted earnings per share (non-GAAP)",
+  unit: "USD/share",
+  rules: [rule],
+  occasional: true,
+  note: "The company’s own adjusted figure. It leaves out items such as stock-based compensation, and companies differ in what they leave out.",
+});
 const operatingCashFlow = (label: RegExp) =>
   usd("operating_cash_flow", "Cash flow from operations", [{ label, in: "cashflow" }], {
     concepts: ["NetCashProvidedByUsedInOperatingActivities"],
@@ -113,6 +127,7 @@ export const COMPANIES: Company[] = [
       operatingIncome(/^operating income$/),
       netIncome,
       eps([{ label: /^diluted$/, section: /^earnings per share/, in: "income" }]),
+      adjustedEps({ label: /^diluted earnings per share$/, heading: /as adjusted \(non-gaap\)/i }),
       {
         id: "azure_growth",
         name: "Azure revenue growth, year over year",
@@ -348,6 +363,7 @@ export const COMPANIES: Company[] = [
       operatingIncome(/^operating income$/),
       netIncome,
       eps([{ label: /^diluted$/, section: /^net income per share/, in: "income" }]),
+      adjustedEps({ label: /^diluted earnings per share$/, table: /(^|· )non-gaap( ·|$)/i }),
       usd(
         "data_center_revenue",
         "Data Center revenue",
@@ -395,6 +411,7 @@ export const COMPANIES: Company[] = [
         { label: /^diluted earnings per share$/, in: "income" },
         { label: /^diluted$/, section: /^earnings (\(loss\) )?per share/, in: "income" },
       ]),
+      adjustedEps({ label: /^diluted earnings per share$/, table: /(^|· )non-gaap\b[^·]*$/i }),
       usd("data_center_revenue", "Data Center segment revenue", [
         { label: /^data center( segment)?$/, section: /^net revenue$/ },
         { label: /^net revenue$/, section: /^data center( segment)?$/ },
@@ -448,6 +465,7 @@ export const COMPANIES: Company[] = [
       operatingIncome(/^income from operations$/),
       netIncome,
       eps([{ label: /^diluted$/, section: /^(net income|earnings) per share/, in: "income" }]),
+      adjustedEps({ label: /^non-gaap diluted net income per share\d?$/ }),
       usd("gross_profit", "Gross profit", [{ label: /^(total )?gross profit$/, in: "income" }], {
         concepts: ["GrossProfit"],
       }),
