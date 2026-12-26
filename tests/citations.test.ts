@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { checkCitations, quantitiesIn, type Source, sourcesIn } from "../src/agent/citations.ts";
+import { checkCitations, linkNumbers, quantitiesIn, type Source, sourcesIn } from "../src/agent/citations.ts";
 
 const sources: Source[] = [
   {
@@ -69,5 +69,20 @@ test("collects refs from anywhere in a tool result, with the nearest link", () =
   expect(found.map((s) => [s.ref, s.url])).toEqual([
     ["x", "https://a"],
     ["y", "https://b"],
+  ]);
+});
+
+test("puts each link on the number it supports and hides the marks", () => {
+  const line =
+    "Azure rose 48% to $33.2 billion [[MSFT.2027Q1.azure_revenue]]. Demand was strong [[META.2026Q3.guidance.1]].";
+  expect(linkNumbers(line, sources).map((p) => [p.text, p.source?.ref])).toEqual([
+    ["Azure rose ", undefined],
+    ["48%", "MSFT.2027Q1.azure_revenue"],
+    [" to ", undefined],
+    ["$33.2 billion", "MSFT.2027Q1.azure_revenue"],
+    [".", undefined],
+    [" ", undefined],
+    ["Demand was strong.", undefined],
+    ["", "META.2026Q3.guidance.1"],
   ]);
 });

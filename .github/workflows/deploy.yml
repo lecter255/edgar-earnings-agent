@@ -38,7 +38,9 @@ jobs:
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY_APP }}
           SEC_CONTACT_EMAIL: ${{ secrets.SEC_CONTACT_EMAIL }}
-        run: jq -n '{ANTHROPIC_API_KEY: env.ANTHROPIC_API_KEY, SEC_CONTACT_EMAIL: env.SEC_CONTACT_EMAIL}' | pnpm exec wrangler secret bulk
+        run: |
+          jq -n '{ANTHROPIC_API_KEY: env.ANTHROPIC_API_KEY, SEC_CONTACT_EMAIL: env.SEC_CONTACT_EMAIL}' |
+            pnpm exec wrangler secret bulk
       - name: The site answers and serves MCP
         run: |
           curl -sS --fail --retry 10 --retry-delay 6 --retry-all-errors "$SITE/health"
@@ -47,4 +49,5 @@ jobs:
             -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | jq -e '.result.tools | length == 4'
           curl -sS --fail --retry 3 --retry-delay 6 "$SITE/api/charts?company=MSFT" | jq -e '.growth.points | length >= 6'
       - name: A live question gets a cited answer
-        run: pnpm ask "$SITE" "What was Azure's revenue last quarter, and how fast did it grow?"
+        run: |
+          pnpm ask "$SITE" "What was Azure's revenue last quarter, and how fast did it grow?"
