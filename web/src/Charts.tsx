@@ -108,13 +108,19 @@ function Waterfall({ cash }: { cash: NonNullable<ChartData["cash"]> }) {
               />
               <b style={{ bottom: `${high}%` }}>{step.label}</b>
             </div>
-            <span className="name">{step.name.replace("Capital expenditures", "Capital spending")}</span>
+            <span className="name">{SHORT[step.name] ?? step.name}</span>
           </div>
         );
       })}
     </div>
   );
 }
+
+/** Names short enough to fit under a bar on a phone. */
+const SHORT: Record<string, string> = {
+  "Capital expenditures": "Capital spending",
+  "Share repurchases": "Buybacks",
+};
 
 /** Whole squares that add up to 100, with the largest leftovers rounded up. */
 function squares(shares: number[]): number[] {
