@@ -1,0 +1,469 @@
+/** Hand-checked reading instructions for each company's earnings release. Code finds the numbers, the model
+ * explains them, so a label that stops matching shows up as a missing metric instead of a wrong one. */
+
+export type Statement = "income" | "cashflow" | "balance" | "any";
+
+export interface Rule {
+  label: RegExp;
+  section?: RegExp;
+  /** Which kind of table to read. Defaults to "any" table with a stated scale. */
+  in?: Statement;
+}
+
+export type Unit = "USD" | "USD/share" | "percent";
+
+export interface Metric {
+  id: string;
+  name: string;
+  unit: Unit;
+  rules: Rule[];
+  /** Cash paid out is printed as a negative number. These are reported as positive amounts. */
+  outflow?: boolean;
+  /** The matching XBRL concepts, newest first, where the SEC's data API has the figure. */
+  concepts?: string[];
+  note?: string;
+}
+
+export interface Company {
+  ticker: string;
+  cik: number;
+  name: string;
+  aliases: string[];
+  fiscalYearEndMonth: number;
+  /** Which 8-K exhibits to read, matched against the file name. The first is the one people cite. */
+  exhibits: RegExp[];
+  metrics: Metric[];
+  /** The parts revenue splits into, for the revenue chart. A release has only the ones it prints. */
+  segments: string[];
+  /** Things a reader would expect but the company doesn't report. */
+  notReported: { topic: string; note: string }[];
+}
+
+const PPE = "PaymentsToAcquirePropertyPlantAndEquipment";
+const REVENUE = ["RevenueFromContractWithCustomerExcludingAssessedTax", "Revenues"];
+
+const usd = (id: string, name: string, rules: Rule[], extra: Partial<Metric> = {}): Metric => ({
+  id,
+  name,
+  unit: "USD",
+  rules,
+  ...extra,
+});
+
+const revenue = (label: RegExp, concepts = REVENUE) =>
+  usd("revenue", "Revenue", [{ label, in: "income" }], { concepts });
+const operatingIncome = (label: RegExp) =>
+  usd("operating_income", "Operating income", [{ label, in: "income" }], { concepts: ["OperatingIncomeLoss"] });
+const netIncome = usd("net_income", "Net income", [{ label: /^net income( \(loss\))?$/, in: "income" }], {
+  concepts: ["NetIncomeLoss", "ProfitLoss"],
+});
+const eps = (rules: Rule[]): Metric => ({
+  id: "eps_diluted",
+  name: "Diluted earnings per share (GAAP)",
+  unit: "USD/share",
+  rules,
+  concepts: ["EarningsPerShareDiluted"],
+});
+const costOfRevenue = (label: RegExp) =>
+  usd("cost_of_revenue", "Cost of revenue", [{ label, in: "income" }], {
+    concepts: ["CostOfRevenue", "CostOfGoodsAndServicesSold"],
+  });
+const operatingCashFlow = (label: RegExp) =>
+  usd("operating_cash_flow", "Cash flow from operations", [{ label, in: "cashflow" }], {
+    concepts: ["NetCashProvidedByUsedInOperatingActivities"],
+  });
+const capex = (label: RegExp, extra: Partial<Metric> = {}) =>
+  usd("capex", "Capital expenditures (purchases of property and equipment)", [{ label, in: "cashflow" }], {
+    outflow: true,
+    concepts: [PPE],
+    ...extra,
+  });
+const depreciation = (label: RegExp, extra: Partial<Metric> = {}) =>
+  usd("depreciation", "Depreciation and amortization", [{ label, in: "cashflow" }], extra);
+const outflow = (id: string, name: string, label: RegExp, extra: Partial<Metric> = {}) =>
+  usd(id, name, [{ label, in: "cashflow" }], { outflow: true, ...extra });
+const inflow = (id: string, name: string, label: RegExp) => usd(id, name, [{ label, in: "cashflow" }]);
+const longTermDebt = usd("long_term_debt", "Long-term debt", [{ label: /^long-term debt$/, in: "balance" }]);
+
+const segment = (id: string, name: string, label: RegExp, section: RegExp) => usd(id, name, [{ label, section }]);
+
+const platform = (id: string, name: string, label: RegExp) => segment(id, name, label, /^revenue by market platform$/);
+
+export const COMPANIES: Company[] = [
+  {
+    ticker: "MSFT",
+    cik: 789019,
+    name: "Microsoft",
+    aliases: ["microsoft", "msft", "azure"],
+    fiscalYearEndMonth: 6,
+    exhibits: [/ex99_1/],
+    segments: [
+      "agents_infra_revenue",
+      "devices_consumer_revenue",
+      "productivity_revenue",
+      "intelligent_cloud_revenue",
+      "personal_computing_revenue",
+    ],
+    metrics: [
+      revenue(/^total revenue$/),
+      costOfRevenue(/^total cost of revenue$/),
+      operatingIncome(/^operating income$/),
+      netIncome,
+      eps([{ label: /^diluted$/, section: /^earnings per share/, in: "income" }]),
+      {
+        id: "azure_growth",
+        name: "Azure revenue growth, year over year",
+        unit: "percent",
+        rules: [{ label: /^azure( and other cloud services)?( revenue)?( growth)?$/ }],
+        note: "Reported growth, not constant currency. The wording changed from “Azure and other cloud services” to “Azure” in fiscal 2027.",
+      },
+      usd("azure_revenue", "Azure revenue", [{ label: /^azure$/ }], {
+        note: "Microsoft first gave Azure revenue in dollars in fiscal 2027. Earlier releases give growth only.",
+      }),
+      segment("agents_infra_revenue", "Agents and Infra revenue", /^revenue$/, /^agents and infra$/),
+      segment(
+        "agents_infra_operating_income",
+        "Agents and Infra operating income",
+        /^operating income$/,
+        /^agents and infra$/,
+      ),
+      usd("intelligent_cloud_revenue", "Intelligent Cloud revenue", [
+        { label: /^revenue$/, section: /^intelligent cloud$/ },
+        { label: /^intelligent cloud$/, section: /^revenue$/ },
+      ]),
+      usd("intelligent_cloud_operating_income", "Intelligent Cloud operating income", [
+        { label: /^operating income$/, section: /^intelligent cloud$/ },
+        { label: /^intelligent cloud$/, section: /^operating income$/ },
+      ]),
+      usd("productivity_revenue", "Productivity and Business Processes revenue", [
+        { label: /^revenue$/, section: /^productivity and business processes$/ },
+        { label: /^productivity and business processes$/, section: /^revenue$/ },
+      ]),
+      usd("productivity_operating_income", "Productivity and Business Processes operating income", [
+        { label: /^operating income$/, section: /^productivity and business processes$/ },
+        { label: /^productivity and business processes$/, section: /^operating income$/ },
+      ]),
+      segment("devices_consumer_revenue", "Devices and Consumer revenue", /^revenue$/, /^devices and consumer$/),
+      segment(
+        "devices_consumer_operating_income",
+        "Devices and Consumer operating income",
+        /^operating income$/,
+        /^devices and consumer$/,
+      ),
+      usd("personal_computing_revenue", "More Personal Computing revenue", [
+        { label: /^revenue$/, section: /^more personal computing$/ },
+        { label: /^more personal computing$/, section: /^revenue$/ },
+      ]),
+      operatingCashFlow(/^net cash from operations$/),
+      capex(/^additions to property and equipment$/, {
+        note: "Cash paid. Microsoft also quotes a larger figure on its call that includes finance leases.",
+      }),
+      depreciation(/^depreciation, amortization, and other$/),
+      outflow("buybacks", "Share repurchases", /^common stock repurchased$/),
+      outflow("dividends", "Dividends paid", /^common stock cash dividends paid$/),
+      inflow("debt_issued", "Debt issued", /^proceeds from issuance of debt/),
+      outflow("debt_repaid", "Debt repaid", /^repayments of debt/),
+      longTermDebt,
+    ],
+    notReported: [
+      {
+        topic: "Segment history",
+        note: "Microsoft replaced its three segments with Agents and Infra and Devices and Consumer in fiscal 2027. Older segment figures aren’t comparable unless Microsoft recast them.",
+      },
+      {
+        topic: "Guidance",
+        note: "Microsoft gives revenue and capital expenditure guidance on its earnings call, which isn’t filed with the SEC.",
+      },
+    ],
+  },
+  {
+    ticker: "GOOGL",
+    cik: 1652044,
+    name: "Alphabet",
+    aliases: ["alphabet", "google", "googl", "goog", "google cloud", "youtube"],
+    fiscalYearEndMonth: 12,
+    exhibits: [/exhibit991/],
+    segments: ["services_revenue", "cloud_revenue", "other_bets_revenue"],
+    metrics: [
+      revenue(/^revenues$/),
+      costOfRevenue(/^cost of revenues$/),
+      operatingIncome(/^income from operations$/),
+      netIncome,
+      eps([{ label: /^diluted (net income|earnings) per (common )?share/, in: "income" }]),
+      segment("cloud_revenue", "Google Cloud revenue", /^google cloud$/, /^revenues$/),
+      segment(
+        "cloud_operating_income",
+        "Google Cloud operating income",
+        /^google cloud$/,
+        /^operating income \(loss\)$/,
+      ),
+      usd("search_revenue", "Google Search & other revenue", [{ label: /^google search & other$/ }]),
+      usd("youtube_ads_revenue", "YouTube ads revenue", [{ label: /^youtube ads$/ }]),
+      segment(
+        "services_operating_income",
+        "Google Services operating income",
+        /^google services$/,
+        /^operating income \(loss\)$/,
+      ),
+      segment("services_revenue", "Google Services revenue", /^google services$/, /^revenues$/),
+      segment("other_bets_revenue", "Other Bets revenue", /^other bets$/, /^revenues$/),
+      operatingCashFlow(/^net cash provided by operating activities$/),
+      capex(/^purchases of property and equipment$/),
+      depreciation(/^depreciation (of|and impairment of) property and equipment$/),
+      outflow("buybacks", "Share repurchases", /^repurchases of stock$/),
+      outflow("dividends", "Dividends paid", /^dividend payments/),
+      inflow("debt_issued", "Debt issued", /^proceeds from issuance of debt/),
+      outflow("debt_repaid", "Debt repaid", /^repayments of debt/),
+      inflow("stock_issued", "Common stock issued for cash", /^proceeds from issuance of common stock/),
+      longTermDebt,
+    ],
+    notReported: [],
+  },
+  {
+    ticker: "AMZN",
+    cik: 1018724,
+    name: "Amazon",
+    aliases: ["amazon", "amzn", "aws", "amazon.com"],
+    fiscalYearEndMonth: 12,
+    exhibits: [/ex991/],
+    segments: ["north_america_revenue", "international_revenue", "cloud_revenue"],
+    metrics: [
+      revenue(/^total net sales$/),
+      costOfRevenue(/^cost of sales$/),
+      operatingIncome(/^operating income$/),
+      netIncome,
+      eps([{ label: /^diluted earnings per share$/, in: "income" }]),
+      segment("cloud_revenue", "AWS revenue", /^net sales$/, /^aws$/),
+      segment("cloud_operating_income", "AWS operating income", /^operating income$/, /^aws$/),
+      segment(
+        "north_america_operating_income",
+        "North America operating income",
+        /^operating income$/,
+        /^north america$/,
+      ),
+      usd("advertising_revenue", "Advertising services revenue", [{ label: /^advertising services( \(\d\))?$/ }]),
+      segment("north_america_revenue", "North America revenue", /^net sales$/, /^north america$/),
+      segment("international_revenue", "International revenue", /^net sales$/, /^international$/),
+      segment(
+        "international_operating_income",
+        "International operating income",
+        /^operating income( \(loss\))?$/,
+        /^international$/,
+      ),
+      operatingCashFlow(/^net cash provided by \(used in\) operating activities$/),
+      capex(/^purchases of property and equipment$/, {
+        concepts: ["PaymentsToAcquireProductiveAssets", PPE],
+        note: "Gross cash purchases, before proceeds from sales and incentives. Amazon’s free cash flow uses the net figure.",
+      }),
+      inflow(
+        "capex_proceeds",
+        "Proceeds from property and equipment sales and incentives",
+        /^proceeds from property and equipment sales and incentives$/,
+      ),
+      depreciation(/^depreciation and amortization of property/),
+      inflow("debt_issued", "Long-term debt issued", /^proceeds from long-term debt/),
+      outflow("debt_repaid", "Long-term debt repaid", /^repayments of long-term debt/),
+      outflow("buybacks", "Share repurchases", /^common stock repurchased$/),
+      longTermDebt,
+    ],
+    notReported: [
+      {
+        topic: "Share repurchases",
+        note: "Amazon’s cash flow statement shows no share repurchases in recent quarters, and it pays no dividend.",
+      },
+    ],
+  },
+  {
+    ticker: "META",
+    cik: 1326801,
+    name: "Meta",
+    aliases: ["meta", "facebook", "meta platforms", "instagram"],
+    fiscalYearEndMonth: 12,
+    exhibits: [/xexhibit991/],
+    segments: ["family_of_apps_revenue", "reality_labs_revenue"],
+    metrics: [
+      revenue(/^revenue$/),
+      costOfRevenue(/^cost of revenue$/),
+      operatingIncome(/^income from operations$/),
+      netIncome,
+      eps([{ label: /^diluted$/, section: /^earnings per share/, in: "income" }]),
+      usd("advertising_revenue", "Advertising revenue", [{ label: /^advertising$/ }]),
+      segment(
+        "family_of_apps_operating_income",
+        "Family of Apps operating income",
+        /^family of apps$/,
+        /^income \(loss\) from operations$/,
+      ),
+      segment(
+        "reality_labs_operating_income",
+        "Reality Labs operating income (loss)",
+        /^reality labs$/,
+        /^income \(loss\) from operations$/,
+      ),
+      segment("family_of_apps_revenue", "Family of Apps revenue", /^family of apps$/, /^revenue$/),
+      segment("reality_labs_revenue", "Reality Labs revenue", /^reality labs$/, /^revenue$/),
+      operatingCashFlow(/^net cash provided by operating activities$/),
+      capex(/^purchases of property and equipment(, net)?$/, {
+        note: "Meta’s own capital expenditures figure adds principal payments on finance leases, listed separately here.",
+      }),
+      outflow(
+        "finance_lease_principal",
+        "Principal payments on finance leases",
+        /^principal payments on finance leases$/,
+      ),
+      depreciation(/^depreciation and amortization$/),
+      outflow("buybacks", "Share repurchases", /^repurchases of class a common stock$/),
+      outflow("dividends", "Dividends paid", /^payments for dividends/),
+      inflow("debt_issued", "Long-term debt issued", /^proceeds from issuance of long-term debt/),
+      longTermDebt,
+    ],
+    notReported: [
+      { topic: "Cloud revenue", note: "Meta has no cloud segment. It reports Family of Apps and Reality Labs." },
+    ],
+  },
+  {
+    ticker: "NVDA",
+    cik: 1045810,
+    name: "NVIDIA",
+    aliases: ["nvidia", "nvda"],
+    fiscalYearEndMonth: 1,
+    exhibits: [/pr\.htm$/, /cfocommentary/],
+    segments: [
+      "data_center_revenue",
+      "edge_computing_revenue",
+      "gaming_revenue",
+      "professional_visualization_revenue",
+      "automotive_revenue",
+    ],
+    metrics: [
+      revenue(/^revenue$/, ["Revenues", "RevenueFromContractWithCustomerExcludingAssessedTax"]),
+      costOfRevenue(/^cost of revenue$/),
+      operatingIncome(/^operating income$/),
+      netIncome,
+      eps([{ label: /^diluted$/, section: /^net income per share/, in: "income" }]),
+      usd(
+        "data_center_revenue",
+        "Data Center revenue",
+        [{ label: /^data center$/, section: /^revenue by market platform$/ }],
+        {
+          note: "NVIDIA prints this in billions with one decimal from fiscal 2027, and in millions before.",
+        },
+      ),
+      platform("edge_computing_revenue", "Edge Computing revenue", /^edge computing$/),
+      platform("gaming_revenue", "Gaming revenue", /^gaming$/),
+      platform(
+        "professional_visualization_revenue",
+        "Professional Visualization revenue",
+        /^professional visualization$/,
+      ),
+      platform("automotive_revenue", "Automotive revenue", /^automotive( and robotics)?$/),
+      usd("gross_profit", "Gross profit", [{ label: /^gross profit$/, in: "income" }], { concepts: ["GrossProfit"] }),
+      operatingCashFlow(/^net cash provided by operating activities$/),
+      capex(/^purchases? related to property and equipment and intangible assets$/, {
+        concepts: ["PaymentsToAcquireProductiveAssets"],
+        note: "Includes purchases of intangible assets.",
+      }),
+      depreciation(/^depreciation and amortization$/),
+      outflow("buybacks", "Share repurchases", /^payments related to repurchases of common stock$/),
+      outflow("dividends", "Dividends paid", /^dividends paid$/),
+      longTermDebt,
+    ],
+    notReported: [],
+  },
+  {
+    ticker: "AMD",
+    cik: 2488,
+    name: "AMD",
+    aliases: ["amd", "advanced micro devices"],
+    fiscalYearEndMonth: 12,
+    exhibits: [/991\.htm$/],
+    segments: ["data_center_revenue", "client_gaming_revenue", "client_revenue", "gaming_revenue", "embedded_revenue"],
+    metrics: [
+      revenue(/^net revenue$/),
+      costOfRevenue(/^total cost of sales$/),
+      operatingIncome(/^operating income( \(loss\))?$/),
+      netIncome,
+      eps([
+        { label: /^diluted earnings per share$/, in: "income" },
+        { label: /^diluted$/, section: /^earnings (\(loss\) )?per share/, in: "income" },
+      ]),
+      usd("data_center_revenue", "Data Center segment revenue", [
+        { label: /^data center( segment)?$/, section: /^net revenue$/ },
+        { label: /^net revenue$/, section: /^data center( segment)?$/ },
+      ]),
+      usd("data_center_operating_income", "Data Center segment operating income", [
+        { label: /^data center( segment)?$/, section: /^operating income( \(loss\))?$/ },
+        { label: /^operating income( \(loss\))?$/, section: /^data center( segment)?$/ },
+      ]),
+      usd("client_gaming_revenue", "Client and Gaming segment revenue", [
+        { label: /^total client and gaming$/, section: /^client and gaming segment$/ },
+      ]),
+      segment("client_revenue", "Client revenue", /^client( segment)?$/, /^(net revenue|client and gaming segment)$/),
+      segment("gaming_revenue", "Gaming revenue", /^gaming( segment)?$/, /^(net revenue|client and gaming segment)$/),
+      segment(
+        "embedded_revenue",
+        "Embedded segment revenue",
+        /^embedded( segment)?$/,
+        /^(net revenue|client and gaming segment)$/,
+      ),
+      usd(
+        "operating_cash_flow",
+        "Cash flow from operations",
+        [
+          { label: /^net cash provided by operating activities$/, in: "cashflow" },
+          { label: /^net cash provided by operating activities of continuing operations$/, in: "cashflow" },
+        ],
+        {
+          concepts: ["NetCashProvidedByUsedInOperatingActivities"],
+          note: "While AMD owned ZT Systems’ manufacturing business (2025), some releases give continuing operations only.",
+        },
+      ),
+      capex(/^purchases of property and equipment$/),
+      depreciation(/^depreciation and amortization$/),
+      outflow("buybacks", "Share repurchases", /^repurchases of common stock$/),
+      usd("long_term_debt", "Long-term debt", [{ label: /^long-term debt/, in: "balance" }]),
+    ],
+    notReported: [],
+  },
+  {
+    ticker: "ANET",
+    cik: 1596532,
+    name: "Arista Networks",
+    aliases: ["arista", "anet", "arista networks"],
+    fiscalYearEndMonth: 12,
+    exhibits: [/ex991/],
+    segments: ["product_revenue", "service_revenue"],
+    metrics: [
+      revenue(/^total revenue$/),
+      costOfRevenue(/^total cost of revenue$/),
+      operatingIncome(/^income from operations$/),
+      netIncome,
+      eps([{ label: /^diluted$/, section: /^(net income|earnings) per share/, in: "income" }]),
+      usd("gross_profit", "Gross profit", [{ label: /^(total )?gross profit$/, in: "income" }], {
+        concepts: ["GrossProfit"],
+      }),
+      usd("product_revenue", "Product revenue", [{ label: /^product$/, section: /^revenue$/, in: "income" }]),
+      usd("service_revenue", "Service revenue", [{ label: /^service$/, section: /^revenue$/, in: "income" }]),
+      operatingCashFlow(/^net cash provided by operating activities$/),
+      capex(/^purchases of property(,| and) equipment( and intangible assets)?$/),
+      outflow("buybacks", "Share repurchases", /^repurchases? of common stock$/),
+    ],
+    notReported: [
+      {
+        topic: "Quarterly cash flow",
+        note: "Arista’s release gives cash flow for the year to date only, so a quarter has to be found by subtraction.",
+      },
+      {
+        topic: "Customer concentration by quarter",
+        note: "Arista names its largest customers’ share of revenue in the 10-K, not in the release.",
+      },
+    ],
+  },
+];
+
+export function findCompany(query: string): Company | undefined {
+  const wanted = query.trim().toLowerCase();
+  return COMPANIES.find(
+    (c) => c.aliases.includes(wanted) || c.name.toLowerCase() === wanted || String(c.cik) === wanted.replace(/^0+/, ""),
+  );
+}

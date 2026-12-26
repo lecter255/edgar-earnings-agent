@@ -2,15 +2,31 @@
   "name": "edgar-earnings-agent",
   "private": true,
   "type": "module",
+  "license": "MIT",
   "packageManager": "pnpm@10.28.0",
   "engines": {
     "node": ">=22"
   },
   "scripts": {
-    "check": "node --test"
+    "check": "pnpm lint && pnpm typecheck && pnpm test",
+    "lint": "biome check .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "record": "tsx evals/record.ts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "htmlparser2": "^12.0.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "htmlparser2": "^12.0.0",
-    "wrangler": "4.177.0"
+    "@biomejs/biome": "^2.6.12",
+    "@cloudflare/workers-types": "^5.20261223.1",
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.177.0"
   }
 }
