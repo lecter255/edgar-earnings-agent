@@ -129,7 +129,9 @@ const agrees = (claim: Quantity, source: Source) =>
     (number) => number.unit === claim.unit && Math.abs(number.value - claim.value) <= claim.tolerance * 1.001,
   );
 
-export function checkCitations(answer: string, sources: Source[]): CitationCheck {
+/** Numbers from the reader's own question, such as an amount they want to invest, need no citation. */
+export function checkCitations(answer: string, sources: Source[], question = ""): CitationCheck {
+  const asked = quantitiesIn(question);
   const check: CitationCheck = { numbers: 0, matched: 0, problems: [], unknownRefs: [], refs: [] };
   for (const passage of answer.split("\n").flatMap(passagesIn)) {
     const refs = refsIn(passage);
@@ -140,6 +142,7 @@ export function checkCitations(answer: string, sources: Source[]): CitationCheck
       else if (!check.refs.includes(ref)) check.refs.push(ref);
     }
     for (const claim of quantitiesIn(passage.replace(REF, " "))) {
+      if (asked.some((own) => own.unit === claim.unit && own.value === claim.value)) continue;
       check.numbers++;
       if (cited.some((source) => agrees(claim, source))) check.matched++;
       else

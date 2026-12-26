@@ -34,6 +34,8 @@ export interface Step {
   startedAt: number;
   ms: number;
   failed?: boolean;
+  /** What a tool was asked for. */
+  input?: Record<string, unknown>;
   usage?: Usage;
   costUsd?: number;
   firstTokenMs?: number | null;
@@ -89,6 +91,9 @@ export async function runAgent(options: RunOptions): Promise<RunResult> {
   const timeout = AbortSignal.timeout(LIMITS.runMs);
   const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
 
+  const asked = history.findLast((entry) => entry.role === "user");
+  const question = asked?.role === "user" ? asked.text : "";
+
   const steps: Step[] = [];
   const sources: Source[] = [...(options.sources ?? [])];
   const usage: Usage = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
@@ -97,7 +102,7 @@ export async function runAgent(options: RunOptions): Promise<RunResult> {
   let answer = "";
 
   const finish = (stoppedEarly: EarlyStop): RunResult => {
-    const citations = checkCitations(answer, sources);
+    const citations = checkCitations(answer, sources, question);
     return {
       answer,
       stoppedEarly,
@@ -149,7 +154,7 @@ export async function runAgent(options: RunOptions): Promise<RunResult> {
     const ms = elapsed() - startedAt;
     const result = parse(reply.text);
     if (!reply.failed) sources.push(...sourcesIn(result));
-    steps.push({ kind: "tool", name: call.name, startedAt, ms, failed: reply.failed });
+    steps.push({ kind: "tool", name: call.name, input: call.input, startedAt, ms, failed: reply.failed });
     emit({ type: "tool_result", id: call.id, failed: reply.failed, ms, result });
     return reply;
   };

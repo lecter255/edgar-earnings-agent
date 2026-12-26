@@ -86,3 +86,8 @@ test("puts each link on the number it supports and hides the marks", () => {
     ["", "META.2026Q3.guidance.1"],
   ]);
 });
+
+test("a number repeated from the question needs no citation", () => {
+  const check = checkCitations("I can't say how to invest $20,000. It fell 5%.", [], "Should I invest $20,000?");
+  expect(check.problems).toEqual([{ number: "5%", problem: "no citation" }]);
+});

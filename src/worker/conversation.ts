@@ -24,6 +24,8 @@ const KEEP_FOR_MS = 24 * 3_600_000;
 /** Proxies close a stream that stays silent too long, and the model can think for a while. */
 const HEARTBEAT_MS = 15_000;
 
+const today = () => new Date().toISOString().slice(0, 10);
+
 /** One visitor's conversation. It holds the history and runs the agent, streaming events as they happen. */
 export class Conversation extends DurableObject<Env> {
   private readonly store = sqliteStore(this.ctx.storage);
@@ -33,9 +35,13 @@ export class Conversation extends DurableObject<Env> {
     await this.ctx.storage.deleteAll();
   }
 
-  /** Expects `{ question, visitor }` from the Worker, which has already checked the question. */
+  /** Expects `{ question, visitor, reading }` from the Worker, which has already checked the question. */
   override async fetch(request: Request): Promise<Response> {
-    const { question, visitor } = (await request.json()) as { question: string; visitor: string };
+    const { question, visitor, reading } = (await request.json()) as {
+      question: string;
+      visitor: string;
+      reading?: string;
+    };
     if (this.running) return Response.json({ error: "Still answering the last question." }, { status: 409 });
     const saved = (await this.store.get<Saved>("conversation"))?.value ?? null;
     if (saved && saved.questions >= LIMITS.questionsPerConversation) {
@@ -63,7 +69,13 @@ export class Conversation extends DurableObject<Env> {
     const emit = (event: RunEvent) => void write(`data: ${JSON.stringify(event)}\n\n`);
     const heartbeat = setInterval(() => void write(": still working\n\n"), HEARTBEAT_MS);
 
-    const work = this.answer(question, saved, emit, gone.signal)
+    const work = this.answer(
+      saved ? question : openingMessage(question, today(), reading),
+      question,
+      saved,
+      emit,
+      gone.signal,
+    )
       .catch((error) => {
         if (gone.signal.aborted) return;
         console.error("run failed", error);
@@ -80,7 +92,13 @@ export class Conversation extends DurableObject<Env> {
     return new Response(readable, { headers: { "content-type": "text/event-stream", "cache-control": "no-store" } });
   }
 
-  private async answer(question: string, saved: Saved | null, emit: (event: RunEvent) => void, signal: AbortSignal) {
+  private async answer(
+    message: string,
+    question: string,
+    saved: Saved | null,
+    emit: (event: RunEvent) => void,
+    signal: AbortSignal,
+  ) {
     const mcp = this.env.MCP.getByName(OWN_AGENT);
     const client = new Client({ name: "earnings-brief-agent", version: "1.0.0" });
     // The same MCP the public endpoint speaks, carried over an internal call instead of the internet.
@@ -89,10 +107,9 @@ export class Conversation extends DurableObject<Env> {
     });
     await client.connect(transport);
     try {
-      const today = new Date().toISOString().slice(0, 10);
       const history = saved?.history ?? [];
       const route = nextRoute(question, saved?.route ?? null);
-      history.push({ role: "user", text: saved ? question : openingMessage(question, today) });
+      history.push({ role: "user", text: message });
       const budget = this.env.BUDGET.getByName("all");
       const result = await runAgent({
         provider: anthropicProvider(this.env.ANTHROPIC_API_KEY),
