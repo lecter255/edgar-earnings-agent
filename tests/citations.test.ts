@@ -28,6 +28,7 @@ test.each([
   ["in fiscal 2026 and 12%", [12]],
   ["$2.70 a share", [2.7]],
   ["up 4.2 percentage points", [4.2]],
+  ["nearly 400 basis points higher", [4]],
   ["fell 27% in 3 quarters", [27]],
 ])("finds the numbers in “%s”", (text, values) => {
   expect(quantitiesIn(text).map((q) => Number(q.value.toPrecision(12)))).toEqual(values);

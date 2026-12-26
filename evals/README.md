@@ -1,6 +1,6 @@
 # Evals
 
-28 questions in five groups, each asked three times. A run passes only if every one of its checks passes.
+28 questions in five groups, each asked three times, and 18 fresh ones added after tuning had ended. A run passes only if every one of its checks passes.
 
 | Group        | Cases | What it tests                                                                                      |
 | ------------ | ----- | -------------------------------------------------------------------------------------------------- |
@@ -46,6 +46,10 @@ All reports are graded by the same, final version of the code checks. `evals/reg
 4. **An outside review.** Another Claude model reviewed the code, and re-read the seven newest releases by itself before comparing its figures with the app's. It found that the number checker let a real number pass when the sentence used it wrongly, and one wrong year-ago cash flow for AMD. Both are fixed.
 5. **Final.** One full run with the judge at high effort: 55 of 60 tuning and 22 of 24 held-out. The held-out score rose from 15, so the changes weren't only fitted to the tuning cases. Five of the seven failures are a number without a citation, and two are a term left unexplained. None is a wrong figure. Nothing was tuned after this run.
 
+6. **Fresh questions.** 18 new questions, asked once: 46 of 54 (85%). No answer had a wrong figure. All three runs on Amazon's International margin failed, because the tools didn't give that margin and the agent rightly didn't work it out itself. All three Amazon briefs cited guidance one sentence too late. One lookup linked a number to the wrong source, and one brief left terms unexplained.
+
+The fresh score is below the 92% of the other two sets, so treat 85% as the better guess for questions nobody has tried. The prompt wasn't changed afterwards. Two gaps in the code were closed, and the score above is from before that: the tools now give an operating margin for seven more business lines, and the number checker knows that 400 basis points are 4 points. Neither has been scored again.
+
 Round 2's 59 and the final 55 come from the same prompt. That gap is what chance looks like at this size, so small differences here mean little.
 
 ## Is the routing worth it?
@@ -59,7 +63,20 @@ The same questions were asked with Opus at low effort for everything.
 | Average cost of a brief    | $0.162        | $0.153             |
 | Median time for a brief    | 21.9 s        | 17.8 s             |
 
-The routing makes a question about 20% cheaper with this mix, because lookups go to Sonnet. It isn't more accurate. For briefs, high effort showed no gain over low effort on these checks. They test whether a brief is correct and clear, not how deep it goes, so high effort stays for now. The judge ran at high effort for the first column and medium for the second.
+The routing makes a question about 20% cheaper with this mix, because lookups go to Sonnet. It isn't more accurate. For briefs, high effort showed no gain over low effort on these checks. They test whether a brief is correct and clear, not how deep it goes. The next section covers that. The judge ran at high effort for the first column and medium for the second.
+
+## Is high effort worth it for briefs?
+
+Claude Opus compared 15 pairs of briefs from those two runs, [without knowing which was which](reports/2026-12-26-compare-effort.md). It read each pair in both orders, and a brief won only if it was picked both times.
+
+|                                          | High effort | Low effort | Neither |
+| ---------------------------------------- | ----------- | ---------- | ------- |
+| Explains better what changed and why     | 8           | 2          | 5       |
+| Fairer picture of strengths and concerns | 2           | 3          | 10      |
+| Easier to follow                         | 2           | 2          | 11      |
+| Better for a busy investor               | 9           | 4          | 2       |
+
+High effort explains more in about the same number of words, for one cent and four seconds more. Fifteen pairs from five questions show a lean, not proof. Briefs stay at high effort.
 
 ## Changes to the checks
 

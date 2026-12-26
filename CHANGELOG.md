@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.1, 2026-12-26
+
+1. A daily check for new earnings releases, and for figures the parser no longer finds in them.
+2. Operating margins for seven more business lines, such as Amazon's International.
+3. NVIDIA's adjusted earnings per share, which the parser had missed.
+4. The number checker reads basis points.
+5. 18 fresh eval questions, and a blind comparison of high and low effort.
+
 ## 1.0.0, 2026-12-26
 
 First public version.

@@ -41,8 +41,8 @@ They are the big cloud spenders and their main suppliers, so the same question w
 **Choice.** Lookups go to the latest Sonnet at medium effort. Analysis goes to the latest Opus at high effort. A few word patterns decide.
 **Alternatives.** A small model as router, or one model for everything.
 **Why.** Rules cost nothing, add no delay and can be explained in one sentence.
-**Check.** The evals compared this with Opus at low effort for everything. Both passed about the same number of runs, 77 and 79 of 84. Routing cost about 20% less. High effort for briefs showed no gain on these checks.
-**What would change it.** A test of how useful a brief is, not only whether it's right. If high effort shows no gain there either, briefs should move to low.
+**Check.** The evals compared this with Opus at low effort for everything. Both passed about the same number of runs, 77 and 79 of 84. Routing cost about 20% less. High effort for briefs showed no gain on these checks. In a blind comparison of 15 pairs it explained the quarter better in 8 and worse in 2, for one cent and four seconds more, so briefs keep it.
+**What would change it.** A larger comparison that doesn't show that lead, or a low-effort model that matches it.
 **Detail.** A conversation can move up to Opus but never down. Changing models drops the prompt cache, and the smaller model can't read the larger one's reasoning.
 
 ### 7. Pinned model IDs
@@ -126,3 +126,10 @@ They run every time, but their failures aren't looked at while the agent is bein
 **Choice.** Claude Opus judges short statements such as "every reason given comes from the tool results". A score from 1 to 10 would drift.
 **Check.** Each run spoils a good brief in three known ways. A judge that misses one can't be trusted with the rest.
 **Limit.** The judge and the writer are the same model family, so they may share blind spots. Numbers are checked by code for that reason.
+
+### 22. A daily look for new releases
+
+**Choice.** A scheduled GitHub workflow compares each company's newest release with its saved brief. It fails, and GitHub sends an email, when a new quarter is out. It names every figure that the quarter before had and the new one lacks.
+**Alternatives.** Writing new briefs automatically, or alerts from the app.
+**Why.** Companies rename rows and lines of business. NVIDIA and Microsoft both did in 2026. A person should look before a brief goes public, and this uses no model, so it costs nothing.
+**Limit.** It runs once each weekday evening. A row that is found but means something new isn't noticed.

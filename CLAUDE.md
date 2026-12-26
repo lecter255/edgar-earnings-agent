@@ -8,6 +8,7 @@ An agent that writes earnings briefs from SEC filings, with every number linked 
 - `pnpm build && pnpm dev`: the app at localhost:8787. `.dev.vars` holds `ANTHROPIC_API_KEY` and `SEC_CONTACT_EMAIL`.
 - `pnpm evals --name x --split tuning`: costs money. In GitHub, start the Evals workflow.
 - `pnpm demos MSFT`: writes the saved brief a company's page opens with.
+- `pnpm releases`: looks for new earnings releases and missing figures. Runs every weekday in GitHub.
 - `pnpm record`: saves SEC responses that tests and evals replay.
 
 ## Rules
