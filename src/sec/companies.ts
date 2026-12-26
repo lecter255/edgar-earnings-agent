@@ -369,7 +369,7 @@ export const COMPANIES: Company[] = [
       operatingIncome(/^operating income$/),
       netIncome,
       eps([{ label: /^diluted$/, section: /^net income per share/, in: "income" }]),
-      adjustedEps({ label: /^diluted earnings per share$/, table: /(^|· )non-gaap( ·|$)/i }),
+      adjustedEps({ label: /^non-gaap$/, section: /^diluted net income per share( \([a-z]\))?$/ }),
       usd(
         "data_center_revenue",
         "Data Center revenue",

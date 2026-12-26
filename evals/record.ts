@@ -1,21 +1,14 @@
-import { liveSecClient } from "../src/sec/client.ts";
 import { COMPANIES } from "../src/sec/companies.ts";
 import { quarterFigures } from "../src/sec/figures.ts";
 import { quarterIndex } from "../src/sec/periods.ts";
 import { SECTIONS } from "../src/sec/sections.ts";
-import { edgarPool, replayClient } from "./replay.ts";
+import { edgarPool, pacedSecClient, replayClient } from "./replay.ts";
 
 // Saves the SEC responses the evals need. Usage: SEC_CONTACT_EMAIL=you@example.com pnpm record
 const contact = process.env.SEC_CONTACT_EMAIL;
 if (!contact) throw new Error("Set SEC_CONTACT_EMAIL. The SEC asks automated clients to say who they are.");
 
-let nextTurn = 0;
-const takeTurn = async () => {
-  nextTurn = Math.max(Date.now(), nextTurn + 200);
-  await new Promise((done) => setTimeout(done, nextTurn - Date.now()));
-};
-
-const edgarFor = edgarPool(replayClient(liveSecClient({ contact, takeTurn })));
+const edgarFor = edgarPool(replayClient(pacedSecClient(contact)));
 const QUARTERS = 10;
 
 for (const company of COMPANIES) {

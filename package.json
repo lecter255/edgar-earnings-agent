@@ -19,6 +19,7 @@
     "compare": "tsx evals/compare.ts",
     "demos": "tsx evals/demos.ts",
     "market": "tsx scripts/market.ts",
+    "releases": "tsx scripts/releases.ts",
     "models": "tsx scripts/models.ts",
     "ask": "tsx scripts/ask.ts",
     "dev": "wrangler dev"

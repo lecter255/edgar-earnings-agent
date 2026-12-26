@@ -1,0 +1,27 @@
+name: New releases
+
+# A red run means a company has reported and a person should look. It says nothing about the code, so the README's
+# badge follows CI only.
+on:
+  schedule:
+    # Weekdays after the US market has closed, when these companies report.
+    - cron: "17 22 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm releases
+        env:
+          SEC_CONTACT_EMAIL: ${{ secrets.SEC_CONTACT_EMAIL }}
