@@ -39,7 +39,7 @@ All reports are graded by the same, final version of the code checks. `evals/reg
 1. **Baseline.** 42 of 60 tuning runs passed. Most failures were a missing citation: two sentences in a row used one source, and only the second cited it.
 2. **Round 1.** The prompt asks for a citation in every sentence with a figure, for terms explained where they first appear, and for a takeaway that names a consequence. 51 of 60.
 3. **Round 2.** What was left: a sentence that sums up a table without citing it, a takeaway that claimed more than the figures show, and briefs that left out operating income in dollars. The prompt covers all three. 59 of 60.
-4. **An outside review.** A second model read the code and the filings without seeing this work's conclusions. It found that the number checker let a real number pass when the sentence used it wrongly, and one wrong year-ago cash flow for AMD. Both are fixed.
+4. **An outside review.** Another Claude model reviewed the code, and re-read the seven newest releases by itself before comparing its figures with the app's. It found that the number checker let a real number pass when the sentence used it wrongly, and one wrong year-ago cash flow for AMD. Both are fixed.
 
 ## Changes to the checks
 
