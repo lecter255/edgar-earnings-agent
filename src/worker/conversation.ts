@@ -1,7 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { anthropicProvider } from "../agent/anthropic.ts";
+import { anthropicProvider, isOutOfCredit } from "../agent/anthropic.ts";
 import type { Source } from "../agent/citations.ts";
 import { type RunEvent, runAgent } from "../agent/loop.ts";
 import { openingMessage } from "../agent/prompt.ts";
@@ -35,11 +35,11 @@ interface Asked {
 }
 
 const REFUSALS: Record<Extract<Permission, { ok: false }>["reason"], string> = {
-  "daily budget":
-    "Live questions have used up today’s budget. The saved briefs still work, and live questions return at midnight UTC.",
+  budget: "Live questions have used up their budget for now. The saved briefs still work.",
   "visitor limit": "That’s a lot of questions in an hour. Try again a little later, or read a saved brief.",
   "visitor share":
     "You’ve used your share of today’s live questions. The saved briefs still work, and live questions return at midnight UTC.",
+  "no credit": "Live questions are closed for now. The saved briefs still work.",
 };
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -94,7 +94,13 @@ export class Conversation extends DurableObject<Env> {
 
     const message = saved ? question : openingMessage(question, today(), reading);
     const work = this.answer(asked, message, saved, emit, gone.signal)
-      .catch((error) => {
+      .catch(async (error) => {
+        if (isOutOfCredit(error)) {
+          console.error("Claude refused the run for lack of credit", error);
+          await budget.pause();
+          emit({ type: "error", message: REFUSALS["no credit"] });
+          return;
+        }
         if (gone.signal.aborted) return;
         console.error("run failed", error);
         emit({ type: "error", message: "Something went wrong on our side. Try again, or read a saved brief." });

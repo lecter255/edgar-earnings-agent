@@ -14,6 +14,6 @@ export interface Env {
   ANTHROPIC_API_KEY: string;
   /** Sent to the SEC with every request, as it asks. Kept as a secret so it never shows up in the code. */
   SEC_CONTACT_EMAIL: string;
-  /** Dollars of Claude use a day. 0 turns live runs off and leaves the saved briefs. */
+  /** Dollars of Claude use a day, once the testing period in config.ts is over. 0 turns live runs off and leaves the saved briefs. */
   DAILY_BUDGET_USD?: string;
 }

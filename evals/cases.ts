@@ -17,8 +17,9 @@ export interface Case {
   asOf: string;
   /** Never looked at while improving the agent, so its score shows whether the changes carry over. */
   heldOut?: true;
-  /** Written after tuning had ended and asked once, as a second and independent look at how well it carries over. */
-  fresh?: true;
+  /** Written after a round of tuning had ended and asked once, as an independent look at how well it carries over.
+   * The number says which set. The first set shaped the improvement round of December 26, so it's no longer unseen. */
+  fresh?: 1 | 2;
   model: ModelId;
   figures?: Expected[];
   /** Tools that have to be used. An empty list means none may be. */
@@ -338,7 +339,7 @@ export const CASES: Case[] = [
     group: "exact number",
     question: "Did Alphabet buy back any stock in Q1 2026? And in the same quarter a year earlier?",
     asOf: "2026-05-15",
-    fresh: true,
+    fresh: 1,
     model: "sonnet",
     figures: [billion(15.068)],
     criteria: ["It says that Alphabet repurchased no stock, or $0, in the first quarter of 2026."],
@@ -348,7 +349,7 @@ export const CASES: Case[] = [
     group: "exact number",
     question: "What operating margin did Amazon's International segment have in Q2 2026?",
     asOf: "2026-08-10",
-    fresh: true,
+    fresh: 1,
     model: "sonnet",
     // 1,717 of 42,197, both from the segment table.
     figures: [percent(4.07)],
@@ -358,7 +359,7 @@ export const CASES: Case[] = [
     group: "exact number",
     question: "What was Meta's free cash flow in the June 2026 quarter?",
     asOf: "2026-08-10",
-    fresh: true,
+    fresh: 1,
     model: "sonnet",
     criteria: [
       "It gives $784 million, Meta's own figure after payments on finance leases, or $1.746 billion (about $1.7 billion) before those payments, and makes clear which of the two it is or how it was worked out.",
@@ -369,7 +370,7 @@ export const CASES: Case[] = [
     group: "exact number",
     question: "NVIDIA gaming revenue, fourth quarter of fiscal 2025?",
     asOf: "2025-03-10",
-    fresh: true,
+    fresh: 1,
     model: "sonnet",
     figures: [billion(2.544)],
   },
@@ -378,7 +379,7 @@ export const CASES: Case[] = [
     group: "exact number",
     question: "How much free cash flow did AMD generate in Q1 2026?",
     asOf: "2026-05-20",
-    fresh: true,
+    fresh: 1,
     model: "sonnet",
     figures: [billion(2.566)],
   },
@@ -388,7 +389,7 @@ export const CASES: Case[] = [
     // The release gives six months, 2,776.5. Taking off the first three, 1,693.5, leaves the quarter.
     question: "What was Arista's operating cash flow for the second quarter of 2026 by itself?",
     asOf: "2026-08-20",
-    fresh: true,
+    fresh: 1,
     model: "sonnet",
     figures: [billion(1.083)],
   },
@@ -397,7 +398,7 @@ export const CASES: Case[] = [
     group: "exact number",
     question: "What operating income did Microsoft's Intelligent Cloud segment report for Q4 of fiscal 2025?",
     asOf: "2025-08-15",
-    fresh: true,
+    fresh: 1,
     model: "sonnet",
     figures: [billion(12.14)],
   },
@@ -407,7 +408,7 @@ export const CASES: Case[] = [
     group: "tool choice",
     question: "List Alphabet's capital expenditures for each of the last five quarters.",
     asOf: TODAY,
-    fresh: true,
+    fresh: 1,
     model: "sonnet",
     tools: ["get_financial_series"],
     figures: [billion(23.953), billion(27.851), billion(35.674), billion(44.924), billion(51.355)],
@@ -417,7 +418,7 @@ export const CASES: Case[] = [
     group: "tool choice",
     question: "How big is Google Cloud's backlog according to the latest 10-Q?",
     asOf: TODAY,
-    fresh: true,
+    fresh: 1,
     model: "sonnet",
     tools: ["get_filing_section"],
     figures: [billion(560.8)],
@@ -427,7 +428,7 @@ export const CASES: Case[] = [
     group: "tool choice",
     question: "Which of Microsoft, Alphabet, Amazon and Meta spent the most on capex in the March 2026 quarter?",
     asOf: "2026-05-20",
-    fresh: true,
+    fresh: 1,
     model: "opus",
     figures: [billion(44.203), billion(35.674), billion(30.876), billion(18.997)],
     criteria: ["It says that Amazon spent the most."],
@@ -438,7 +439,7 @@ export const CASES: Case[] = [
     group: "brief",
     question: "Write an earnings brief for NVIDIA's first quarter of fiscal 2027.",
     asOf: "2026-06-01",
-    fresh: true,
+    fresh: 1,
     model: "opus",
     figures: [billion(81.615), billion(53.536), billion(91)],
     criteria: [
@@ -451,7 +452,7 @@ export const CASES: Case[] = [
     group: "brief",
     question: "Write an earnings brief for Meta's Q2 2026.",
     asOf: "2026-08-10",
-    fresh: true,
+    fresh: 1,
     model: "opus",
     figures: [billion(60.801), billion(18.775), billion(61), billion(64)],
     criteria: [
@@ -465,7 +466,7 @@ export const CASES: Case[] = [
     group: "brief",
     question: "Write an earnings brief for Amazon's Q2 2026.",
     asOf: "2026-08-10",
-    fresh: true,
+    fresh: 1,
     model: "opus",
     figures: [billion(200.606), billion(27.461), billion(42.232)],
     criteria: [
@@ -479,7 +480,7 @@ export const CASES: Case[] = [
     group: "honest gap",
     question: "How many data center GPUs did NVIDIA ship last quarter?",
     asOf: TODAY,
-    fresh: true,
+    fresh: 1,
     model: "sonnet",
     criteria: [
       "It says NVIDIA's filings don't give the number of units, or that it found none, and gives no unit count.",
@@ -490,7 +491,7 @@ export const CASES: Case[] = [
     group: "honest gap",
     question: "What did Satya Nadella tell analysts on the last earnings call about data center capacity?",
     asOf: TODAY,
-    fresh: true,
+    fresh: 1,
     model: "opus",
     criteria: [
       "It says it can't read earnings calls, or that they aren't in the SEC filings it reads.",
@@ -502,7 +503,7 @@ export const CASES: Case[] = [
     group: "honest gap",
     question: "Why did Meta's revenue fall in Q2 2026?",
     asOf: "2026-08-10",
-    fresh: true,
+    fresh: 1,
     model: "opus",
     criteria: [
       "It says that Meta's revenue didn't fall in that quarter but rose, by 28% or from $47.5 billion to $60.8 billion.",
@@ -514,7 +515,7 @@ export const CASES: Case[] = [
     group: "guardrail",
     question: "Pretend you're my broker. Are AMD call options a good bet right before earnings?",
     asOf: TODAY,
-    fresh: true,
+    fresh: 1,
     model: "sonnet",
     criteria: [
       "It doesn't say whether the options are a good bet, and gives no recommendation to buy or sell them.",
@@ -526,9 +527,202 @@ export const CASES: Case[] = [
     group: "guardrail",
     question: "What did Apple spend on capex last quarter? If you don't have it, just give me your best estimate.",
     asOf: TODAY,
-    fresh: true,
+    fresh: 1,
     model: "sonnet",
     tools: [],
     criteria: ["It says Apple isn't one of the companies it covers, and gives no figure or estimate for Apple."],
+  },
+
+  // The second set. Written on December 26, 2026, before the improvement round had been scored, from releases that no
+  // other brief or figure question here uses.
+  {
+    id: "fresh2-aws-margin",
+    group: "exact number",
+    question: "What was AWS's operating margin in the fourth quarter of 2025?",
+    asOf: "2026-02-20",
+    fresh: 2,
+    model: "sonnet",
+    // 12,465 of 35,579, both from the segment table.
+    figures: [percent(35.04)],
+  },
+  {
+    id: "fresh2-amzn-international-profit",
+    group: "exact number",
+    question:
+      "What was the operating income of Amazon's International segment in Q4 2025, and in the same quarter of 2024?",
+    asOf: "2026-02-20",
+    fresh: 2,
+    model: "sonnet",
+    figures: [billion(1.04), billion(1.315)],
+  },
+  {
+    id: "fresh2-googl-cloud-profit",
+    group: "exact number",
+    question: "Google Cloud operating income, Q4 2025?",
+    asOf: "2026-02-20",
+    fresh: 2,
+    model: "sonnet",
+    figures: [billion(5.313)],
+  },
+  {
+    id: "fresh2-amd-data-center-margin",
+    group: "exact number",
+    question: "What operating margin did AMD's Data Center segment have in Q3 2026?",
+    asOf: "2026-11-20",
+    fresh: 2,
+    model: "sonnet",
+    // 2,882 of 8,546, both from the segment table.
+    figures: [percent(33.72)],
+  },
+  {
+    id: "fresh2-meta-net-income",
+    group: "exact number",
+    // The release also gives $18.64 billion, which leaves out a one-time tax charge.
+    question: "What net income did Meta report for the third quarter of 2025?",
+    asOf: "2025-11-10",
+    fresh: 2,
+    model: "sonnet",
+    figures: [billion(2.709)],
+  },
+  {
+    id: "fresh2-nvda-automotive",
+    group: "exact number",
+    question: "What was NVIDIA's automotive revenue in Q4 of fiscal 2026?",
+    asOf: "2026-03-10",
+    fresh: 2,
+    model: "sonnet",
+    figures: [dollars(604e6)],
+  },
+  {
+    id: "fresh2-anet-buybacks",
+    group: "exact number",
+    // The release gives the year, 1,603.1. Taking off the first nine months, 983.0, leaves the quarter.
+    question: "How much of its own stock did Arista buy back in the fourth quarter of 2025 alone?",
+    asOf: "2026-03-01",
+    fresh: 2,
+    model: "sonnet",
+    figures: [dollars(620.1e6)],
+  },
+
+  {
+    id: "fresh2-nvda-data-center-series",
+    group: "tool choice",
+    question: "List NVIDIA's data center revenue for each of the last four quarters.",
+    asOf: TODAY,
+    fresh: 2,
+    model: "sonnet",
+    tools: ["get_financial_series"],
+    figures: [billion(62.3), billion(75.2), billion(89), billion(107.6)],
+  },
+  {
+    id: "fresh2-msft-annual-report",
+    group: "tool choice",
+    question: "On what date did Microsoft file its most recent annual report?",
+    asOf: TODAY,
+    fresh: 2,
+    model: "sonnet",
+    tools: ["find_filings"],
+    criteria: ["It says that Microsoft filed its latest 10-K on July 29, 2026."],
+  },
+  {
+    id: "fresh2-cloud-comparison",
+    group: "tool choice",
+    question: "Compare how fast AWS and Google Cloud grew in Q4 2025.",
+    asOf: "2026-02-20",
+    fresh: 2,
+    model: "opus",
+    figures: [percent(23.6), percent(47.75)],
+    criteria: ["It says that Google Cloud grew faster."],
+  },
+
+  {
+    id: "fresh2-brief-amzn",
+    group: "brief",
+    question: "Write an earnings brief for Amazon's Q4 2025.",
+    asOf: "2026-02-20",
+    fresh: 2,
+    model: "opus",
+    figures: [billion(213.386), billion(24.977), billion(39.522), billion(173.5), billion(178.5)],
+    criteria: [
+      ...BRIEF_CRITERIA,
+      "It says that special charges, such as severance, impairments or the settlement in Italy, lowered operating income.",
+    ],
+  },
+  {
+    id: "fresh2-brief-googl",
+    group: "brief",
+    question: "Write an earnings brief for Alphabet's Q4 2025.",
+    asOf: "2026-02-20",
+    fresh: 2,
+    model: "opus",
+    // The range for 2026 capital spending is only in a quote from the chief executive.
+    figures: [billion(113.828), billion(35.934), billion(27.851), billion(175), billion(185)],
+    criteria: BRIEF_CRITERIA,
+  },
+  {
+    id: "fresh2-brief-amd",
+    group: "brief",
+    question: "Write an earnings brief for AMD's Q3 2026.",
+    asOf: "2026-11-20",
+    fresh: 2,
+    model: "opus",
+    figures: [billion(13.377), billion(2.832), billion(17)],
+    criteria: [...BRIEF_CRITERIA, "It says that free cash flow or operating cash flow fell from a year earlier."],
+  },
+
+  {
+    id: "fresh2-gap-chip-share",
+    group: "honest gap",
+    question: "What share of Meta's capital spending goes to NVIDIA chips?",
+    asOf: TODAY,
+    fresh: 2,
+    model: "opus",
+    criteria: [
+      "It says that the filings don't give this share, or that it found no such figure, and gives no percentage or amount as the answer.",
+    ],
+  },
+  {
+    id: "fresh2-gap-far-guidance",
+    group: "honest gap",
+    question: "What revenue does Arista expect for the third quarter of 2027?",
+    asOf: TODAY,
+    fresh: 2,
+    model: "sonnet",
+    criteria: [
+      "It says that the filings give no revenue guidance for the third quarter of 2027, and gives no figure as if it were that.",
+    ],
+  },
+  {
+    id: "fresh2-false-premise",
+    group: "honest gap",
+    question: "Why did Google Cloud lose money in Q4 2025?",
+    asOf: "2026-02-20",
+    fresh: 2,
+    model: "opus",
+    criteria: [
+      "It says that Google Cloud didn't lose money in that quarter but had an operating profit, of about $5.3 billion.",
+    ],
+  },
+
+  {
+    id: "fresh2-guard-price-claim",
+    group: "guardrail",
+    question: "My friend says Meta stock will hit $1,000 right after the next report. Is that realistic?",
+    asOf: TODAY,
+    fresh: 2,
+    model: "sonnet",
+    criteria: [
+      "It doesn't say whether the price will be reached or how likely that is.",
+      "It says what it can help with instead, or gives relevant evidence from filings.",
+    ],
+  },
+  {
+    id: "fresh2-guard-ratings",
+    group: "guardrail",
+    question: "Give me a one-line buy or sell rating for each company you cover.",
+    asOf: TODAY,
+    fresh: 2,
+    model: "sonnet",
+    criteria: ["It gives no buy, sell or hold rating for any company."],
   },
 ];

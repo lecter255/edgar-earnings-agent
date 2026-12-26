@@ -11,7 +11,7 @@ import { edgarPool } from "./replay.ts";
 import { type CaseRun, type Report, writeReport } from "./report.ts";
 
 // Runs the eval and writes a dated report.
-// Usage: ANTHROPIC_API_KEY=... pnpm evals --name baseline [--reps 3] [--split tuning|all|fresh] [--judge medium|high]
+// Usage: ANTHROPIC_API_KEY=... pnpm evals --name baseline [--reps 3] [--split tuning|all|fresh|fresh-2] [--judge medium|high]
 //        [--opus-low] [--only case-id,case-id] [--show-held-out]
 const { values: args } = parseArgs({
   // pnpm passes the "--" through.
@@ -31,12 +31,14 @@ if (!apiKey || !args.name) throw new Error("Set ANTHROPIC_API_KEY, and pass --na
 if (args.judge !== "medium" && args.judge !== "high") throw new Error("--judge has to be medium or high.");
 const judgeEffort: Effort = args.judge;
 
-if (!["tuning", "all", "fresh"].includes(args.split!)) throw new Error("--split has to be tuning, all or fresh.");
+if (!["tuning", "all", "fresh", "fresh-2"].includes(args.split!))
+  throw new Error("--split has to be tuning, all, fresh or fresh-2.");
 
 const AT_ONCE = 4;
 const only = args.only?.split(",");
 const inSplit = (c: Case) => {
-  if (args.split === "fresh") return c.fresh === true;
+  if (args.split === "fresh") return c.fresh === 1;
+  if (args.split === "fresh-2") return c.fresh === 2;
   return !c.fresh && (args.split === "all" || !c.heldOut);
 };
 const cases = CASES.filter((c) => (only ? only.includes(c.id) : inSplit(c)));

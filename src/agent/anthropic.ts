@@ -57,6 +57,14 @@ function stopOf(message: BetaMessage): Turn["stop"] {
   }
 }
 
+/** Whether Anthropic refused a call because the credit or a spending limit is used up, or the key no longer works.
+ * Trying again soon won't help, unlike with a rate limit. */
+export function isOutOfCredit(error: unknown): boolean {
+  if (!(error instanceof Anthropic.APIError)) return false;
+  if (error.type === "billing_error" || [401, 402, 403].includes(error.status ?? 0)) return true;
+  return /usage limits|credit balance/i.test(error.message);
+}
+
 export function anthropicProvider(apiKey: string): Provider {
   const client = new Anthropic({ apiKey, maxRetries: 2 });
   return {

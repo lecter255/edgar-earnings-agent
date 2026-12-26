@@ -24,7 +24,7 @@ export const savedBrief = (ticker: Ticker) => json<SavedBrief>(`/briefs/${ticker
 export const filingFor = (ticker: string, quarter: number) =>
   json<FilingView>(`/api/filing?company=${ticker}&quarter=${quarter}`);
 
-/** Whether today's budget still has room for live questions. */
+/** Whether live questions are open. */
 export const isLive = () => json<{ live: boolean }>("/api/status").then(({ live }) => live);
 
 const TOKEN = "tiingo-token";

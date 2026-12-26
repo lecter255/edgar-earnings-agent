@@ -46,6 +46,19 @@ export const LIMITS = {
   requestBytes: 50_000,
 };
 
-/** What live runs may spend on Claude in a UTC day, unless DAILY_BUDGET_USD says otherwise. Saved briefs keep
- * working after it runs out. */
-export const DEFAULT_DAILY_BUDGET_USD = 1;
+/** What live runs may spend on Claude. Saved briefs keep working after it runs out. */
+export const BUDGET = {
+  /** For each UTC day, unless DAILY_BUDGET_USD says otherwise. */
+  dailyUsd: 10,
+  /** One amount for the whole time until December 28, 2026, 8 PM Pacific, so that the owner can try the app at length.
+   * One person may use all of it. */
+  testing: {
+    until: "2026-12-29T04:00:00Z",
+    period: "testing",
+    usd: 20,
+    visitorShare: 1,
+    runsPerVisitorPerHour: 40,
+  },
+  /** How long live questions stay closed after Anthropic says there's no credit left. Then one question tries again. */
+  pauseMs: 15 * 60_000,
+};
