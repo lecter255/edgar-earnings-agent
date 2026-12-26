@@ -76,7 +76,8 @@ function Pieces({ pieces, selected, openSource }: { pieces: Piece[] } & Pick<Pro
       lastPassage = source.url ?? "";
       return (
         <button key={key} type="button" className="passage" title={source.name} onClick={() => openSource(source)}>
-          {form ?? "Source"}
+          {form ??
+            source.ref.replace(/^[A-Z]+\.20(\d\d)Q(\d)\..*$|^.*$/, (_, year, q) => (q ? `Q${q} FY${year}` : "Source"))}
         </button>
       );
     }
