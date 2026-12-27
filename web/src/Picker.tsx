@@ -186,7 +186,7 @@ export function Picker({ ticker, name, choose }: Props) {
             {group("Exact ticker", exact)}
             {group("Saved briefs, checked by hand", checked)}
             {group("Saved briefs, best effort", written)}
-            {group("No brief yet", rest)}
+            {group("Other companies", rest)}
           </div>
           <p className="hint" role="status">
             {searching
@@ -196,7 +196,7 @@ export function Picker({ ticker, name, choose }: Props) {
                 : query && !options.length
                   ? `No U.S.-listed company matches “${typed.trim()}”.`
                   : rest.length
-                    ? "A company without a brief still has its tables and charts."
+                    ? "Tables and charts are free for any company. A new brief needs an access code."
                     : "Saved briefs are free to read. For any other U.S. company, type its name or ticker."}
           </p>
         </div>

@@ -22,7 +22,7 @@ test("a day is the owner's day", () => {
 });
 
 test("the page shows what is spent, what is left and what each run cost", async () => {
-  const html = await usagePage(usage).text();
+  const html = await usagePage(usage, []).text();
   for (const text of [
     "<mark>$1.23</mark> spent, $18.77 left",
     "until Dec 28, 8:00\u202fPM",
@@ -39,8 +39,18 @@ test("the page shows what is spent, what is left and what each run cost", async 
 
 test("spending over the budget leaves nothing, and an empty log is no table", async () => {
   const empty = { ...usage, budget: { ...usage.budget, spent: 21 }, before: { usd: 0, runs: 0 }, days: [], runs: [] };
-  const html = await usagePage(empty).text();
+  const html = await usagePage(empty, []).text();
   expect(html).toContain("$0.00 left");
   expect(html).toContain("No runs yet");
   expect(html).not.toContain("<table>");
+});
+
+test("each saved brief can be taken off the public list, or put back", async () => {
+  const html = await usagePage(usage, [
+    { ticker: "KO", name: "Coca-Cola", listed: true },
+    { ticker: "COST", name: "Costco <Wholesale>", listed: false },
+  ]).text();
+  expect(html).toContain('value="KO"><input type="hidden" name="listed" value="false">');
+  expect(html).toContain('value="COST"><input type="hidden" name="listed" value="true">');
+  expect(html).not.toContain("<Wholesale>");
 });

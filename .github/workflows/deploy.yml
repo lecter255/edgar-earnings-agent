@@ -72,7 +72,7 @@ jobs:
             curl -sS --fail "$SITE/api/page?company=$ticker" |
               jq -ce '{ticker, period: .filing.period, newer, brief: (.brief.result.citations | {matched, numbers}?)}'
           done
-          curl -sS --fail "$SITE/api/briefs" | jq -ce 'map(.ticker) | if length > 0 then . else false end'
+          curl -sS --fail "$SITE/api/briefs" | jq -e 'length > 0'
       - name: The usage page opens with the key, and never without it
         env:
           SITE_ACCESS_KEY: ${{ secrets.SITE_ACCESS_KEY }}
@@ -83,11 +83,6 @@ jobs:
           for part in 'spent, ' 'Since launch' 'By day' 'no details'; do
             grep -q "$part" "$RUNNER_TEMP/usage.html" || { echo "The usage page lacks: $part"; exit 1; }
           done
-      # Opening a page puts its brief on the list. These were written before there was one.
-      - name: Older saved briefs get onto the list
-        run: |
-          grep -oE '<b>[A-Z0-9-]+, new brief' "$RUNNER_TEMP/usage.html" | sed 's/<b>//; s/,.*//' | sort -u |
-            while read -r ticker; do curl -sS -o /dev/null --fail "$SITE/api/page?company=$ticker"; done
       - name: What costs money is closed without the code
         run: |
           refused() {

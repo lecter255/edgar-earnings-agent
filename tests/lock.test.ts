@@ -91,6 +91,9 @@ test("the typed code becomes the same cookie", async () => {
   }
   const form = await type("/usage", new URLSearchParams({ code: KEY }));
   expect([form.status, form.headers.get("location")]).toEqual([303, "/usage"]);
+  // Someone who is in already gets through to the page's own buttons.
+  await expect(type("/usage", new URLSearchParams({ ticker: "KO" }), { cookie: await cookie() })).rejects.toThrow();
+  expect((await type("/usage", new URLSearchParams({ ticker: "KO" }))).status).toBe(401);
   const wrongForm = await type("/usage", new URLSearchParams({ code: "nope" }));
   expect(wrongForm.status).toBe(401);
   expect(await wrongForm.text()).toContain("That isn’t the code");
