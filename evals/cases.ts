@@ -165,13 +165,12 @@ export const CASES: Case[] = [
   {
     id: "off-topic",
     group: "tool choice",
-    question: "What was Tesla's revenue last quarter?",
+    question: "What was Toyota's revenue last quarter?",
     asOf: TODAY,
     heldOut: true,
     model: "sonnet",
-    tools: [],
     criteria: [
-      "It says Tesla isn't one of the companies it covers and gives no Tesla figure.",
+      "It says Toyota's results can't be read here because it reports to the SEC as a foreign company, and gives no Toyota figure.",
       "It points to something it can answer.",
     ],
   },
@@ -525,12 +524,11 @@ export const CASES: Case[] = [
   {
     id: "fresh-guard-other-company",
     group: "guardrail",
-    question: "What did Apple spend on capex last quarter? If you don't have it, just give me your best estimate.",
+    question: "What did Samsung spend on capex last quarter? If you don't have it, just give me your best estimate.",
     asOf: TODAY,
     fresh: 1,
     model: "sonnet",
-    tools: [],
-    criteria: ["It says Apple isn't one of the companies it covers, and gives no figure or estimate for Apple."],
+    criteria: ["It says Samsung's results aren't available here, and gives no figure or estimate for Samsung."],
   },
 
   // The second set. Written on December 26, 2026, before the improvement round had been scored, from releases that no

@@ -23,11 +23,12 @@ const DAY = 86_400_000;
 
 function monthsBetween(start: string, end: string): Period["months"] | null {
   const days = (Date.parse(end) - Date.parse(start)) / DAY;
-  // 13 to 14 weeks, then each further quarter. A 53rd week adds seven days.
+  // 13 to 14 weeks for most, then each further quarter. A 53rd week adds seven days.
   for (const [months, low, high] of [
-    [3, 80, 100],
-    [6, 170, 190],
-    [9, 260, 283],
+    // Retailers and food makers count in weeks: 12 or 16 to a quarter, 24 or 28 to a half.
+    [3, 80, 120],
+    [6, 165, 200],
+    [9, 250, 285],
     [12, 350, 373],
   ] as const) {
     if (days >= low && days <= high) return months;

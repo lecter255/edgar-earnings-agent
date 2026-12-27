@@ -8,6 +8,7 @@ import { openingMessage } from "../agent/prompt.ts";
 import type { Entry } from "../agent/provider.ts";
 import { nextRoute, type Route } from "../agent/router.ts";
 import { mcpToolbox } from "../agent/tools.ts";
+import { isClean } from "../app/saved.ts";
 import { LIMITS } from "../config.ts";
 import type { Permission } from "./budget.ts";
 import type { Env } from "./env.ts";
@@ -30,6 +31,8 @@ interface Asked {
   visitor: string;
   /** The company and quarter on the reader's page. */
   reading?: string;
+  /** Set for a brief that other readers of this company's page should get too. */
+  keepAs?: { ticker: string; period: string };
   /** The reader's own Tiingo token, for share prices. Passed on, and never saved. */
   marketToken?: string;
 }
@@ -117,7 +120,7 @@ export class Conversation extends DurableObject<Env> {
   }
 
   private async answer(
-    { question, visitor, marketToken }: Asked,
+    { question, visitor, marketToken, keepAs }: Asked,
     message: string,
     saved: Saved | null,
     emit: (event: RunEvent) => void,
@@ -154,6 +157,14 @@ export class Conversation extends DurableObject<Env> {
         questions: (saved?.questions ?? 0) + 1,
       } satisfies Saved);
       await this.ctx.storage.setAlarm(Date.now() + KEEP_FOR_MS);
+      // Never one from the middle of a conversation, which can lean on what the reader said, or one with prices, which
+      // Tiingo doesn't allow passing on.
+      if (keepAs && !saved && !marketToken && isClean(result))
+        await this.env.COMPANY.getByName(keepAs.ticker).keepBrief(keepAs.period, {
+          savedOn: today(),
+          question,
+          result,
+        });
       emit({ type: "done", result });
     } finally {
       await client.close();

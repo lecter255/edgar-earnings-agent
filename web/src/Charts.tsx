@@ -352,7 +352,7 @@ export function Charts({
             width="narrow"
             title={growth.title}
             takeaway={say.growth(growth.points)}
-            link="Segment results"
+            link={growth.title === "Revenue growth" ? "Income statement" : "Segment results"}
             open={() => openTab(growth.title === "Revenue growth" ? "income" : "segments")}
           >
             <Growth series={growth.points} />
@@ -361,7 +361,7 @@ export function Charts({
         {cashAgainstCapex.length > 1 && (
           <Card
             width="wide"
-            title="Can it afford the buildout?"
+            title={filing.bestEffort ? "Does cash cover investment?" : "Can it afford the buildout?"}
             takeaway={say.pairs(cashAgainstCapex)}
             link="Cash flow statement"
             open={() => openTab("cashflow")}

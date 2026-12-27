@@ -8,6 +8,8 @@ import type { Turn } from "./turn.ts";
 interface Props {
   ref: Ref<HTMLElement>;
   name: string;
+  /** True for a company nobody has checked by hand. */
+  isNew: boolean;
   filing: FilingView | null;
   turns: Turn[];
   problem: string | null;
@@ -18,7 +20,8 @@ interface Props {
   changeToken: (token: string | null) => void;
   selected: string | null;
   openSource: (source: Source) => void;
-  send: (question: string, isBrief: boolean) => void;
+  send: (question: string) => void;
+  writeBrief: () => void;
 }
 
 const longDate = (iso: string) =>
@@ -80,7 +83,9 @@ function Pieces({ pieces, selected, openSource }: { pieces: Piece[] } & Pick<Pro
       return (
         <button key={key} type="button" className="passage" title={source.name} onClick={() => openSource(source)}>
           {form ??
-            source.ref.replace(/^[A-Z]+\.20(\d\d)Q(\d)\..*$|^.*$/, (_, year, q) => (q ? `Q${q} FY${year}` : "Source"))}
+            source.ref.replace(/^[A-Z0-9-]+\.20(\d\d)Q(\d)\..*$|^.*$/, (_, year, q) =>
+              q ? `Q${q} FY${year}` : "Source",
+            )}
         </button>
       );
     }
@@ -175,7 +180,10 @@ function Answer({
   filing,
   selected,
   openSource,
-}: { turn: Turn } & Omit<Props, "ref" | "turns" | "send" | "name" | "problem" | "live" | "hasPrices" | "changeToken">) {
+}: { turn: Turn } & Omit<
+  Props,
+  "ref" | "turns" | "isNew" | "send" | "writeBrief" | "name" | "problem" | "live" | "hasPrices" | "changeToken"
+>) {
   const { text, sources, isBrief, status } = turn;
   const blocks = useMemo(() => readAnswer(text, sources, isBrief), [text, sources, isBrief]);
   const noGuidance = isBrief && filing !== null && !filing.guidance.now.length;
@@ -291,16 +299,21 @@ function Prices({ hasPrices, changeToken }: Pick<Props, "hasPrices" | "changeTok
 
 function AskBox({
   name,
+  bestEffort,
   busy,
   send,
   hasPrices,
   changeToken,
-}: { name: string; busy: boolean; send: (question: string) => void } & Pick<Props, "hasPrices" | "changeToken">) {
+}: { name: string; bestEffort: boolean; busy: boolean; send: (question: string) => void } & Pick<
+  Props,
+  "hasPrices" | "changeToken"
+>) {
   const id = useId();
   const [question, setQuestion] = useState("");
   const ideas = [
-    "Why did capital spending change?",
-    "Is cash flow keeping up with it?",
+    ...(bestEffort
+      ? ["Why did revenue change?", "What are the main risks?"]
+      : ["Why did capital spending change?", "Is cash flow keeping up with it?"]),
     ...(hasPrices ? ["Give me a market read"] : []),
   ];
   const submit = (text: string) => {
@@ -353,6 +366,7 @@ function AskBox({
 export function Brief({
   ref,
   name,
+  isNew,
   filing,
   turns,
   problem,
@@ -362,6 +376,7 @@ export function Brief({
   selected,
   openSource,
   send,
+  writeBrief,
 }: Props) {
   const busy = turns.at(-1)?.status === "running";
   const last = useRef<HTMLElement>(null);
@@ -374,20 +389,36 @@ export function Brief({
       {filing && (
         <p className="meta">
           <span>
-            {name}, quarter ended {longDate(filing.periodEnd)}
+            {name}, {filing.periodEnd ? `quarter ended ${longDate(filing.periodEnd)}` : filing.period}
           </span>
-          <button
-            type="button"
-            className="link"
-            disabled={busy || !live}
-            onClick={() => send(`Write an earnings brief for ${name}’s ${filing.period}.`, true)}
-          >
-            Write it again, live
-          </button>
+          {turns.length > 0 && (
+            <button type="button" className="link" disabled={busy || !live} onClick={writeBrief}>
+              Write it again, live
+            </button>
+          )}
         </p>
       )}
       {problem && <p role="alert">{problem}</p>}
-      {!turns.length && !problem && <div className="loading" role="status" aria-label="Loading the brief" />}
+      {!turns.length && !filing && !problem && (
+        <div className="loading" role="status" aria-label="Loading the brief">
+          {isNew && <p>Reading {name}’s filings at the SEC. The first time takes a few seconds.</p>}
+        </div>
+      )}
+      {!turns.length && filing && (
+        <div className="first-brief">
+          <h1>No brief for this quarter yet</h1>
+          <p>
+            {live
+              ? "The tables and charts are ready. An agent can read the filings and write the brief in about a minute. It’s then saved for the next reader."
+              : "The tables and charts are ready. Live briefs are closed for now, so this one can’t be written yet."}
+          </p>
+          {live && (
+            <button type="button" onClick={writeBrief}>
+              Write the brief
+            </button>
+          )}
+        </div>
+      )}
       {turns.map((turn, i) => (
         <article key={i} ref={i === turns.length - 1 ? last : undefined} className="turn">
           {!turn.isBrief && <h2 className="question">{turn.question}</h2>}
@@ -399,7 +430,8 @@ export function Brief({
           <AskBox
             name={name}
             busy={busy}
-            send={(question) => send(question, false)}
+            bestEffort={isNew}
+            send={send}
             hasPrices={hasPrices}
             changeToken={changeToken}
           />

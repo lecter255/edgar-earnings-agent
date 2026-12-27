@@ -64,6 +64,7 @@ function Table({ tab, citedRows, selectedRow }: { tab: TableTab; citedRows: Set<
                 <th scope="row">
                   {row.label}
                   {row.calculated && <sup title="Calculated from the filing">c</sup>}
+                  {row.tagged && <sup title="From what the company tagged for the SEC">t</sup>}
                   {row.older && <sup title="The year-ago figure is from the release a year earlier">e</sup>}
                 </th>
                 <td>{row.now}</td>
@@ -78,6 +79,8 @@ function Table({ tab, citedRows, selectedRow }: { tab: TableTab; citedRows: Set<
         {tab.rows.some((row) => row.calculated) ? "Rows marked c and the Change column are" : "The Change column is"}{" "}
         calculated in code from the filing.
         {tab.rows.some((row) => row.older) && " Year-ago figures in rows marked e are from the release a year earlier."}{" "}
+        {tab.rows.some((row) => row.tagged) &&
+          "Rows marked t are what the company tagged for the SEC in its quarterly or annual report. "}
         Everything else is as filed.
       </p>
     </>
@@ -115,8 +118,8 @@ function Guidance({
         <div className="not-filed">
           <b>Not in filings</b>
           <p>
-            The press release has no guidance figures.{" "}
-            {note ?? "Guidance given on the earnings call isn’t filed with the SEC."}
+            The {filing.bestEffort && filing.form !== "8-K" ? `Form ${filing.form}` : "press release"} has no guidance
+            figures. {note ?? "Guidance given on the earnings call isn’t filed with the SEC."}
           </p>
         </div>
       )}
@@ -237,7 +240,7 @@ export function Filing({ ref, filing, home, tab, setTab, cited, selected, goHome
           <span>
             {filing === home ? (
               <>
-                <b className="not-on-phone">Form 8-K, Exhibit 99.1.</b>
+                <b className="not-on-phone">{filing.bestEffort ? `Form ${filing.form}.` : "Form 8-K, Exhibit 99.1."}</b>
                 <b className="on-phone">
                   {filing.company}, {filing.period}.
                 </b>{" "}
@@ -285,7 +288,11 @@ export function Filing({ ref, filing, home, tab, setTab, cited, selected, goHome
           ) : (
             <div className="not-filed">
               <b>Not in this filing</b>
-              <p>This release doesn’t include that table.</p>
+              <p>
+                {filing.bestEffort
+                  ? "The app couldn’t find that table in this company’s filing."
+                  : "This release doesn’t include that table."}
+              </p>
             </div>
           )}
         </div>

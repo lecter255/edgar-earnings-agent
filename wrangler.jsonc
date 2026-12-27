@@ -14,6 +14,7 @@
   "durable_objects": {
     "bindings": [
       { "name": "COMPANY", "class_name": "CompanyFilings" },
+      { "name": "DIRECTORY", "class_name": "Directory" },
       { "name": "SEC_GATE", "class_name": "SecGate" },
       { "name": "MCP", "class_name": "McpEndpoint" },
       { "name": "CONVERSATION", "class_name": "Conversation" },
@@ -26,6 +27,7 @@
       "tag": "v2",
       "deleted_classes": ["CpuProbe"],
       "new_sqlite_classes": ["CompanyFilings", "SecGate", "McpEndpoint", "Conversation", "Budget"]
-    }
+    },
+    { "tag": "v3", "new_sqlite_classes": ["Directory"] }
   ]
 }

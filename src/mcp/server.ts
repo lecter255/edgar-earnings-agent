@@ -1,9 +1,11 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { MARKET_TOOL } from "../market/context.ts";
 import { SecError } from "../sec/client.ts";
+import { COMPANIES } from "../sec/companies.ts";
+import { NoPage } from "../sec/directory.ts";
 import { type EdgarFor, runTool, TOOLS, ToolError, type ToolName } from "../tools/tools.ts";
 
-const INSTRUCTIONS = `Reads SEC filings for seven companies in the AI spending cycle: Microsoft, Alphabet, Amazon, Meta, NVIDIA, AMD and Arista.
+const INSTRUCTIONS = `Reads SEC filings for U.S. public companies. The readings for ${COMPANIES.map((c) => c.name).join(", ")} were checked by hand. Any other company that files 10-Qs is best effort, and its results say how well they could be confirmed.
 Start with get_earnings_release for a quarter's numbers. Every figure has a ref and a source_url, so cite those. Figures and changes are already computed, so quote them instead of recalculating.
 Fiscal calendars differ: Microsoft's year ends in June and NVIDIA's in January.`;
 
@@ -17,7 +19,7 @@ export const localRunner =
 
 /** What a caller sees when a tool fails: something they can act on, and never an internal error's text. */
 export function errorText(error: unknown): string {
-  if (error instanceof ToolError || error instanceof SecError) return error.message;
+  if (error instanceof ToolError || error instanceof NoPage || error instanceof SecError) return error.message;
   console.error("tool failed", error);
   return "This tool failed unexpectedly. Try again, or answer without it and say what’s missing.";
 }

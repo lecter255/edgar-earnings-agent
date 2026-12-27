@@ -45,7 +45,7 @@ async function prices(ticker: string, token: string): Promise<Day[]> {
 const signed = (value: number) => `${value >= 0 ? "+" : ""}${value.toFixed(1)}%`;
 
 /** Everything is worked out here, so that the model only has to explain it. */
-export function describeMarket({ ticker, name }: Company, days: Day[], reports: string[]) {
+export function describeMarket({ ticker, name }: Pick<Company, "name" | "ticker">, days: Day[], reports: string[]) {
   const last = days.at(-1);
   if (!last) throw new ToolError(`Tiingo has no prices for ${name}.`);
   const ref = (id: string) => `${ticker}.market.${id}`;
@@ -97,6 +97,6 @@ export function describeMarket({ ticker, name }: Company, days: Day[], reports: 
   };
 }
 
-export async function marketContext(company: Company, token: string, reports: string[]) {
+export async function marketContext(company: Pick<Company, "name" | "ticker">, token: string, reports: string[]) {
   return describeMarket(company, await prices(company.ticker, token), reports);
 }
