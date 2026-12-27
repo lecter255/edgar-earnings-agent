@@ -24,7 +24,7 @@ flowchart LR
 1. **Tools.** An MCP server with four read-only tools: find filings, read an earnings release, get a metric over time, and read a section of a 10-K or 10-Q. A fifth reads share prices for people who bring their own token. The web app's agent and outside clients use the same server.
 2. **Parser.** Earnings releases are HTML tables made for people. The parser reads the figures, works out missing quarters from year-to-date totals, and computes changes, margins and free cash flow. The model never does arithmetic.
 3. **Any other company.** The nine have reading rules of their own. The rest share one general set, and code compares each whole-company figure with what the company itself tagged for the SEC. A figure that disagrees is replaced by the tagged one, one with nothing to compare is marked, and a missing one is shown as missing. The page says how many matched.
-4. **Agent loop.** Written directly on the Claude API, without a framework. A rule-based router sends lookups to the latest Claude Sonnet and analysis to the latest Claude Opus. Runs have limits on tool rounds, time and cost.
+4. **Agent loop.** Written directly on the Claude API, without a framework. The latest Claude Opus writes a brief at high effort, once for each company and quarter, and every later reader gets the same one. Follow-up questions go to Opus at low effort. Before that, the latest Claude Haiku turns away questions that have nothing to do with the company, for a small part of a cent. Runs have limits on tool rounds, time and cost.
 5. **Citations.** The model marks each figure with the ref the tool gave it. Code then checks every number in the answer against that source, and the page turns it into a link to the printed row.
 6. **Hosting.** Cloudflare Workers. The loop, the parser and the MCP server run in Durable Objects.
 
@@ -71,7 +71,9 @@ After tuning had ended, 18 fresh questions were written and asked once. 46 of 54
 
 The round fixed what it was meant to fix. The overall score didn't move, because new questions find new gaps. Two of those are fixed since: the agent now gets the one-time charges that a release calls out, and can cite a filing in a list. So expect about 5 in 6 answers to pass every check, and the usual failure to be a missing link and not a wrong figure. No run in either set got a figure wrong.
 
-A full brief takes about 26 seconds and costs about $0.20. A lookup takes about 3 seconds and costs about $0.01.
+A full brief takes about 26 seconds and costs about $0.20.
+
+These scores are from before December 27, when follow-ups moved to Opus at low effort. Until then, lookups went to Claude Sonnet and analysis to Opus at high effort. The new setting was already tested on the same 28 questions and passed 79 of 84. With it, a lookup takes about 3 seconds and costs about $0.02.
 
 All of these questions are about the first seven companies. Apple, Palantir and the best-effort companies came later and haven't been through the evals. Their figures are tested against the SEC's data.
 

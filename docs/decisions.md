@@ -36,14 +36,13 @@ It began with seven, the big cloud spenders and their main suppliers. Apple and 
 **Why.** The loop is where limits, retries, tracing and streaming live, and this project exists to show them. Managed Agents would be the better pick for a product that needs long sessions or a sandbox. This one needs neither.
 **What would change it.** Runs longer than a few minutes, or tools that need a file system.
 
-### 6. A router made of rules
+### 6. High effort once, low effort after that
 
-**Choice.** Lookups go to the latest Sonnet at medium effort. Analysis goes to the latest Opus at high effort. A few word patterns decide.
-**Alternatives.** A small model as router, or one model for everything.
-**Why.** Rules cost nothing, add no delay and can be explained in one sentence.
-**Check.** The evals compared this with Opus at low effort for everything. Both passed about the same number of runs, 77 and 79 of 84. Routing cost about 20% less. High effort for briefs showed no gain on these checks. In a blind comparison of 15 pairs it explained the quarter better in 8 and worse in 2, for one cent and four seconds more, so briefs keep it.
-**What would change it.** A larger comparison that doesn't show that lead, or a low-effort model that matches it.
-**Detail.** A conversation can move up to Opus but never down. Changing models drops the prompt cache, and the smaller model can't read the larger one's reasoning.
+**Choice.** Opus writes a brief at high effort. Every follow-up goes to Opus at low effort.
+**Alternatives.** The first version had word patterns that sent lookups to Sonnet and analysis to Opus at high effort.
+**Why.** A brief is paid for once and read by everyone. A follow-up is paid for each time and read by one person. The router could also pick high effort for a follow-up, because of one word in it.
+**Check.** The evals compared the router with Opus at low effort for everything. Both passed about the same number of runs, 77 and 79 of 84. A lookup costs more this way, about $0.02 against $0.01, and an analysis costs less. High effort for briefs showed no gain on these checks. In a blind comparison of 15 pairs it explained the quarter better in 8 and worse in 2, for one cent and four seconds more, so briefs keep it.
+**What would change it.** Many plain lookups. Then Sonnet would be worth having back for those.
 
 ### 7. Pinned model IDs
 
@@ -90,7 +89,7 @@ The budget can be larger than the credit left at Anthropic. If Anthropic refuses
 
 ### 14. Follow-ups carry the page, not the saved brief
 
-A saved brief isn't a live conversation, and the API rejects edited history. The agent is told which company and quarter is open. If the reader asks about that brief, it looks the figures up again.
+A saved brief isn't a live conversation, and the API rejects edited history. The agent is told which company and quarter is open. If the reader asks about that brief, it looks the figures up again. The same goes for a reader who has just watched a brief being written: carrying the whole run along at another effort would mean paying for all of it again.
 
 ## Product
 
@@ -153,4 +152,20 @@ They run every time, but their failures aren't looked at while the agent is bein
 **Business lines** have no tags to compare with here, so they're shown only when they add up to total revenue.
 **Check.** About 140 companies were tried, half of them picked at random. For those that file 10-Qs, nearly every main figure matched or was filled in from the tags.
 **Limits.** Foreign companies and funds get a plain reason instead of a page. When a release can't be read, the 10-Q stands in, which has no guidance.
-**Cost.** Tables and charts use no model. A brief is written when a reader picks the company, and kept for everyone after that, so each company's quarter is usually paid for once.
+**Cost.** Tables and charts use no model. A brief is written when a reader picks the company, and kept for everyone after that, so each company's quarter is paid for once.
+
+### 25. Nobody pays twice for the same brief
+
+**Choice.** A saved brief can't be written again, from the page or through the API. The object that holds a company's filings also decides who writes its brief. If two readers ask at once, the second waits and gets the first one's. If a reader leaves, the run goes on and the brief is kept.
+**Alternatives.** The first version let any reader have a brief written again, and kept the better one.
+**Why.** Briefs are the most expensive thing here, and a second one tells a reader little that the first didn't.
+**Details.** The quarter comes from the filings and not from the request, which could name any number of old quarters. A brief is kept even if a few of its numbers don't match their source, because the page tells every reader how many do. One that was cut off isn't kept, and after two such tries in a day the page says so and stops trying. A new parser doesn't throw kept briefs away.
+**Limit.** A weak brief stays until the next quarter, unless a person removes it.
+
+### 26. A small model at the door
+
+**Choice.** Claude Haiku reads each follow-up first and says whether it's about the company, its industry or a finance term. If not, the reader gets a fixed reply, and Opus never sees the question.
+**Alternatives.** Leave it to the agent's own instructions, or a list of words.
+**Why.** The agent already declined such questions, but it has to read all of its instructions and tools to do so. A list of words can't tell "Does weather affect their sales?" from "What's the weather?"
+**Check.** `pnpm topic` tries 26 questions that belong and 16 that don't.
+**Limit.** It leans towards yes, so some odd questions get through. The agent's own instructions are behind it. If the check fails, the question goes through too.

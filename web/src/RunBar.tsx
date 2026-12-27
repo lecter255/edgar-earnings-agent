@@ -48,7 +48,7 @@ function Trace({ steps, reason }: { steps: Step[]; reason: string | null }) {
     <ol className="trace">
       {reason && (
         <li>
-          <span>Router</span>
+          <span>Setting</span>
           <span>This question {reason}, which decides the model and the effort.</span>
         </li>
       )}

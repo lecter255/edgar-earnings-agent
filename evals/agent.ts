@@ -3,7 +3,7 @@ import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { anthropicProvider } from "../src/agent/anthropic.ts";
 import { type RunEvent, type RunResult, runAgent } from "../src/agent/loop.ts";
 import { openingMessage } from "../src/agent/prompt.ts";
-import { type Route, route as routeFor } from "../src/agent/router.ts";
+import { FOLLOW_UP, type Route } from "../src/agent/router.ts";
 import { mcpToolbox } from "../src/agent/tools.ts";
 import { createMcpServer, localRunner } from "../src/mcp/server.ts";
 import type { SecClient } from "../src/sec/client.ts";
@@ -27,7 +27,7 @@ export async function askAgent(
   openCompany: EdgarFor,
   question: string,
   asOf: string,
-  { route = routeFor(question), apiKey }: { route?: Route; apiKey: string },
+  { route = FOLLOW_UP, apiKey }: { route?: Route; apiKey: string },
 ): Promise<AgentRun> {
   const [ours, theirs] = InMemoryTransport.createLinkedPair();
   const client = new Client({ name: "evals", version: "1.0.0" });

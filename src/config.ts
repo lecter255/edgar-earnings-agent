@@ -1,6 +1,6 @@
 /** The numbers and model choices someone might want to change, in one place. */
 
-export type ModelId = "opus" | "sonnet";
+export type ModelId = "opus" | "haiku";
 export type Effort = "low" | "medium" | "high";
 
 export interface Model {
@@ -17,10 +17,10 @@ export const MODELS: Record<ModelId, Model> = {
     name: "Claude Opus 5.6",
     price: { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 },
   },
-  sonnet: {
-    id: "claude-sonnet-5-6",
-    name: "Claude Sonnet 5.6",
-    price: { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 },
+  haiku: {
+    id: "claude-haiku-5-5",
+    name: "Claude Haiku 5.5",
+    price: { input: 0.1, output: 0.5, cacheRead: 0.01, cacheWrite: 0.125 },
   },
 };
 
@@ -36,6 +36,8 @@ export const LIMITS = {
   questionLength: 600,
   questionsPerConversation: 6,
   runsPerVisitorPerHour: 10,
+  /** How often a brief that came out unusable may be tried again in a day. Everyone's tries count together. */
+  briefTriesPerDay: 2,
   /** The most of a day's budget that one visitor can use. */
   visitorShare: 0.5,
   mcpRequestsPerVisitorPerMinute: 30,

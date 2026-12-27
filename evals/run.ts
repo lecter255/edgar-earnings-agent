@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import Anthropic from "@anthropic-ai/sdk";
+import { BRIEF, FOLLOW_UP } from "../src/agent/router.ts";
 import { type Effort, MODELS } from "../src/config.ts";
 import { type AgentRun, askAgent, secForEvals } from "./agent.ts";
 import { CASES, type Case } from "./cases.ts";
@@ -57,11 +58,11 @@ async function runCase(wanted: Case, rep: number): Promise<CaseRun> {
   try {
     const run = await askAgent(openCompany, wanted.question, wanted.asOf, {
       apiKey: apiKey!,
-      ...(args["opus-low"] ? { route: { model: "opus", effort: "low", reason: "one setting for everything" } } : {}),
+      route: wanted.group === "brief" && !args["opus-low"] ? BRIEF : FOLLOW_UP,
     });
     const evidence = evidenceOf(run);
     writeFileSync(join(evidenceDir, `${wanted.id}-${rep}.txt`), `${run.result.answer}\n\n=====\n\n${evidence}`);
-    const checks: Check[] = codeChecks(wanted, run, args["opus-low"]!);
+    const checks: Check[] = codeChecks(wanted, run);
     let judgeCostUsd = 0;
     if (wanted.criteria) {
       const { question, criteria } = wanted;
@@ -144,8 +145,10 @@ async function checkJudge(): Promise<Report["judgeCheck"]> {
 const report: Report = {
   name: args.name,
   date: new Date().toISOString().slice(0, 10),
-  setup: args["opus-low"] ? `${MODELS.opus.name} at low effort for everything` : "The app's own routing",
-  models: { opus: MODELS.opus.id, sonnet: MODELS.sonnet.id },
+  setup: args["opus-low"]
+    ? `${MODELS.opus.name} at low effort for everything`
+    : "The app's own settings: high effort for briefs, low for other questions",
+  models: { opus: MODELS.opus.id },
   judge: `${MODELS.opus.id}, ${judgeEffort} effort`,
   reps: Number(args.reps),
   heldOutShown: args["show-held-out"]!,

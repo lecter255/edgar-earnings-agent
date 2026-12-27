@@ -145,18 +145,10 @@ function Company({
     if (busy || !home) return;
     const control = new AbortController();
     running.current = control;
-    // A brief written live starts over, so its follow-ups build on it and not on the saved one.
-    const before = { turns, conversation: conversationId.current };
-    if (isBrief) conversationId.current = crypto.randomUUID();
     setProblem(null);
     const earlier = isBrief ? [] : turns.flatMap((turn) => turn.sources);
     const turn = newTurn(question, isBrief, earlier);
     setTurns((all) => (isBrief ? [turn] : [...all, turn]));
-    if (isBrief) {
-      setOther(null);
-      setSelected(null);
-      scrollTo(0, 0);
-    }
     const change = (update: (turn: Turn) => Turn) =>
       setTurns((all) => all.map((t, i) => (i === all.length - 1 ? update(t) : t)));
     try {
@@ -177,9 +169,7 @@ function Company({
       const message = error instanceof Error ? error.message : "Something went wrong. Try again.";
       isLive().then(setLive, () => {});
       if (isBrief) {
-        // A failed rewrite shouldn't cost the reader the brief they had.
-        conversationId.current = before.conversation;
-        setTurns(before.turns);
+        setTurns([]);
         setProblem(message);
       } else change((t) => ({ ...t, status: "failed", error: message }));
     }

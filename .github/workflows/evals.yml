@@ -7,7 +7,7 @@ on:
       command:
         description: What to run
         type: choice
-        options: [evals, compare, demos, market]
+        options: [evals, topic, compare, demos, market]
         default: evals
       args:
         description: 'Arguments, such as "--name baseline --reps 3"'

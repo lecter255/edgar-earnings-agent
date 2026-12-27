@@ -75,7 +75,14 @@ export function withEvent(turn: Turn, event: RunEvent): Turn {
     case "text_was_progress":
       return { ...turn, text: "", note: turn.text };
     case "done":
-      return { ...turn, status: "done", text: event.result.answer, result: event.result };
+      return {
+        ...turn,
+        status: "done",
+        text: event.result.answer,
+        sources: event.savedOn ? event.result.sources : turn.sources,
+        result: event.result,
+        savedOn: event.savedOn ?? null,
+      };
     case "error":
       return { ...turn, status: "failed", error: event.message };
   }

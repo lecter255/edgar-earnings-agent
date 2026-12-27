@@ -1,5 +1,6 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { BRIEF } from "../src/agent/router.ts";
 import { charts } from "../src/app/charts.ts";
 import { filingView } from "../src/app/filing.ts";
 import { briefQuestion, isClean, type SavedBrief } from "../src/app/saved.ts";
@@ -33,7 +34,7 @@ for (const company of companies) {
   if (!filing || !drawn) throw new Error(`No release for ${company.name}`);
   const question = briefQuestion(company.name, filing.period);
   for (let attempt = 1; ; attempt++) {
-    const { result } = await askAgent(openCompany, question, today, { apiKey });
+    const { result } = await askAgent(openCompany, question, today, { route: BRIEF, apiKey });
     const { citations, trace } = result;
     console.log(
       `${company.ticker} attempt ${attempt}: ${citations.matched} of ${citations.numbers} numbers match, $${trace.costUsd.toFixed(3)}`,

@@ -1,7 +1,8 @@
 import { DurableObject } from "cloudflare:workers";
 import { type Charts, charts } from "../app/charts.ts";
 import { type FilingView, filingView } from "../app/filing.ts";
-import { type CompanyPage, keepingScore } from "../app/saved.ts";
+import type { CompanyPage } from "../app/saved.ts";
+import { LIMITS } from "../config.ts";
 import { errorText } from "../mcp/server.ts";
 import { COMPANIES } from "../sec/companies.ts";
 import { type About, describeCompany, NoPage, unknownCompany } from "../sec/directory.ts";
@@ -15,7 +16,21 @@ import { sqliteStore } from "./sqlite-store.ts";
 /** Class names and custom errors don't survive a call between Durable Objects, so failures travel as data. */
 export type Outcome = { ok: true; json: string } | { ok: false; message: string; noPage: boolean };
 
-const briefKey = (period: string) => `${PARSER}/brief/${period}`;
+type KeptBrief = NonNullable<CompanyPage["brief"]>;
+
+/** What someone who wants this quarter's brief should do. */
+export type BriefClaim =
+  | { state: "kept"; brief: KeptBrief }
+  /** Nobody has written it, and now it's theirs to write. */
+  | { state: "yours"; period: string }
+  | { state: "being written" }
+  | { state: "gave up" };
+
+/** Without the parser's version, because a new parser is no reason to pay for the same brief again. */
+const briefKey = (period: string) => `brief/${period}`;
+
+/** A writer that was cut off never says so. After this long, someone else may write. */
+const CLAIM_MS = LIMITS.runMs + 30_000;
 
 /** How long to trust what the SEC says about a company, such as when its fiscal year ends. */
 const ABOUT_FRESH_MS = 7 * 86_400_000;
@@ -33,7 +48,13 @@ export class CompanyFilings extends DurableObject<Env> {
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
-    ctx.storage.sql.exec("DELETE FROM entries WHERE key NOT LIKE ?", `${PARSER}/%`);
+    const { sql } = ctx.storage;
+    // Briefs used to be kept under the parser's version.
+    sql.exec("UPDATE OR REPLACE entries SET key = substr(key, instr(key, '/') + 1) WHERE key LIKE 'p%/brief/%'");
+    sql.exec("DELETE FROM entries WHERE key NOT LIKE ? AND key NOT LIKE 'brief/%'", `${PARSER}/%`);
+    sql.exec(
+      "CREATE TABLE IF NOT EXISTS claims (period TEXT PRIMARY KEY, until INTEGER NOT NULL, tries INTEGER NOT NULL, first_try INTEGER NOT NULL)",
+    );
   }
 
   private edgar(): Promise<Edgar> {
@@ -90,15 +111,57 @@ export class CompanyFilings extends DurableObject<Env> {
       const filing = await filingView(edgar);
       const drawn = filing && (await charts(edgar, filing.quarter));
       if (!filing || !drawn) throw nothingToRead(edgar.company.name, edgar.company.cik);
-      const brief = await this.store.get<CompanyPage["brief"]>(briefKey(filing.period));
+      const brief = await this.store.get<KeptBrief>(briefKey(filing.period));
       return { ticker: edgar.company.ticker, filing, charts: drawn, brief: brief?.value ?? null };
     });
   }
 
-  /** Keeps a live brief for the next reader, so each company's quarter is paid for once. */
-  async keepBrief(period: string, brief: NonNullable<CompanyPage["brief"]>): Promise<void> {
-    const kept = await this.store.get<NonNullable<CompanyPage["brief"]>>(briefKey(period));
-    if (kept && (keepingScore(kept.value.result) ?? 0) > (keepingScore(brief.result) ?? 0)) return;
+  /** Decides who writes the newest quarter's brief, so that two readers who ask at once don't both pay for it.
+   * The quarter comes from the filings and not from the request, which could name any number of old ones. */
+  claimBrief(): Promise<Outcome> {
+    return this.outcome(async (): Promise<BriefClaim> => {
+      const edgar = await this.edgar();
+      const filing = await filingView(edgar);
+      if (!filing) throw nothingToRead(edgar.company.name, edgar.company.cik);
+      const { period } = filing;
+      const kept = await this.store.get<KeptBrief>(briefKey(period));
+      if (kept) return { state: "kept", brief: kept.value };
+      return this.claim(period);
+    });
+  }
+
+  /** Doesn't wait for anything, so no other request can come in between. */
+  private claim(period: string): BriefClaim {
+    const { sql } = this.ctx.storage;
+    const now = Date.now();
+    const [last] = sql
+      .exec<{ until: number; tries: number; first_try: number }>("SELECT * FROM claims WHERE period = ?", period)
+      .toArray();
+    if (last && last.until > now) return { state: "being written" };
+    const sameDay = last !== undefined && now - last.first_try < 86_400_000;
+    if (sameDay && last.tries >= LIMITS.briefTriesPerDay) return { state: "gave up" };
+    sql.exec(
+      "INSERT OR REPLACE INTO claims VALUES (?, ?, ?, ?)",
+      period,
+      now + CLAIM_MS,
+      sameDay ? last.tries + 1 : 1,
+      sameDay ? last.first_try : now,
+    );
+    return { state: "yours", period };
+  }
+
+  /** Lets someone else write the brief. A try that never reached Claude doesn't count. */
+  releaseBrief(period: string, counts: boolean): void {
+    this.ctx.storage.sql.exec(
+      "UPDATE claims SET until = 0, tries = tries - ? WHERE period = ?",
+      counts ? 0 : 1,
+      period,
+    );
+  }
+
+  /** Keeps a live brief for every later reader, so each company's quarter is paid for once. */
+  async keepBrief(period: string, brief: KeptBrief): Promise<void> {
     await this.store.put(briefKey(period), brief);
+    this.ctx.storage.sql.exec("DELETE FROM claims WHERE period = ?", period);
   }
 }
