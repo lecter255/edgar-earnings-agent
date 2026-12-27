@@ -1218,6 +1218,10 @@ form.prices {
   margin-top: -36px;
   pointer-events: none;
 }
+/* After a steep fall, the line itself is above the point. */
+.point .under {
+  margin-top: 9px;
+}
 .point span {
   bottom: -30px;
   color: var(--muted);

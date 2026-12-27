@@ -8,7 +8,7 @@ import { openingMessage } from "../agent/prompt.ts";
 import type { Entry } from "../agent/provider.ts";
 import { nextRoute, type Route } from "../agent/router.ts";
 import { mcpToolbox } from "../agent/tools.ts";
-import { isClean } from "../app/saved.ts";
+import { keepingScore } from "../app/saved.ts";
 import { LIMITS } from "../config.ts";
 import type { Permission } from "./budget.ts";
 import type { Env } from "./env.ts";
@@ -159,7 +159,7 @@ export class Conversation extends DurableObject<Env> {
       await this.ctx.storage.setAlarm(Date.now() + KEEP_FOR_MS);
       // Never one from the middle of a conversation, which can lean on what the reader said, or one with prices, which
       // Tiingo doesn't allow passing on.
-      if (keepAs && !saved && !marketToken && isClean(result))
+      if (keepAs && !saved && !marketToken && keepingScore(result) !== null)
         await this.env.COMPANY.getByName(keepAs.ticker).keepBrief(keepAs.period, {
           savedOn: today(),
           question,

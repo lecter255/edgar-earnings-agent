@@ -3,6 +3,7 @@ import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/
 import { LIMITS } from "../config.ts";
 import { isToken, marketContext } from "../market/context.ts";
 import { createMcpServer, type RunTool } from "../mcp/server.ts";
+import { COMPANIES } from "../sec/companies.ts";
 import { ToolError } from "../tools/tools.ts";
 import { resolve } from "./directory.ts";
 import type { Env } from "./env.ts";
@@ -30,6 +31,8 @@ export class McpEndpoint extends DurableObject<Env> {
 
   private async market(name: string, token: string): Promise<object> {
     const company = await resolve(this.env, name);
+    // Many other companies report before trading opens, which would put the move on the wrong day.
+    if (!COMPANIES.some(({ ticker }) => ticker === company.ticker)) return marketContext(company, token, []);
     const { filings } = (await this.runTool("find_filings", {
       company: company.ticker,
       form: "earnings_release",

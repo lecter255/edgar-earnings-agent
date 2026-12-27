@@ -1,7 +1,9 @@
 import { describe, expect, test } from "vitest";
 import { openerOf, replayClient } from "../evals/replay.ts";
+import type { RunResult } from "../src/agent/loop.ts";
 import { charts } from "../src/app/charts.ts";
 import { filingView } from "../src/app/filing.ts";
+import { keepingScore } from "../src/app/saved.ts";
 import {
   findListing,
   type Listing,
@@ -105,4 +107,24 @@ test.each([
   ["BAC", "BANK OF AMERICA CORP /DE/", "Bank of America"],
 ])("%s is called %s", (ticker, title, name) => {
   expect(readableName(ticker, title)).toBe(name);
+});
+
+test("a live brief is kept for other readers only when its numbers hold up", () => {
+  const run = (numbers: number, problems: string[], more = {}) =>
+    ({
+      citations: {
+        numbers,
+        matched: numbers - problems.length,
+        problems: problems.map((problem) => ({ number: "5%", problem })),
+        unknownRefs: [],
+        refs: [],
+      },
+      ...more,
+    }) as unknown as RunResult;
+  expect(keepingScore(run(20, []))).toBe(1);
+  expect(keepingScore(run(20, ["doesn't match its source"]))).toBe(0.95);
+  expect(keepingScore(run(20, ["wrong direction"]))).toBeNull();
+  expect(keepingScore(run(9, ["no citation"]))).toBeNull();
+  expect(keepingScore(run(20, [], { stoppedEarly: "time limit" }))).toBeNull();
+  expect(keepingScore(run(0, []))).toBeNull();
 });

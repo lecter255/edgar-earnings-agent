@@ -1,7 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { type Charts, charts } from "../app/charts.ts";
 import { type FilingView, filingView } from "../app/filing.ts";
-import type { CompanyPage } from "../app/saved.ts";
+import { type CompanyPage, keepingScore } from "../app/saved.ts";
 import { errorText } from "../mcp/server.ts";
 import { COMPANIES } from "../sec/companies.ts";
 import { type About, describeCompany, NoPage, unknownCompany } from "../sec/directory.ts";
@@ -97,6 +97,8 @@ export class CompanyFilings extends DurableObject<Env> {
 
   /** Keeps a live brief for the next reader, so each company's quarter is paid for once. */
   async keepBrief(period: string, brief: NonNullable<CompanyPage["brief"]>): Promise<void> {
+    const kept = await this.store.get<NonNullable<CompanyPage["brief"]>>(briefKey(period));
+    if (kept && (keepingScore(kept.value.result) ?? 0) > (keepingScore(brief.result) ?? 0)) return;
     await this.store.put(briefKey(period), brief);
   }
 }

@@ -150,13 +150,34 @@ function tableAmounts(text: string): Quantity[] {
   });
 }
 
+const PERCENT_CELL = /^\(?(\d[\d.]*)\)?\s?%$/;
+const BARE_CELL = /^\(?(\d{1,3}(?:\.\d+)?)\)?$/;
+
+/** Percentages in such a table. Filings often print the sign only in a column's first row. */
+function tablePercents(text: string): Quantity[] {
+  const columns = new Set<number>();
+  return text.split("\n").flatMap((line) => {
+    if (!line.includes(" | ")) {
+      columns.clear();
+      return [];
+    }
+    return line.split(" | ").flatMap((cell, column) => {
+      const signed = cell.trim().match(PERCENT_CELL)?.[1];
+      if (signed) columns.add(column);
+      const bare = signed ?? (columns.has(column) && cell.trim().match(BARE_CELL)?.[1]);
+      // "Price added 7 points" is how a sentence says that a column of growth has 7% under "Price".
+      return bare ? [quantity(cell, 0, bare, 1, "%"), quantity(cell, 0, bare, 1, "points")] : [];
+    });
+  });
+}
+
 const known = new WeakMap<Source, Quantity[]>();
 
 /** A filing section holds hundreds of numbers, so each source is read once. */
 function numbersOf(source: Source): Quantity[] {
   let numbers = known.get(source);
   if (!numbers) {
-    numbers = [...quantitiesIn(source.text), ...tableAmounts(source.text)];
+    numbers = [...quantitiesIn(source.text), ...tableAmounts(source.text), ...tablePercents(source.text)];
     known.set(source, numbers);
   }
   return numbers;

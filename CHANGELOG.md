@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.0, 2026-12-27
+
+1. Any company that files quarterly reports with the SEC has a page: tables, charts, and a brief that is written on request and kept for the next reader. These pages are best effort, and say how many of their figures match the company's own data at the SEC.
+2. Apple and Palantir join the companies checked by hand, which makes nine.
+3. A searchable list replaces the row of tickers.
+4. The MCP tools accept any of these companies too.
+5. The number checker reads percentages in tables that print the sign only in the first row.
+
 ## 1.1.0, 2026-12-26
 
 1. Briefs cite guidance in the sentence that gives it.

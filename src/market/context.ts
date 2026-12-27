@@ -93,7 +93,9 @@ export function describeMarket({ ticker, name }: Pick<Company, "name" | "ticker"
         },
       ];
     }),
-    about: "Moves start from the close on the day of the report, which these companies publish after trading ends.",
+    about: reports.length
+      ? "Moves start from the close on the day of the report, which these companies publish after trading ends."
+      : "Moves after reports aren’t given for this company, because nobody has checked whether it reports before or after trading.",
   };
 }
 

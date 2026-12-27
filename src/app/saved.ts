@@ -7,9 +7,18 @@ import type { FilingView } from "./filing.ts";
 export const briefQuestion = (name: string, period: string) =>
   `Write an earnings brief for ${name}${name.endsWith("s") ? "’" : "’s"} ${period}.`;
 
-/** A brief other readers may see: finished, and with every number matching its source. */
+/** Good enough to open a checked company's page: finished, and with every number matching its source. */
 export const isClean = ({ stoppedEarly, citations }: RunResult) =>
   !stoppedEarly && citations.numbers > 0 && !citations.problems.length && !citations.unknownRefs.length;
+
+/** The share of numbers that match their source, or null for a live brief that isn't good enough to keep for other
+ * readers. A few that the check couldn't place are fine, since the page says how many. None may contradict its source. */
+export function keepingScore({ stoppedEarly, citations }: RunResult): number | null {
+  const { numbers, matched, problems, unknownRefs } = citations;
+  if (stoppedEarly || !numbers || unknownRefs.length) return null;
+  if (problems.some(({ problem }) => problem !== "doesn't match its source" && problem !== "no citation")) return null;
+  return matched / numbers >= 0.9 ? matched / numbers : null;
+}
 
 /** A finished run kept as a file, so the page has something to show without spending anything. */
 export interface SavedBrief {

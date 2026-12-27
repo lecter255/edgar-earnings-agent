@@ -186,7 +186,7 @@ export function Picker({ ticker, name, choose }: Props) {
                 ? "The search didn’t answer. Try again in a moment."
                 : query && !options.length
                   ? `No U.S.-listed company matches “${typed.trim()}”.`
-                  : query
+                  : general.length
                     ? "Best effort means nobody has checked how the filings are read."
                     : "Type any other U.S. company or ticker, such as Tesla or KO."}
           </p>

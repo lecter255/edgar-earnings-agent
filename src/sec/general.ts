@@ -412,7 +412,8 @@ export function readBusinessLines(
       .replace(/(?<=[a-z)])\d$/, "")
       .replace(/^total /i, "")
       .replace(/^(net )?(sales|revenues?)[:,–-]? (?=products?$|services?$)/i, "")
-      .replace(/(?<=\w{4,}) (net )?(revenues?|sales)$/i, "");
+      .replace(/(?<=\w{4,}) (net )?(revenues?|sales)$/i, "")
+      .replace(/^[a-z](?=[a-z])/, (letter) => letter.toUpperCase());
     // "Revenues from franchised restaurants" says what it is already.
     const full = /revenues?|sales/i.test(name) ? name : `${name} revenue`;
     const slug = name

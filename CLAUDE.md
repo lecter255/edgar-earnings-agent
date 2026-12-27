@@ -15,8 +15,9 @@ An agent that writes earnings briefs from SEC filings, with every number linked 
 
 1. The model never does arithmetic. A new derived figure goes in `src/sec/figures.ts`.
 2. Every value a parser returns carries the cell it came from. `tests/filing.test.ts` follows each one back.
-3. When a parser changes, raise `PARSER` in `src/sec/edgar.ts`, or production keeps its cached results.
-4. Don't look at failures in held-out eval cases while improving the agent.
-5. The SEC contact address and API keys never go in the repository, in logs or in a message to anyone but the SEC.
-6. Work that takes CPU runs in a Durable Object. A plain Worker gets 10 ms.
-7. Merging to main deploys, after CI passes on that commit.
+3. `src/sec/companies.ts` has the rules for the nine checked companies, and `src/sec/general.ts` those for all others. A figure read with general rules has to pass `src/sec/checks.ts` before anyone sees it.
+4. When a parser changes, raise `PARSER` in `src/sec/edgar.ts`, or production keeps its cached results.
+5. Don't look at failures in held-out eval cases while improving the agent.
+6. The SEC contact address and API keys never go in the repository, in logs or in a message to anyone but the SEC.
+7. Work that takes CPU runs in a Durable Object. A plain Worker gets 10 ms.
+8. Merging to main deploys, after CI passes on that commit.

@@ -208,7 +208,16 @@ function Growth({ series }: { series: ChartData["growth"]["points"] }) {
           />
           {named.has(i) && (
             <>
-              <b style={{ top: `${y(p.percent)}%` }}>{points(p.percent)}</b>
+              <b
+                className={
+                  i > 0 && series[i - 1]!.percent > p.percent + (top - bottom) / 5 && y(p.percent) < 85
+                    ? "under"
+                    : undefined
+                }
+                style={{ top: `${y(p.percent)}%` }}
+              >
+                {points(p.percent).replace("-", "−")}
+              </b>
               <span>{shortPeriod(p.period)}</span>
             </>
           )}
