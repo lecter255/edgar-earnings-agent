@@ -24,6 +24,10 @@ export const MODELS: Record<ModelId, Model> = {
   },
 };
 
+/** How hard Opus thinks about a follow-up. "medium" because only people with the key can ask for now. Each follow-up is
+ * paid for, so look at this again before SITE_PUBLIC is set to "true". The evals tested "low". */
+export const FOLLOW_UP_EFFORT: Effort = "medium";
+
 export const LIMITS = {
   /** Model calls that may ask for tools in one run. After that it has to answer with what it has. */
   toolRounds: 8,

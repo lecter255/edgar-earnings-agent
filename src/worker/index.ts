@@ -4,7 +4,8 @@ import { COMPANIES } from "../sec/companies.ts";
 import { NoPage } from "../sec/directory.ts";
 import { resolve } from "./directory.ts";
 import type { Env } from "./env.ts";
-import { behindLock } from "./lock.ts";
+import { behindLock, USAGE_PATH } from "./lock.ts";
+import { usagePage } from "./usage.ts";
 
 export { Budget } from "./budget.ts";
 export { CompanyFilings } from "./company-filings.ts";
@@ -57,6 +58,7 @@ async function startRun(request: Request, env: Env): Promise<Response> {
       question,
       visitor: await visitorId(request),
       reading: company ? `${company.name} (${company.ticker})${period && ` ${period}`}` : undefined,
+      ticker: company?.ticker,
       briefOf: isBrief ? { ticker: company!.ticker, name: company!.name } : undefined,
       marketToken: typeof body?.marketToken === "string" ? body.marketToken : undefined,
     }),
@@ -122,6 +124,8 @@ async function answer(request: Request, env: Env): Promise<Response> {
         return await search(url, env);
       case "GET /api/status":
         return Response.json({ live: await env.BUDGET.getByName("all").isOpen() });
+      case `GET ${USAGE_PATH}`:
+        return usagePage(await env.BUDGET.getByName("all").usage());
       case "GET /health":
         return new Response("ok");
     }

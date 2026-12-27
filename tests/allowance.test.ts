@@ -11,6 +11,7 @@ test("one amount lasts until testing ends, and then each day has its own", () =>
   expect(allowanceAt(new Date("2026-12-29T04:00:00Z"), "10")).toMatchObject({
     period: "2026-12-29",
     usd: 10,
+    ends: "2026-12-30T00:00:00.000Z",
     visitorShare: 0.5,
   });
   expect(allowanceAt(new Date("2026-12-30T04:00:00Z"), "3")).toMatchObject({ period: "2026-12-30", usd: 3 });

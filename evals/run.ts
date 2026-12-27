@@ -58,7 +58,7 @@ async function runCase(wanted: Case, rep: number): Promise<CaseRun> {
   try {
     const run = await askAgent(openCompany, wanted.question, wanted.asOf, {
       apiKey: apiKey!,
-      route: wanted.group === "brief" && !args["opus-low"] ? BRIEF : FOLLOW_UP,
+      route: args["opus-low"] ? { ...FOLLOW_UP, effort: "low" } : wanted.group === "brief" ? BRIEF : FOLLOW_UP,
     });
     const evidence = evidenceOf(run);
     writeFileSync(join(evidenceDir, `${wanted.id}-${rep}.txt`), `${run.result.answer}\n\n=====\n\n${evidence}`);
@@ -147,7 +147,7 @@ const report: Report = {
   date: new Date().toISOString().slice(0, 10),
   setup: args["opus-low"]
     ? `${MODELS.opus.name} at low effort for everything`
-    : "The app's own settings: high effort for briefs, low for other questions",
+    : `The app's own settings: ${BRIEF.effort} effort for briefs, ${FOLLOW_UP.effort} for other questions`,
   models: { opus: MODELS.opus.id },
   judge: `${MODELS.opus.id}, ${judgeEffort} effort`,
   reps: Number(args.reps),
