@@ -172,10 +172,10 @@ They run every time, but their failures aren't looked at while the agent is bein
 
 ### 27. Free to read, and a code for what costs money
 
-**Choice.** Anyone can read every page, table, chart and saved brief. The Worker asks for an access code before a new brief, a follow-up question, the MCP server or the usage page. A reader types it once in a popup, or opens a link with it, and gets a cookie that holds a hash of it.
+**Choice.** Anyone can read every page, table, chart and saved brief, and use the MCP server. The Worker asks for an access code before a new brief, a follow-up question or the usage page. A reader types it once in a popup, or opens a link with it, and gets a cookie that holds a hash of it.
 **Alternatives.** The whole site behind the code, as in versions 1.3.1 and 1.4. Accounts. Or no code, and only the daily budget.
 **Why.** A visitor should see how it works without asking anyone first. Reading a saved brief costs nothing, and the budget alone would let a few people use up a day's money.
-**Details.** The server decides, and the popup only explains. The list of saved briefs lets a visitor go straight to what's free. When a company reports again, its page keeps the last brief instead of asking for money for a new one.
+**Details.** The MCP server only hands over filing data, and the caller's own model does the thinking, so it costs this app no tokens. The server decides, and the popup only explains. The list of saved briefs lets a visitor go straight to what's free. When a company reports again, its page keeps the last brief instead of asking for money for a new one.
 **Limit.** Everyone shares one code, so it can be passed on. A new code signs everyone out. `SITE_PUBLIC` set to anything but `"true"` closes the whole site again.
 
 ### 28. A usage page in the app

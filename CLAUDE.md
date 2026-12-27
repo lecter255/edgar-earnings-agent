@@ -21,6 +21,6 @@ An agent that writes earnings briefs from SEC filings, with every number linked 
 5. Don't look at failures in held-out eval cases while improving the agent.
 6. The SEC contact address and API keys never go in the repository, in logs or in a message to anyone but the SEC.
 7. Work that takes CPU runs in a Durable Object. A plain Worker gets 10 ms.
-8. Reading is free for everyone. Live runs, `/mcp` and `/usage` need the access code, and so must anything new that costs money (`needsCode` in `src/worker/lock.ts`). The code is the Actions secret `SITE_ACCESS_KEY`, and never goes in the repository or a log. `SITE_PUBLIC` set to `"false"` in `wrangler.jsonc` closes the whole site.
+8. Reading is free for everyone. So is `/mcp`, whose caller pays for the model. Live runs and `/usage` need the access code, and so must anything new that costs money (`needsCode` in `src/worker/lock.ts`). The code is the Actions secret `SITE_ACCESS_KEY`, and never goes in the repository or a log. `SITE_PUBLIC` set to `"false"` in `wrangler.jsonc` closes the whole site.
 9. Before anyone may ask without the code, look again at `FOLLOW_UP_EFFORT` in `src/config.ts`.
 10. Merging to main deploys, after CI passes on that commit.

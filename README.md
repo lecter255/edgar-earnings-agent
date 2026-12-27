@@ -32,7 +32,7 @@ flowchart LR
 
 ## Use the tools from your own MCP client
 
-The MCP server allows 30 requests a minute. It needs the access code too, so add `--header "x-access-key: YOUR_CODE"` to this command.
+The MCP server is free, needs no code, and allows 30 requests a minute per visitor.
 
 ```sh
 claude mcp add --transport http earnings-brief https://earnings.derekxie.com/mcp

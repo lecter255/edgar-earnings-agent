@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.2, 2026-12-27
+
+1. The MCP server is open to everyone again, without an access code. It uses none of this app's tokens.
+
 ## 1.5.1, 2026-12-27
 
 1. The usage page can take a company off the public list of saved briefs, and put it back.
