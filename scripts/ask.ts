@@ -1,13 +1,14 @@
 import type { RunEvent } from "../src/agent/loop.ts";
 
 // Asks a running app one question and prints what happened. Used after each deploy.
+// SITE_ACCESS_KEY is needed while the site is private.
 // Usage: pnpm ask https://earnings.derekxie.com "What was Azure's revenue last quarter?"
 const [base, question] = process.argv.slice(2);
 if (!base || !question) throw new Error('Usage: pnpm ask <address> "<question>"');
 
 const response = await fetch(new URL("/api/runs", base), {
   method: "POST",
-  headers: { "content-type": "application/json" },
+  headers: { "content-type": "application/json", "x-access-key": process.env.SITE_ACCESS_KEY ?? "" },
   body: JSON.stringify({ question, conversationId: crypto.randomUUID() }),
 });
 if (!response.ok || !response.body) throw new Error(`${response.status} ${await response.text()}`);

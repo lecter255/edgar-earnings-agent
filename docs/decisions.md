@@ -41,7 +41,7 @@ It began with seven, the big cloud spenders and their main suppliers. Apple and 
 **Choice.** Opus writes a brief at high effort. Every follow-up goes to Opus at low effort.
 **Alternatives.** The first version had word patterns that sent lookups to Sonnet and analysis to Opus at high effort.
 **Why.** A brief is paid for once and read by everyone. A follow-up is paid for each time and read by one person. The router could also pick high effort for a follow-up, because of one word in it.
-**Check.** The evals compared the router with Opus at low effort for everything. Both passed about the same number of runs, 77 and 79 of 84. A lookup costs more this way, about $0.02 against $0.01, and an analysis costs less. High effort for briefs showed no gain on these checks. In a blind comparison of 15 pairs it explained the quarter better in 8 and worse in 2, for one cent and four seconds more, so briefs keep it.
+**Check.** The evals compared the router with Opus at low effort for everything. Both passed about the same number of runs, 77 and 79 of 84. A lookup costs more this way, $0.02 to $0.05 against $0.01, and an analysis costs less. High effort for briefs showed no gain on these checks. In a blind comparison of 15 pairs it explained the quarter better in 8 and worse in 2, for one cent and four seconds more, so briefs keep it.
 **What would change it.** Many plain lookups. Then Sonnet would be worth having back for those.
 
 ### 7. Pinned model IDs
@@ -159,7 +159,7 @@ They run every time, but their failures aren't looked at while the agent is bein
 **Choice.** A saved brief can't be written again, from the page or through the API. The object that holds a company's filings also decides who writes its brief. If two readers ask at once, the second waits and gets the first one's. If a reader leaves, the run goes on and the brief is kept.
 **Alternatives.** The first version let any reader have a brief written again, and kept the better one.
 **Why.** Briefs are the most expensive thing here, and a second one tells a reader little that the first didn't.
-**Details.** The quarter comes from the filings and not from the request, which could name any number of old quarters. A brief is kept even if a few of its numbers don't match their source, because the page tells every reader how many do. One that was cut off isn't kept, and after two such tries in a day the page says so and stops trying. A new parser doesn't throw kept briefs away.
+**Details.** The quarter comes from the filings and not from the request, which could name any number of old quarters. A brief is kept even if a few of its numbers don't match their source, because the page tells every reader how many do. The count is made again each time, so a better checker helps older briefs too. One that was cut off isn't kept, and after two such tries in a day the page says so and stops trying. A new parser doesn't throw kept briefs away.
 **Limit.** A weak brief stays until the next quarter, unless a person removes it.
 
 ### 26. A small model at the door
@@ -169,3 +169,10 @@ They run every time, but their failures aren't looked at while the agent is bein
 **Why.** The agent already declined such questions, but it has to read all of its instructions and tools to do so. A list of words can't tell "Does weather affect their sales?" from "What's the weather?"
 **Check.** `pnpm topic` tries 26 questions that belong and 16 that don't.
 **Limit.** It leans towards yes, so some odd questions get through. The agent's own instructions are behind it. If the check fails, the question goes through too.
+
+### 27. A private preview behind one key
+
+**Choice.** While `SITE_PUBLIC` isn't `"true"`, the Worker asks everyone for a key before it serves a page, the API or the MCP server. A link with the key works once per browser: the Worker swaps it for a cookie and takes it out of the address.
+**Alternatives.** Accounts, Cloudflare Access, or a password page.
+**Why.** It's how derekxie.com was private before its release, and it needs nothing but one secret. The cookie holds a hash, scripts can't read it, and a new key signs everyone out.
+**Limit.** Whoever has the link can pass it on. That's fine for a preview, not for private data.

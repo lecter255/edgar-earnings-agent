@@ -1,5 +1,12 @@
 import { expect, test } from "vitest";
-import { checkCitations, linkNumbers, quantitiesIn, type Source, sourcesIn } from "../src/agent/citations.ts";
+import {
+  checkCitations,
+  linkNumbers,
+  quantitiesIn,
+  type Source,
+  shareScale,
+  sourcesIn,
+} from "../src/agent/citations.ts";
 
 const sources: Source[] = [
   {
@@ -174,4 +181,23 @@ test("doesn't take a year that heads a column for an amount", () => {
   const text = "in billions\nCosts | 2026 | 2025\nR&D | 20.1 | 15.2";
   const passage: Source = { ref: "P", name: "10-Q", url: null, text };
   expect(checkCitations("It cost $2,026 billion [[P]].", [passage]).matched).toBe(0);
+});
+
+test("amounts take their scale from the top of the filing, in every part of it", () => {
+  const url = "https://sec/10-q";
+  const part = (n: number, text: string) => ({ ref: `COST.2027Q1.10-Q.mdna.${n}`, name: "Discussion", url, text });
+  const sources = [
+    part(1, "1 of 2 · (amounts in millions, except per share data)\n\nOverview"),
+    part(
+      2,
+      "we received $289 in refunds, seven basis points, and expect interest to fall by $420 to $470, or $1.25 per share",
+    ),
+  ];
+  const answer =
+    "Refunds were $289 million, or 0.07 points, and interest falls $420 million to $470 million, $1.25 a share [[COST.2027Q1.10-Q.mdna.2]].";
+  expect(checkCitations(answer, shareScale(sources)).problems).toEqual([]);
+  // Another filing says nothing about this one.
+  const elsewhere = [{ ...sources[0]!, url: "https://sec/other" }, sources[1]!];
+  expect(checkCitations(answer, shareScale(elsewhere)).problems.length).toBeGreaterThan(0);
+  expect(checkCitations("Refunds were $290 million [[COST.2027Q1.10-Q.mdna.2]].", shareScale(sources)).matched).toBe(0);
 });

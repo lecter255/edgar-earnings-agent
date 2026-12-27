@@ -171,13 +171,45 @@ function tablePercents(text: string): Quantity[] {
   });
 }
 
+/** Some filings say once, at the top, that amounts are in millions, and then write "$289" in their sentences. */
+const FILING_SCALE = /\((?:dollars?|amounts|dollar amounts)\s+in (billions|millions|thousands)\b/i;
+const HAS_SCALE = /\b(?:trillion|billion|million|thousand|bn|mn)\b|\d\s?[tbmk]\b/i;
+
+function sentenceAmounts(text: string): Quantity[] {
+  const scale = scaleOf(text.match(FILING_SCALE)?.[1]?.slice(0, -1));
+  if (!scale) return [];
+  return quantitiesIn(text)
+    .filter((own) => own.unit === "$" && own.tolerance === 0.5 && !HAS_SCALE.test(own.text))
+    .map((own) => ({ ...own, value: own.value * scale, tolerance: own.tolerance * scale }));
+}
+
+/** A long section comes in parts, and only the first may say what its amounts are in. Tells the others too. */
+export function shareScale(sources: Source[]): Source[] {
+  const said = new Map<string, string>();
+  for (const { url, text } of sources) {
+    const scale = text.match(FILING_SCALE)?.[1];
+    if (url && scale) said.set(url, scale.toLowerCase());
+  }
+  return sources.map((source) => {
+    const scale = source.url && !source.figure && said.get(source.url);
+    return scale && !FILING_SCALE.test(source.text)
+      ? { ...source, text: `(amounts in ${scale})\n${source.text}` }
+      : source;
+  });
+}
+
+const DIGITS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
+const SPELLED = new RegExp(`\\b(${DIGITS.join("|")})(?=\\s+basis points?\\b)`, "gi");
+const withDigits = (text: string) => text.replace(SPELLED, (word) => String(DIGITS.indexOf(word.toLowerCase())));
+
 const known = new WeakMap<Source, Quantity[]>();
 
 /** A filing section holds hundreds of numbers, so each source is read once. */
 function numbersOf(source: Source): Quantity[] {
   let numbers = known.get(source);
   if (!numbers) {
-    numbers = [...quantitiesIn(source.text), ...tableAmounts(source.text), ...tablePercents(source.text)];
+    const text = withDigits(source.text);
+    numbers = [...quantitiesIn(text), ...sentenceAmounts(text), ...tableAmounts(text), ...tablePercents(text)];
     known.set(source, numbers);
   }
   return numbers;

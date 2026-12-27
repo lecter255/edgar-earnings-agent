@@ -1,5 +1,5 @@
 import { LIMITS, MODELS } from "../config.ts";
-import { type CitationCheck, checkCitations, type Source, sourcesIn } from "./citations.ts";
+import { type CitationCheck, checkCitations, type Source, shareScale, sourcesIn } from "./citations.ts";
 import { SYSTEM_PROMPT, WRAP_UP } from "./prompt.ts";
 import {
   costOf,
@@ -104,11 +104,12 @@ export async function runAgent(options: RunOptions): Promise<RunResult> {
   let streamed = "";
 
   const finish = (stoppedEarly: EarlyStop): RunResult => {
-    const citations = checkCitations(answer, sources, question);
+    const read = shareScale(sources);
+    const citations = checkCitations(answer, read, question);
     return {
       answer,
       stoppedEarly,
-      sources: sources.filter((source) => citations.refs.includes(source.ref)),
+      sources: read.filter((source) => citations.refs.includes(source.ref)),
       citations,
       trace: { model: model.name, effort: route.effort, steps, totalMs: elapsed(), firstAnswerMs, usage, costUsd },
     };

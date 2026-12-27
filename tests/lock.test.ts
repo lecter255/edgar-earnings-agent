@@ -1,0 +1,73 @@
+import { expect, test } from "vitest";
+import { behindLock, type LockEnv } from "../src/worker/lock.ts";
+
+const SITE = "https://earnings.derekxie.com";
+const KEY = "test-key-123";
+const LOCKED: LockEnv = { SITE_ACCESS_KEY: KEY, SITE_PUBLIC: "false" };
+
+async function visit(path: string, env: LockEnv, headers: Record<string, string> = {}, method = "GET") {
+  let served = false;
+  const response = await behindLock(new Request(`${SITE}${path}`, { headers, method }), env, async () => {
+    served = true;
+    return new Response("inside", { headers: { "cache-control": "public, max-age=300" } });
+  });
+  return { response, served, header: (name: string) => response.headers.get(name) };
+}
+
+const cookie = async () => (await visit(`/?key=${KEY}`, LOCKED)).header("set-cookie")!.split(";")[0]!;
+
+test.each(["/", "/ko", "/briefs/MSFT.json", "/assets/index.js", "/api/status", "/api/page?company=KO", "/mcp"])(
+  "%s is closed without the key",
+  async (path) => {
+    const { response, served, header } = await visit(path, LOCKED);
+    expect([response.status, served]).toEqual([401, false]);
+    expect(header("cache-control")).toBe("no-store");
+    expect(header("x-robots-tag")).toContain("noindex");
+    expect(header("content-type")).toContain(/^\/(api|mcp)/.test(path) ? "json" : "html");
+  },
+);
+
+test("only the exact word opens the site to everyone", async () => {
+  expect((await visit("/", { SITE_PUBLIC: "true" })).served).toBe(true);
+  for (const SITE_PUBLIC of [undefined, "", "TRUE", "1", " true"])
+    expect((await visit("/", { ...LOCKED, ...(SITE_PUBLIC === undefined ? {} : { SITE_PUBLIC }) })).served).toBe(false);
+});
+
+test("a private site without a key set lets nobody in", async () => {
+  for (const SITE_ACCESS_KEY of ["", undefined]) {
+    const env: LockEnv = { SITE_PUBLIC: "false", ...(SITE_ACCESS_KEY === undefined ? {} : { SITE_ACCESS_KEY }) };
+    for (const headers of [{}, { cookie: "site_access=" }, { "x-access-key": "" }] as Record<string, string>[])
+      expect((await visit("/?key=", env, headers)).response.status).toBe(503);
+  }
+});
+
+test("the right key becomes a cookie and leaves the address", async () => {
+  const { response, served, header } = await visit(`/ko?key=${KEY}&x=1`, LOCKED);
+  expect([response.status, served, header("location")]).toEqual([302, false, "/ko?x=1"]);
+  expect(header("set-cookie")).toMatch(/; Path=\/; Max-Age=7776000; HttpOnly; Secure; SameSite=Lax$/);
+  expect(header("set-cookie")).not.toContain(KEY);
+  expect(header("cache-control")).toBe("no-store");
+  expect((await visit(`//example.com?key=${KEY}`, LOCKED)).header("location")).toBe("/example.com");
+});
+
+test.each(["nope", "", "test-key-12", "TEST-KEY-123"])("the wrong key “%s” gets nothing", async (key) => {
+  const { response, header } = await visit(`/?key=${key}`, LOCKED);
+  expect([response.status, header("set-cookie")]).toEqual([401, null]);
+  expect((await visit("/api/runs", LOCKED, { "x-access-key": key }, "POST")).served).toBe(false);
+});
+
+test("the cookie or the header opens everything, and shared caches keep nothing", async () => {
+  const withCookie = await visit("/api/page?company=KO", LOCKED, { cookie: `theme=dark; ${await cookie()}` });
+  expect(withCookie.served).toBe(true);
+  expect(withCookie.header("cache-control")).toBe("private, max-age=300");
+  expect((await visit("/mcp", LOCKED, { "x-access-key": KEY }, "POST")).served).toBe(true);
+});
+
+test("a new key signs everyone out", async () => {
+  const old = await cookie();
+  expect((await visit("/", { ...LOCKED, SITE_ACCESS_KEY: "another" }, { cookie: old })).served).toBe(false);
+});
+
+test("the health check needs no key", async () => {
+  expect((await visit("/health", LOCKED)).served).toBe(true);
+});

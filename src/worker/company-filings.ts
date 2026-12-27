@@ -1,7 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { type Charts, charts } from "../app/charts.ts";
 import { type FilingView, filingView } from "../app/filing.ts";
-import type { CompanyPage } from "../app/saved.ts";
+import { type CompanyPage, rechecked } from "../app/saved.ts";
 import { LIMITS } from "../config.ts";
 import { errorText } from "../mcp/server.ts";
 import { COMPANIES } from "../sec/companies.ts";
@@ -112,7 +112,7 @@ export class CompanyFilings extends DurableObject<Env> {
       const drawn = filing && (await charts(edgar, filing.quarter));
       if (!filing || !drawn) throw nothingToRead(edgar.company.name, edgar.company.cik);
       const brief = await this.store.get<KeptBrief>(briefKey(filing.period));
-      return { ticker: edgar.company.ticker, filing, charts: drawn, brief: brief?.value ?? null };
+      return { ticker: edgar.company.ticker, filing, charts: drawn, brief: brief && rechecked(brief.value) };
     });
   }
 
@@ -125,7 +125,7 @@ export class CompanyFilings extends DurableObject<Env> {
       if (!filing) throw nothingToRead(edgar.company.name, edgar.company.cik);
       const { period } = filing;
       const kept = await this.store.get<KeptBrief>(briefKey(period));
-      if (kept) return { state: "kept", brief: kept.value };
+      if (kept) return { state: "kept", brief: rechecked(kept.value) };
       return this.claim(period);
     });
   }

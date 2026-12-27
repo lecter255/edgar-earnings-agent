@@ -79,7 +79,8 @@ export function withEvent(turn: Turn, event: RunEvent): Turn {
         ...turn,
         status: "done",
         text: event.result.answer,
-        sources: event.savedOn ? event.result.sources : turn.sources,
+        // First the ones that the check used, which know what a filing's amounts are in.
+        sources: [...event.result.sources, ...turn.sources],
         result: event.result,
         savedOn: event.savedOn ?? null,
       };

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.1, 2026-12-27
+
+1. The number checker reads amounts in filings that say once, at the top, that everything is in millions. Costco's does.
+2. A kept brief's numbers are checked again when it's read, so a better checker helps older briefs too.
+3. The whole site is a private preview, behind a key, until its release. That covers the pages, the API and the MCP server.
+
 ## 1.3.0, 2026-12-27
 
 1. A brief is written once for each company and quarter. The button to write it again is gone, and the server refuses it too.

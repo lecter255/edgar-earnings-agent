@@ -2,10 +2,11 @@ import type { Budget } from "./budget.ts";
 import type { CompanyFilings } from "./company-filings.ts";
 import type { Conversation } from "./conversation.ts";
 import type { Directory } from "./directory.ts";
+import type { LockEnv } from "./lock.ts";
 import type { McpEndpoint } from "./mcp-endpoint.ts";
 import type { SecGate } from "./sec-gate.ts";
 
-export interface Env {
+export interface Env extends LockEnv {
   ASSETS: Fetcher;
   COMPANY: DurableObjectNamespace<CompanyFilings>;
   DIRECTORY: DurableObjectNamespace<Directory>;

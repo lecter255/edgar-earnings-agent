@@ -1,3 +1,4 @@
+import { checkCitations, shareScale } from "../agent/citations.ts";
 import type { RunResult } from "../agent/loop.ts";
 import type { Charts } from "./charts.ts";
 import type { FilingView } from "./filing.ts";
@@ -31,4 +32,11 @@ export interface CompanyPage {
   filing: FilingView;
   charts: Charts;
   brief: Pick<SavedBrief, "savedOn" | "question" | "result"> | null;
+}
+
+/** Checks a kept brief's numbers again, so that a better checker also helps the briefs from before it. */
+export function rechecked(brief: NonNullable<CompanyPage["brief"]>): NonNullable<CompanyPage["brief"]> {
+  const sources = shareScale(brief.result.sources);
+  const citations = checkCitations(brief.result.answer, sources, brief.question);
+  return { ...brief, result: { ...brief.result, sources, citations } };
 }
