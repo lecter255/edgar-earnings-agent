@@ -25,6 +25,23 @@ export class Directory extends DurableObject<Env> {
   private loaded: { listings: Listing[]; until: number } | null = null;
   private loading: Promise<Listing[]> | null = null;
 
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env);
+    ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS briefs (ticker TEXT PRIMARY KEY, name TEXT NOT NULL)");
+  }
+
+  /** Remembers that a company has a saved brief, so that the page can list it. */
+  addBrief({ ticker, name }: Pick<Listing, "ticker" | "name">): void {
+    this.ctx.storage.sql.exec("INSERT OR REPLACE INTO briefs VALUES (?, ?)", ticker, name);
+  }
+
+  /** The best-effort companies with a saved brief. The checked ones always have one, as a file. */
+  savedBriefs(): Pick<Listing, "ticker" | "name">[] {
+    return this.ctx.storage.sql
+      .exec<{ ticker: string; name: string }>("SELECT ticker, name FROM briefs ORDER BY name COLLATE NOCASE")
+      .toArray();
+  }
+
   private listings(): Promise<Listing[]> {
     if (this.loaded && Date.now() < this.loaded.until) return Promise.resolve(this.loaded.listings);
     this.loading ??= this.load().finally(() => {

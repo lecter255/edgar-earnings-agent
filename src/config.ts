@@ -24,8 +24,8 @@ export const MODELS: Record<ModelId, Model> = {
   },
 };
 
-/** How hard Opus thinks about a follow-up. "medium" because only people with the key can ask for now. Each follow-up is
- * paid for, so look at this again before SITE_PUBLIC is set to "true". The evals tested "low". */
+/** How hard Opus thinks about a follow-up. "medium" because only people with the access code can ask. Each follow-up is
+ * paid for, so look at this again before anyone may ask without it. The evals tested "low" too. */
 export const FOLLOW_UP_EFFORT: Effort = "medium";
 
 export const LIMITS = {

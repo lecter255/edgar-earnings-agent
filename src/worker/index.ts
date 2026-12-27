@@ -78,7 +78,7 @@ function companyIn(url: URL, env: Env) {
 async function companyPage(url: URL, env: Env): Promise<Response> {
   const { ticker } = await companyIn(url, env);
   if (COMPANIES.some((c) => c.ticker === ticker)) return Response.json({ ticker });
-  const outcome = await env.COMPANY.getByName(ticker).page();
+  const outcome = await env.COMPANY.getByName(ticker).page(url.searchParams.has("newest"));
   if (!outcome.ok) return failure(outcome.noPage ? 404 : 502, outcome.message);
   return new Response(outcome.json, { headers: { "content-type": "application/json", "cache-control": "no-store" } });
 }
@@ -105,7 +105,7 @@ async function companyData(url: URL, env: Env, kind: "filing" | "charts"): Promi
   });
 }
 
-async function answer(request: Request, env: Env): Promise<Response> {
+async function answer(request: Request, env: Env, hasCode: boolean): Promise<Response> {
   const url = new URL(request.url);
   const route = `${request.method} ${url.pathname}`;
   try {
@@ -123,7 +123,14 @@ async function answer(request: Request, env: Env): Promise<Response> {
       case "GET /api/companies":
         return await search(url, env);
       case "GET /api/status":
-        return Response.json({ live: await env.BUDGET.getByName("all").isOpen() });
+        return Response.json(
+          { live: await env.BUDGET.getByName("all").isOpen(), unlocked: hasCode },
+          { headers: { "cache-control": "no-store" } },
+        );
+      case "GET /api/briefs":
+        return Response.json(await env.DIRECTORY.getByName("all").savedBriefs(), {
+          headers: { "cache-control": "no-store" },
+        });
       case `GET ${USAGE_PATH}`:
         return usagePage(await env.BUDGET.getByName("all").usage());
       case "GET /health":
@@ -141,5 +148,5 @@ async function answer(request: Request, env: Env): Promise<Response> {
 }
 
 export default {
-  fetch: (request, env) => behindLock(request, env, () => answer(request, env)),
+  fetch: (request, env) => behindLock(request, env, (hasCode) => answer(request, env, hasCode)),
 } satisfies ExportedHandler<Env>;

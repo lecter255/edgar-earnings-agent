@@ -10,8 +10,9 @@
   "observability": { "enabled": true },
   // Dollars a day for live runs, once the testing period in src/config.ts is over. Saved briefs don't use it.
   // Set to "0" to turn live runs off.
-  // SITE_PUBLIC: only "true" opens the site to everyone. Anything else asks for the key (src/worker/lock.ts).
-  "vars": { "DAILY_BUDGET_USD": "10", "SITE_PUBLIC": "false" },
+  // SITE_PUBLIC: "true" opens everything that is free. Live runs, MCP and /usage still need the access code. Anything
+  // else asks for it on every page (src/worker/lock.ts).
+  "vars": { "DAILY_BUDGET_USD": "10", "SITE_PUBLIC": "true" },
   "durable_objects": {
     "bindings": [
       { "name": "COMPANY", "class_name": "CompanyFilings" },

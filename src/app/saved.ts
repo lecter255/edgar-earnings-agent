@@ -1,5 +1,6 @@
 import { checkCitations, shareScale } from "../agent/citations.ts";
 import type { RunResult } from "../agent/loop.ts";
+import { quarterIndex } from "../sec/periods.ts";
 import type { Charts } from "./charts.ts";
 import type { FilingView } from "./filing.ts";
 
@@ -32,6 +33,19 @@ export interface CompanyPage {
   filing: FilingView;
   charts: Charts;
   brief: Pick<SavedBrief, "savedOn" | "question" | "result"> | null;
+  /** Set when this isn't the newest quarter, because the newest has no brief yet. */
+  newer?: string;
+}
+
+const quarterOf = (period: string) => {
+  const [, quarter, year] = period.match(/^Q([1-4]) FY(\d{4})$/) ?? [];
+  return quarter ? quarterIndex({ fiscalYear: Number(year), fiscalQuarter: Number(quarter) as 1 | 2 | 3 | 4 }) : null;
+};
+
+/** The quarter of the newest brief among these periods, such as "Q3 FY2026". */
+export function newestQuarter(periods: string[]): number | null {
+  const quarters = periods.map(quarterOf).filter((quarter) => quarter !== null);
+  return quarters.length ? Math.max(...quarters) : null;
 }
 
 /** Checks a kept brief's numbers again, so that a better checker also helps the briefs from before it. */

@@ -1,5 +1,5 @@
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
-import { COMPANIES, type Listed, searchCompanies } from "./api.ts";
+import { COMPANIES, type Listed, savedBriefs, searchCompanies } from "./api.ts";
 
 interface Props {
   ticker: string;
@@ -30,17 +30,26 @@ export function Picker({ ticker, name, choose }: Props) {
   /** Enter was pressed before the search came back. */
   const eager = useRef(false);
 
+  const [saved, setSaved] = useState<Listed[]>([]);
+
+  // Again each time it opens, because someone may have just had one written.
+  useEffect(() => {
+    if (open) savedBriefs().then(setSaved, () => {});
+  }, [open]);
+
   const query = typed.trim().toLowerCase();
   const checked = COMPANIES.filter((company) => !query || matches(company, query));
   const searching = query !== "" && others.query !== query;
   const found = query ? others.found : [];
   // While a new search runs, only the old results that still fit stay.
   const general = searching ? found.filter((company) => matches(company, query)) : found;
+  const free = saved.filter((company) => !query || matches(company, query));
   // Someone who types a whole ticker means that company, even when a checked one starts with the same letters.
-  const exact = general.filter((company) => company.ticker.toLowerCase() === query);
-  const options = exact.length
-    ? [...exact, ...checked, ...general.filter((c) => c !== exact[0])]
-    : [...checked, ...general];
+  const exact = [...free, ...general].filter((company) => company.ticker.toLowerCase() === query).slice(0, 1);
+  const isExact = ({ ticker }: Listed) => ticker === exact[0]?.ticker;
+  const written = free.filter((company) => !isExact(company));
+  const rest = general.filter((company) => !isExact(company) && !free.some((c) => c.ticker === company.ticker));
+  const options = [...exact, ...checked, ...written, ...rest];
 
   const close = () => {
     setOpen(false);
@@ -132,7 +141,6 @@ export function Picker({ ticker, name, choose }: Props) {
         {companies.map(row)}
       </div>
     );
-  const rest = general.filter((company) => company !== exact[0]);
 
   return (
     <div className="picker" data-open={open}>
@@ -175,9 +183,10 @@ export function Picker({ ticker, name, choose }: Props) {
         // biome-ignore lint/a11y/noStaticElementInteractions: only stops a press on the scrollbar from closing the list
         <div className="options" ref={list} onPointerDown={(event) => event.preventDefault()}>
           <div role="listbox" id={`${id}-list`} aria-label="Companies">
-            {group("Exact ticker, best effort", exact)}
-            {group("Checked by hand", checked)}
-            {group("Best effort", rest)}
+            {group("Exact ticker", exact)}
+            {group("Saved briefs, checked by hand", checked)}
+            {group("Saved briefs, best effort", written)}
+            {group("No brief yet", rest)}
           </div>
           <p className="hint" role="status">
             {searching
@@ -186,9 +195,9 @@ export function Picker({ ticker, name, choose }: Props) {
                 ? "The search didn’t answer. Try again in a moment."
                 : query && !options.length
                   ? `No U.S.-listed company matches “${typed.trim()}”.`
-                  : general.length
-                    ? "Best effort means nobody has checked how the filings are read."
-                    : "Type any other U.S. company or ticker, such as Tesla or KO."}
+                  : rest.length
+                    ? "A company without a brief still has its tables and charts."
+                    : "Saved briefs are free to read. For any other U.S. company, type its name or ticker."}
           </p>
         </div>
       )}

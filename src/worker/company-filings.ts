@@ -1,7 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { type Charts, charts } from "../app/charts.ts";
 import { type FilingView, filingView } from "../app/filing.ts";
-import { type CompanyPage, rechecked } from "../app/saved.ts";
+import { type CompanyPage, newestQuarter, rechecked } from "../app/saved.ts";
 import { LIMITS } from "../config.ts";
 import { errorText } from "../mcp/server.ts";
 import { COMPANIES } from "../sec/companies.ts";
@@ -45,6 +45,8 @@ const nothingToRead = (name: string, cik: number) =>
 export class CompanyFilings extends DurableObject<Env> {
   private readonly store = sqliteStore(this.ctx.storage);
   private opening: Promise<Edgar> | null = null;
+  /** Saves telling the list again each time someone opens the page. */
+  private isListed = false;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -104,16 +106,49 @@ export class CompanyFilings extends DurableObject<Env> {
     return this.outcome(async (): Promise<Charts | null> => charts(await this.edgar(), quarter));
   }
 
-  /** Everything the page needs for the newest quarter, with the brief if someone has asked for one before. */
-  page(): Promise<Outcome> {
+  /** Everything the page needs for the newest quarter. If only an older one has a brief, it shows that one and names the
+   * newest, because a new brief costs money and the old one is already there. `newest` asks for the newest anyway. */
+  page(newest = false): Promise<Outcome> {
     return this.outcome(async (): Promise<CompanyPage> => {
       const edgar = await this.edgar();
-      const filing = await filingView(edgar);
-      const drawn = filing && (await charts(edgar, filing.quarter));
-      if (!filing || !drawn) throw nothingToRead(edgar.company.name, edgar.company.cik);
-      const brief = await this.store.get<KeptBrief>(briefKey(filing.period));
-      return { ticker: edgar.company.ticker, filing, charts: drawn, brief: brief && rechecked(brief.value) };
+      const latest = await filingView(edgar);
+      if (!latest) throw nothingToRead(edgar.company.name, edgar.company.cik);
+      const page = await this.pageFor(edgar, latest);
+      if (!page) throw nothingToRead(edgar.company.name, edgar.company.cik);
+      if (page.brief || newest) return page;
+      const quarter = newestQuarter(this.briefPeriods());
+      const older = quarter !== null && quarter < latest.quarter ? await filingView(edgar, quarter) : null;
+      const olderPage = older && (await this.pageFor(edgar, older));
+      return olderPage?.brief ? { ...olderPage, newer: latest.period } : page;
     });
+  }
+
+  private async pageFor(edgar: Edgar, filing: FilingView): Promise<CompanyPage | null> {
+    const drawn = await charts(edgar, filing.quarter);
+    if (!drawn) return null;
+    const brief = await this.store.get<KeptBrief>(briefKey(filing.period));
+    const { ticker } = edgar.company;
+    // Briefs from before the list existed get onto it the first time someone opens them.
+    if (brief) this.ctx.waitUntil(this.list(ticker, filing.company));
+    return { ticker, filing, charts: drawn, brief: brief && rechecked(brief.value) };
+  }
+
+  private briefPeriods(): string[] {
+    return this.ctx.storage.sql
+      .exec<{ key: string }>("SELECT DISTINCT key FROM entries WHERE key LIKE 'brief/%'")
+      .toArray()
+      .map(({ key }) => key.slice("brief/".length));
+  }
+
+  private async list(ticker: string, name: string): Promise<void> {
+    if (this.isListed) return;
+    this.isListed = true;
+    await this.env.DIRECTORY.getByName("all")
+      .addBrief({ ticker, name })
+      .catch((error: unknown) => {
+        this.isListed = false;
+        console.error("The list of saved briefs didn’t take", ticker, error);
+      });
   }
 
   /** Decides who writes the newest quarter's brief, so that two readers who ask at once don't both pay for it.
@@ -163,5 +198,7 @@ export class CompanyFilings extends DurableObject<Env> {
   async keepBrief(period: string, brief: KeptBrief): Promise<void> {
     await this.store.put(briefKey(period), brief);
     this.ctx.storage.sql.exec("DELETE FROM claims WHERE period = ?", period);
+    const { company } = await this.edgar();
+    await this.list(company.ticker, company.name);
   }
 }

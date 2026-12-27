@@ -5,7 +5,7 @@ An agent that writes earnings briefs from SEC filings, with every number linked 
 ## Commands
 
 - `pnpm check`: lint, types and tests. It has to pass before every push. Needs no network.
-- `pnpm build && pnpm dev`: the app at localhost:8787. `.dev.vars` holds `ANTHROPIC_API_KEY` and `SEC_CONTACT_EMAIL`.
+- `pnpm build && pnpm dev`: the app at localhost:8787. `.dev.vars` holds `ANTHROPIC_API_KEY`, `SEC_CONTACT_EMAIL` and `SITE_ACCESS_KEY` (any code).
 - `pnpm evals --name x --split tuning`: costs money. In GitHub, start the Evals workflow.
 - `pnpm topic`: tries the check that turns away unrelated questions. Costs about a cent.
 - `pnpm demos MSFT`: writes the saved brief a company's page opens with.
@@ -21,6 +21,6 @@ An agent that writes earnings briefs from SEC filings, with every number linked 
 5. Don't look at failures in held-out eval cases while improving the agent.
 6. The SEC contact address and API keys never go in the repository, in logs or in a message to anyone but the SEC.
 7. Work that takes CPU runs in a Durable Object. A plain Worker gets 10 ms.
-8. The site is private unless `SITE_PUBLIC` in `wrangler.jsonc` is `"true"`. The key is the Actions secret `SITE_ACCESS_KEY`, and never goes in the repository or a log.
-9. Before `SITE_PUBLIC` becomes `"true"`, look again at `FOLLOW_UP_EFFORT` in `src/config.ts`, and take "private preview" out of README.md and derekxie.com. `/usage` stays behind the key.
+8. Reading is free for everyone. Live runs, `/mcp` and `/usage` need the access code, and so must anything new that costs money (`needsCode` in `src/worker/lock.ts`). The code is the Actions secret `SITE_ACCESS_KEY`, and never goes in the repository or a log. `SITE_PUBLIC` set to `"false"` in `wrangler.jsonc` closes the whole site.
+9. Before anyone may ask without the code, look again at `FOLLOW_UP_EFFORT` in `src/config.ts`.
 10. Merging to main deploys, after CI passes on that commit.

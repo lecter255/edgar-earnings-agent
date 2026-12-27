@@ -15,6 +15,8 @@ interface Props {
   problem: string | null;
   /** False once live questions have used up their budget. */
   live: boolean;
+  /** True when the reader still has to give the access code for anything live. */
+  locked: boolean;
   /** Whether the reader has added a token for share prices. */
   hasPrices: boolean;
   changeToken: (token: string | null) => void;
@@ -182,7 +184,17 @@ function Answer({
   openSource,
 }: { turn: Turn } & Omit<
   Props,
-  "ref" | "turns" | "isNew" | "send" | "writeBrief" | "name" | "problem" | "live" | "hasPrices" | "changeToken"
+  | "ref"
+  | "turns"
+  | "isNew"
+  | "send"
+  | "writeBrief"
+  | "name"
+  | "problem"
+  | "live"
+  | "locked"
+  | "hasPrices"
+  | "changeToken"
 >) {
   const { text, sources, isBrief, status } = turn;
   const blocks = useMemo(() => readAnswer(text, sources, isBrief), [text, sources, isBrief]);
@@ -319,8 +331,11 @@ function AskBox({
   const submit = (text: string) => {
     if (!text.trim() || busy) return;
     send(text.trim());
-    setQuestion("");
   };
+  // Only once it's on its way. If the access code comes first, the question is still there.
+  useEffect(() => {
+    if (busy) setQuestion("");
+  }, [busy]);
   return (
     <>
       {!busy && (
@@ -371,6 +386,7 @@ export function Brief({
   turns,
   problem,
   live,
+  locked,
   hasPrices,
   changeToken,
   selected,
@@ -403,9 +419,11 @@ export function Brief({
         <div className="first-brief">
           <h1>No brief for this quarter yet</h1>
           <p>
-            {live
-              ? "The tables and charts are ready. An agent can read the filings and write the brief in about a minute. It’s then saved for everyone after you."
-              : "The tables and charts are ready. Live briefs are closed for now, so this one can’t be written yet."}
+            {live && locked
+              ? "The tables and charts are ready, and free. Writing the brief costs money, so it needs an access code. Once written, it’s saved for everyone."
+              : live
+                ? "The tables and charts are ready. An agent can read the filings and write the brief in about a minute. It’s then saved for everyone after you."
+                : "The tables and charts are ready. Live briefs are closed for now, so this one can’t be written yet."}
           </p>
           {live && (
             <button type="button" onClick={writeBrief}>
