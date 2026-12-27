@@ -3,7 +3,7 @@ import { openerOf, replayClient } from "../evals/replay.ts";
 import type { RunResult } from "../src/agent/loop.ts";
 import { charts } from "../src/app/charts.ts";
 import { filingView } from "../src/app/filing.ts";
-import { keepingScore } from "../src/app/saved.ts";
+import { isWorthKeeping } from "../src/app/saved.ts";
 import {
   findListing,
   type Listing,
@@ -109,7 +109,7 @@ test.each([
   expect(readableName(ticker, title)).toBe(name);
 });
 
-test("a live brief is kept for other readers only when its numbers hold up", () => {
+test("a live brief is kept for every later reader if it is complete", () => {
   const run = (numbers: number, problems: string[], more = {}) =>
     ({
       citations: {
@@ -121,10 +121,9 @@ test("a live brief is kept for other readers only when its numbers hold up", () 
       },
       ...more,
     }) as unknown as RunResult;
-  expect(keepingScore(run(20, []))).toBe(1);
-  expect(keepingScore(run(20, ["doesn't match its source"]))).toBe(0.95);
-  expect(keepingScore(run(20, ["wrong direction"]))).toBeNull();
-  expect(keepingScore(run(9, ["no citation"]))).toBeNull();
-  expect(keepingScore(run(20, [], { stoppedEarly: "time limit" }))).toBeNull();
-  expect(keepingScore(run(0, []))).toBeNull();
+  expect(isWorthKeeping(run(20, []))).toBe(true);
+  expect(isWorthKeeping(run(20, ["no citation"]))).toBe(true);
+  expect(isWorthKeeping(run(20, [], { stoppedEarly: "tool limit" }))).toBe(true);
+  expect(isWorthKeeping(run(20, [], { stoppedEarly: "time limit" }))).toBe(false);
+  expect(isWorthKeeping(run(0, []))).toBe(false);
 });

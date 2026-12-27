@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { type RunEvent, runAgent } from "../src/agent/loop.ts";
 import type { Entry, Provider, Turn, TurnRequest } from "../src/agent/provider.ts";
-import { nextRoute, route } from "../src/agent/router.ts";
+import { FOLLOW_UP } from "../src/agent/router.ts";
 import type { Toolbox } from "../src/agent/tools.ts";
 import { LIMITS } from "../src/config.ts";
 
@@ -11,7 +11,7 @@ const turn = (part: Partial<Turn>): Turn => ({
   text: "",
   calls: [],
   stop: "answered",
-  servedBy: "claude-sonnet-5-6",
+  servedBy: "claude-opus-5-6",
   usage,
   firstTokenMs: 1,
   ...part,
@@ -52,7 +52,7 @@ async function run(turns: Partial<Turn>[], history: Entry[] = [{ role: "user", t
   const result = await runAgent({
     provider,
     toolbox,
-    route: route("MSFT revenue?"),
+    route: FOLLOW_UP,
     history,
     emit: (e) => events.push(e),
   });
@@ -67,7 +67,7 @@ test("calls tools, then answers with a checked citation", async () => {
   expect(result.citations).toMatchObject({ numbers: 1, matched: 1 });
   expect(result.sources[0]!.url).toBe("https://sec");
   expect(result.trace.steps.map((s) => s.kind)).toEqual(["model", "tool", "tool", "model"]);
-  expect(result.trace.costUsd).toBeCloseTo((2 * (1000 * 2 + 100 * 10)) / 1e6);
+  expect(result.trace.costUsd).toBeCloseTo((2 * (1000 * 4 + 100 * 20)) / 1e6);
   expect(events.map((e) => e.type)).toEqual([
     "route",
     "text",
@@ -108,27 +108,6 @@ test("gives up on a turn that stays broken", async () => {
 
 test("a declined question gets a plain reply", async () => {
   expect((await run([{ stop: "refused" }])).result.stoppedEarly).toBe("declined");
-});
-
-test.each([
-  ["What was Azure's growth last quarter?", "sonnet"],
-  ["NVDA data center revenue Q3 FY2027", "sonnet"],
-  ["How much did Arista spend on buybacks?", "sonnet"],
-  ["Brief me on Microsoft's latest quarter", "opus"],
-  ["Why did Meta's operating income fall?", "opus"],
-  ["Amazon and Google capex last quarter", "opus"],
-])("routes “%s” to %s", (question, model) => {
-  expect(route(question).model).toBe(model);
-});
-
-test("a conversation moves up to the larger model once and stays", () => {
-  const lookup = nextRoute("AMD revenue?", null);
-  const analysis = nextRoute("Why did it grow?", lookup);
-  expect([lookup.model, analysis.model, nextRoute("And net income?", analysis).model]).toEqual([
-    "sonnet",
-    "opus",
-    "opus",
-  ]);
 });
 
 test("a turn cut off while asking for tools leaves the conversation usable", async () => {

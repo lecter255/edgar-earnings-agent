@@ -36,13 +36,12 @@ export const figureCheck = (answer: string, figure: Expected): Check => ({
 });
 
 /** Everything that can be decided without a model. */
-export function codeChecks(wanted: Case, { route, result, calls }: AgentRun, fixedRoute: boolean): Check[] {
+export function codeChecks(wanted: Case, { result, calls }: AgentRun): Check[] {
   const { answer, citations, stoppedEarly } = result;
   const checks: Check[] = [
     { name: "finished", pass: !stoppedEarly && answer.length > 0, ...(stoppedEarly ? { detail: stoppedEarly } : {}) },
     citationCheck.of(citations),
   ];
-  if (!fixedRoute) checks.push({ name: "routed as expected", pass: route.model === wanted.model, detail: route.model });
   for (const figure of wanted.figures ?? []) checks.push(figureCheck(answer, figure));
   if (wanted.tools) {
     const used = [...new Set(calls.map((call) => call.name))];

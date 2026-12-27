@@ -1,4 +1,3 @@
-import { briefQuestion } from "../app/saved.ts";
 import { LIMITS } from "../config.ts";
 import { SecError } from "../sec/client.ts";
 import { COMPANIES } from "../sec/companies.ts";
@@ -30,7 +29,7 @@ async function startRun(request: Request, env: Env): Promise<Response> {
   if (origin && origin !== new URL(request.url).origin) return failure(403, "Ask from the app itself.");
   const body = (await request.json().catch(() => null)) as {
     question?: unknown;
-    /** True for a whole brief, whose question is ours. */
+    /** True for the brief of a company that has none yet. The server writes the question. */
     brief?: unknown;
     conversationId?: unknown;
     company?: unknown;
@@ -41,23 +40,23 @@ async function startRun(request: Request, env: Env): Promise<Response> {
   const company = isTicker(body?.company) ? await resolve(env, body.company) : null;
   const period = typeof body?.period === "string" && /^Q[1-4] FY20\d\d$/.test(body.period) ? body.period : "";
   const isBrief = body?.brief === true;
-  if (isBrief && !(company && period)) return failure(400, "Pick a company first.");
-  const asked = typeof body?.question === "string" ? body.question.trim() : "";
-  const question = isBrief ? briefQuestion(company!.name, period) : asked;
-  if (!question) return failure(400, "Ask a question first.");
+  if (isBrief && !company) return failure(400, "Pick a company first.");
+  // Their briefs are files that come with the app. Nobody can have one written again.
+  if (isBrief && COMPANIES.some((c) => c.ticker === company!.ticker))
+    return failure(409, `${company!.name} has a brief already. Reload the page to see it.`);
+  const question = !isBrief && typeof body?.question === "string" ? body.question.trim() : "";
+  if (!question && !isBrief) return failure(400, "Ask a question first.");
   if (question.length > LIMITS.questionLength)
     return failure(400, `Keep it under ${LIMITS.questionLength} characters.`);
   const id = typeof body?.conversationId === "string" ? body.conversationId : "";
   if (!/^[0-9a-f-]{36}$/.test(id)) return failure(400, "Missing conversation id.");
-  // The checked companies have a saved brief already.
-  const keepFor = isBrief && !COMPANIES.some((c) => c.ticker === company!.ticker) ? company!.ticker : undefined;
   return env.CONVERSATION.getByName(id).fetch("https://conversation.internal/", {
     method: "POST",
     body: JSON.stringify({
       question,
       visitor: await visitorId(request),
       reading: company ? `${company.name} (${company.ticker})${period && ` ${period}`}` : undefined,
-      keepAs: keepFor && { ticker: keepFor, period },
+      briefOf: isBrief ? { ticker: company!.ticker, name: company!.name } : undefined,
       marketToken: typeof body?.marketToken === "string" ? body.marketToken : undefined,
     }),
   });

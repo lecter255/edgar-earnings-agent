@@ -22,7 +22,8 @@ export type RunEvent =
   | { type: "text"; delta: string }
   /** The text so far turned out to be a note before more tool calls, not the answer. */
   | { type: "text_was_progress" }
-  | { type: "done"; result: RunResult }
+  /** `savedOn` is set when the answer was written earlier, for someone else. */
+  | { type: "done"; result: RunResult; savedOn?: string }
   | { type: "error"; message: string };
 
 export type EarlyStop = "tool limit" | "time limit" | "cost limit" | "length limit" | "declined" | null;

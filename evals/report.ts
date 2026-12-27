@@ -27,7 +27,7 @@ export interface Report {
   name: string;
   date: string;
   setup: string;
-  models: { opus: string; sonnet: string };
+  models: Record<string, string>;
   judge: string;
   reps: number;
   split: string;
@@ -74,7 +74,9 @@ function markdown(report: Report): string {
   const checks = done.flatMap((r) => r.checks);
   return `# ${report.name}, ${report.date}
 
-${report.setup}. Models: \`${report.models.opus}\` and \`${report.models.sonnet}\`. Judge: \`${report.judge}\`. ${new Set(runs.map((r) => r.id)).size} cases, ${report.reps} runs each.
+${report.setup}. Models: ${Object.values(report.models)
+    .map((id) => `\`${id}\``)
+    .join(" and ")}. Judge: \`${report.judge}\`. ${new Set(runs.map((r) => r.id)).size} cases, ${report.reps} runs each.
 
 A run passes only if every one of its checks passes. ${checks.filter((c) => c.pass).length} of ${checks.length} single checks passed.
 

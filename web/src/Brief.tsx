@@ -391,11 +391,6 @@ export function Brief({
           <span>
             {name}, {filing.periodEnd ? `quarter ended ${longDate(filing.periodEnd)}` : filing.period}
           </span>
-          {turns.length > 0 && (
-            <button type="button" className="link" disabled={busy || !live} onClick={writeBrief}>
-              Write it again, live
-            </button>
-          )}
         </p>
       )}
       {problem && <p role="alert">{problem}</p>}
@@ -409,7 +404,7 @@ export function Brief({
           <h1>No brief for this quarter yet</h1>
           <p>
             {live
-              ? "The tables and charts are ready. An agent can read the filings and write the brief in about a minute. It’s then saved for the next reader."
+              ? "The tables and charts are ready. An agent can read the filings and write the brief in about a minute. It’s then saved for everyone after you."
               : "The tables and charts are ready. Live briefs are closed for now, so this one can’t be written yet."}
           </p>
           {live && (

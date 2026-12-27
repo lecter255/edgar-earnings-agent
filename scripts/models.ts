@@ -1,7 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { MODELS, type ModelId } from "../src/config.ts";
 
-// Shows whether a newer Opus or Sonnet is out than the ones pinned in src/config.ts.
+// Shows whether a newer Opus or Haiku is out than the ones pinned in src/config.ts.
 // Usage: ANTHROPIC_API_KEY=... pnpm models
 const client = new Anthropic();
 const newest: Partial<Record<ModelId, { id: string; created: string }>> = {};

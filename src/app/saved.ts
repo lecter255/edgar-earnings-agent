@@ -11,14 +11,10 @@ export const briefQuestion = (name: string, period: string) =>
 export const isClean = ({ stoppedEarly, citations }: RunResult) =>
   !stoppedEarly && citations.numbers > 0 && !citations.problems.length && !citations.unknownRefs.length;
 
-/** The share of numbers that match their source, or null for a live brief that isn't good enough to keep for other
- * readers. A few that the check couldn't place are fine, since the page says how many. None may contradict its source. */
-export function keepingScore({ stoppedEarly, citations }: RunResult): number | null {
-  const { numbers, matched, problems, unknownRefs } = citations;
-  if (stoppedEarly || !numbers || unknownRefs.length) return null;
-  if (problems.some(({ problem }) => problem !== "doesn't match its source" && problem !== "no citation")) return null;
-  return matched / numbers >= 0.9 ? matched / numbers : null;
-}
+/** Good enough to keep for every later reader, so that nobody pays for a second one. It has to be complete and have
+ * numbers. Some of them may not match their source, because the page says how many do, to the first reader and the last. */
+export const isWorthKeeping = ({ stoppedEarly, citations }: RunResult) =>
+  citations.numbers > 0 && (!stoppedEarly || stoppedEarly === "tool limit" || stoppedEarly === "cost limit");
 
 /** A finished run kept as a file, so the page has something to show without spending anything. */
 export interface SavedBrief {
