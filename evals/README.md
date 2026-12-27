@@ -12,7 +12,7 @@
 
 ## How answers are graded
 
-1. **By code:** the expected figures, that every number is cited and matches its source, which model was picked and which tools were used. The expected figures were read from the filings' text, not from this repository's parser.
+1. **By code:** the expected figures, that every number is cited and matches its source, and which tools were used. The expected figures were read from the filings' text, not from this repository's parser.
 2. **By a judge:** Claude Opus decides whether short statements about the answer hold, using the tool results as the only evidence.
 3. **The judge itself:** each run spoils a good brief in three known ways. The judge has to reject the exact statement that each flaw breaks, and accept the same statement for the unspoiled brief.
 
@@ -61,9 +61,9 @@ So the guidance habit is gone, and the overall score is where it was. Every new 
 
 Round 2's 59 and the final 55 come from the same prompt. That gap is what chance looks like at this size, so small differences here mean little.
 
-## Is the routing worth it?
+## Was the routing worth it?
 
-The same questions were asked with Opus at low effort for everything.
+Until December 27, 2026, word patterns sent lookups to Claude Sonnet at medium effort and analysis to Claude Opus at high effort. All reports from before then used that, except the one below. The same questions were asked with Opus at low effort for everything.
 
 |                            | App's routing | Opus at low effort |
 | -------------------------- | ------------- | ------------------ |
@@ -72,7 +72,7 @@ The same questions were asked with Opus at low effort for everything.
 | Average cost of a brief    | $0.162        | $0.153             |
 | Median time for a brief    | 21.9 s        | 17.8 s             |
 
-The routing makes a question about 20% cheaper with this mix, because lookups go to Sonnet. It isn't more accurate. For briefs, high effort showed no gain over low effort on these checks. They test whether a brief is correct and clear, not how deep it goes. The next section covers that. The judge ran at high effort for the first column and medium for the second.
+The routing made a question about 20% cheaper with this mix, because lookups went to Sonnet. It wasn't more accurate, so it's gone: the app now uses low effort for every question except the brief, which is written once and kept. For briefs, high effort showed no gain over low effort on these checks. They test whether a brief is correct and clear, not how deep it goes. The next section covers that. The judge ran at high effort for the first column and medium for the second.
 
 ## Is high effort worth it for briefs?
 

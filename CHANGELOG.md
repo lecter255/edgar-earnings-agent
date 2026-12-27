@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.0, 2026-12-27
+
+1. A brief is written once for each company and quarter. The button to write it again is gone, and the server refuses it too.
+2. When two readers ask for the same new brief at once, the second waits for the first one's. A brief is finished and kept even if the reader leaves.
+3. Follow-up questions use Claude Opus at low effort. The rules that picked a model are gone.
+4. Questions that have nothing to do with the company get a short reply from a much cheaper check.
+
 ## 1.2.0, 2026-12-27
 
 1. Any company that files quarterly reports with the SEC has a page: tables, charts, and a brief that is written on request and kept for the next reader. These pages are best effort, and say how many of their figures match the company's own data at the SEC.
