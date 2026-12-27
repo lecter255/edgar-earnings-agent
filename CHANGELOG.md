@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.5.0, 2026-12-27
+
+1. The site is open. Every page, table, chart and saved brief is free to read, without a key.
+2. A popup asks for an access code before anything that costs money: a brief nobody has asked for yet, and a follow-up question. The usage page needs the code too, and so does the MCP server.
+3. The company list shows every saved brief, including the best-effort ones.
+4. When a best-effort company reports a new quarter, its page keeps showing the last brief and links to the new quarter's tables.
+
 ## 1.4.0, 2026-12-27
 
 1. Follow-up questions use Claude Opus at medium effort. It was low since 1.3.0.

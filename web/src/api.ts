@@ -21,6 +21,9 @@ export const COMPANIES: Listed[] = [
 ];
 export const checkedCompany = (ticker: string) => COMPANIES.find((company) => company.ticker === ticker);
 
+/** The server wants the access code first. */
+export class NeedsCode extends Error {}
+
 /** Something the server says that a reader can use, such as why a company has no page. */
 export class Said extends Error {}
 
@@ -39,14 +42,31 @@ async function json<T>(url: string, signal?: AbortSignal): Promise<T> {
 export const searchCompanies = (query: string, signal: AbortSignal) =>
   json<Listed[]>(`/api/companies?q=${encodeURIComponent(query)}`, signal);
 /** The page of a company with no saved file. Only the ticker comes back when it's a checked one under another ticker. */
-export const companyPage = (ticker: string) =>
-  json<CompanyPage | { ticker: string }>(`/api/page?company=${encodeURIComponent(ticker)}`);
+export const companyPage = (ticker: string, newest = false) =>
+  json<CompanyPage | { ticker: string }>(`/api/page?company=${encodeURIComponent(ticker)}${newest ? "&newest" : ""}`);
+/** The best-effort companies whose brief is already written. */
+export const savedBriefs = () => json<Listed[]>("/api/briefs");
 export const savedBrief = (ticker: string) => json<SavedBrief>(`/briefs/${ticker}.json`);
 export const filingFor = (ticker: string, quarter: number) =>
   json<FilingView>(`/api/filing?company=${ticker}&quarter=${quarter}`);
 
-/** Whether live questions are open. */
-export const isLive = () => json<{ live: boolean }>("/api/status").then(({ live }) => live);
+/** Whether live questions are open, and whether this browser has given the access code. */
+export const status = () => json<{ live: boolean; unlocked: boolean }>("/api/status");
+
+/** Gives the server the access code, which then lets this browser in for 90 days. Throws what to tell the reader. */
+export async function unlock(code: string): Promise<void> {
+  const response = await fetch("/api/access", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ code }),
+  }).catch(() => null);
+  if (response?.ok) return;
+  throw new Error(
+    response?.status === 401
+      ? "That isn’t the code. Check it and try again."
+      : "The app didn’t answer. Try again in a moment.",
+  );
+}
 
 const TOKEN = "tiingo-token";
 /** The reader's own token for share prices. It stays in their browser and goes along with their questions. */
@@ -76,7 +96,8 @@ export async function ask(
     signal,
   });
   if (!response.ok || !response.body) {
-    const { error } = (await response.json().catch(() => ({}))) as { error?: string };
+    const { error, reason } = (await response.json().catch(() => ({}))) as { error?: string; reason?: string };
+    if (reason === "access code") throw new NeedsCode(error);
     throw new Error(error ?? "The app didn’t answer. Try again in a moment.");
   }
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();

@@ -9,14 +9,16 @@ import {
   checkedCompany,
   companyPage,
   filingFor,
-  isLive,
   type Listed,
   marketToken,
+  NeedsCode,
   Said,
   savedBrief,
+  status,
 } from "./api.ts";
 import { Brief } from "./Brief.tsx";
 import { Charts } from "./Charts.tsx";
+import { CodeDialog, type Wanted } from "./CodeDialog.tsx";
 import { Filing } from "./Filing.tsx";
 import { Header } from "./Header.tsx";
 import { RunBar } from "./RunBar.tsx";
@@ -79,6 +81,12 @@ function Company({
   const [noPage, setNoPage] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [live, setLive] = useState(true);
+  /** Whether this browser has given the access code. Null until the server says. */
+  const [unlocked, setUnlocked] = useState<boolean | null>(null);
+  /** What the reader wanted when the code was asked for, to carry on with it afterwards. */
+  const [asking, setAsking] = useState<{ wanted: Wanted; next: () => void } | null>(null);
+  /** The newest quarter, when the page shows an older one because only that has a brief. */
+  const [newer, setNewer] = useState<string | null>(null);
   const [token, setToken] = useState(marketToken.get);
 
   /** The filing on show: the brief's own, or another one that a citation led to. */
@@ -115,6 +123,7 @@ function Company({
           if (page.ticker !== ticker || !("filing" in page)) return moveTo(page.ticker);
           setHome(page.filing);
           setCharts(page.charts);
+          setNewer(page.newer ?? null);
           if (page.brief) setTurns([savedTurn(page.brief.question, page.brief.savedOn, page.brief.result)]);
         },
         (error) =>
@@ -125,8 +134,12 @@ function Company({
               : "The filings didn’t load. Check your connection and reload the page.",
           ),
       );
-    isLive().then(
-      (open) => current && setLive(open),
+    status().then(
+      (now) => {
+        if (!current) return;
+        setLive(now.live);
+        setUnlocked(now.unlocked);
+      },
       // Asking will say what's wrong, so there's no need to block it here.
       () => {},
     );
@@ -141,8 +154,11 @@ function Company({
   const latest = turns.at(-1);
   const busy = latest?.status === "running";
 
-  const send = async (question: string, isBrief: boolean) => {
+  const send = async (question: string, isBrief: boolean, hasCode = unlocked) => {
     if (busy || !home) return;
+    const askForCode = () =>
+      setAsking({ wanted: isBrief ? "brief" : "question", next: () => void send(question, isBrief, true) });
+    if (hasCode === false) return askForCode();
     const control = new AbortController();
     running.current = control;
     setProblem(null);
@@ -166,8 +182,16 @@ function Company({
       );
     } catch (error) {
       if (control.signal.aborted) return;
+      if (error instanceof NeedsCode) {
+        setUnlocked(false);
+        setTurns((all) => all.slice(0, -1));
+        return askForCode();
+      }
       const message = error instanceof Error ? error.message : "Something went wrong. Try again.";
-      isLive().then(setLive, () => {});
+      status().then(
+        (now) => setLive(now.live),
+        () => {},
+      );
       if (isBrief) {
         setTurns([]);
         setProblem(message);
@@ -185,6 +209,24 @@ function Company({
     wantsBrief.current = false;
     if (!turns.length) void writeBrief();
   }, [home]);
+
+  /** Leaves the older quarter and its brief for the newest one, whose tables are free. */
+  const openNewest = async () => {
+    try {
+      const page = await companyPage(ticker, true);
+      if (!("filing" in page)) return;
+      setHome(page.filing);
+      setCharts(page.charts);
+      setTurns(page.brief ? [savedTurn(page.brief.question, page.brief.savedOn, page.brief.result)] : []);
+      setNewer(null);
+      setOther(null);
+      setSelected(null);
+      conversationId.current = crypto.randomUUID();
+      scrollTo(0, 0);
+    } catch {
+      setProblem("The newest quarter didn’t load. Try again in a moment.");
+    }
+  };
 
   const changeToken = (next: string | null) => {
     if (next) marketToken.set(next);
@@ -255,6 +297,7 @@ function Company({
       turns={turns}
       problem={problem}
       live={live}
+      locked={unlocked === false}
       hasPrices={token !== null}
       changeToken={changeToken}
       selected={selected}
@@ -292,6 +335,16 @@ function Company({
         ) : (
           <>
             {home?.bestEffort && <BestEffort {...home.bestEffort} name={home.company} form={home.form} />}
+            {newer && home && (
+              <aside className="best-effort" aria-label="A newer quarter">
+                <p>
+                  <b>{newer} is out.</b> This page shows {home.period}, the last quarter with a brief.{" "}
+                  <button type="button" className="link" onClick={openNewest} disabled={busy}>
+                    Open {newer}
+                  </button>
+                </p>
+              </aside>
+            )}
             <div className="screen">
               <div className="columns">{phone ? [tables, brief] : [brief, tables]}</div>
               {(checked || latest) && <RunBar turn={latest ?? null} />}
@@ -324,9 +377,30 @@ function Company({
             Use the tools over MCP
           </a>
           <a href="https://derekxie.com/projects/earnings-brief/">How it was built</a>
+          <a
+            href="/usage"
+            onClick={(event) => {
+              if (unlocked !== false || event.metaKey || event.ctrlKey || event.shiftKey) return;
+              event.preventDefault();
+              setAsking({ wanted: "usage", next: () => location.assign("/usage") });
+            }}
+          >
+            Usage
+          </a>
           <a href="https://derekxie.com">Derek Xie</a>
         </nav>
       </footer>
+      {asking && (
+        <CodeDialog
+          wanted={asking.wanted}
+          close={() => setAsking(null)}
+          done={() => {
+            setUnlocked(true);
+            setAsking(null);
+            asking.next();
+          }}
+        />
+      )}
     </div>
   );
 }

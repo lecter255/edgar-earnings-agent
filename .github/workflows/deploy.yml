@@ -34,12 +34,11 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
-      - name: A private site needs a key
+      - name: The access code is set
         env:
           SITE_ACCESS_KEY: ${{ secrets.SITE_ACCESS_KEY }}
         run: |
-          grep -q '"SITE_PUBLIC": "true"' wrangler.jsonc || [ ${#SITE_ACCESS_KEY} -ge 16 ] ||
-            { echo "Add the secret SITE_ACCESS_KEY, with at least 16 characters, before making the site private."; exit 1; }
+          [ ${#SITE_ACCESS_KEY} -ge 16 ] || { echo "Add the secret SITE_ACCESS_KEY, with at least 16 characters."; exit 1; }
       # With the secrets in the same step, the new version never runs without its key.
       - name: Deploy with the Worker's secrets
         env:
@@ -65,12 +64,15 @@ jobs:
           }
           for attempt in 1 2 3 4 5 6 7 8; do works && exit 0; sleep 10; done
           exit 1
-      - name: A best-effort page opens, with its brief if one is kept
-        env:
-          SITE_ACCESS_KEY: ${{ secrets.SITE_ACCESS_KEY }}
+      - name: Saved briefs are listed and free to read
         run: |
-          curl -sS --fail "$SITE/api/page?company=COST" -H "x-access-key: $SITE_ACCESS_KEY" |
-            jq -e '{period: .filing.period, bestEffort: .filing.bestEffort, brief: (.brief.result.citations | {matched, numbers}?)}'
+          grep -q '"SITE_PUBLIC": "true"' wrangler.jsonc || exit 0
+          curl -sS --fail "$SITE/briefs/MSFT.json" | jq -e '.result.citations | {matched, numbers}'
+          for ticker in COST KO F; do
+            curl -sS --fail "$SITE/api/page?company=$ticker" |
+              jq -ce '{ticker, period: .filing.period, newer, brief: (.brief.result.citations | {matched, numbers}?)}'
+          done
+          curl -sS --fail "$SITE/api/briefs" | jq -ce 'map(.ticker) | if length > 0 then . else false end'
       - name: The usage page opens with the key, and never without it
         env:
           SITE_ACCESS_KEY: ${{ secrets.SITE_ACCESS_KEY }}
@@ -81,6 +83,23 @@ jobs:
           for part in 'spent, ' 'Since launch' 'By day' 'no details'; do
             grep -q "$part" "$RUNNER_TEMP/usage.html" || { echo "The usage page lacks: $part"; exit 1; }
           done
+      # Opening a page puts its brief on the list. These were written before there was one.
+      - name: Older saved briefs get onto the list
+        run: |
+          grep -oE '<b>[A-Z0-9-]+, new brief' "$RUNNER_TEMP/usage.html" | sed 's/<b>//; s/,.*//' | sort -u |
+            while read -r ticker; do curl -sS -o /dev/null --fail "$SITE/api/page?company=$ticker"; done
+      - name: What costs money is closed without the code
+        run: |
+          refused() {
+            status=$(curl -s -o /dev/null -w '%{http_code}' "$@")
+            echo "$status ${*: -1}"
+            [ "$status" = 401 ]
+          }
+          refused -X POST -H 'content-type: application/json' -d '{"question":"What was revenue?","company":"MSFT"}' "$SITE/api/runs"
+          refused -X POST -H 'content-type: application/json' -d '{"brief":true,"company":"TSLA"}' "$SITE/api/runs"
+          refused -X POST -H 'content-type: application/json' -d '{"code":"not-the-code"}' "$SITE/api/access"
+          refused -X POST -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' "$SITE/mcp"
+          refused "$SITE/usage"
       - name: A private site stays closed without the key
         run: |
           if grep -q '"SITE_PUBLIC": "true"' wrangler.jsonc; then exit 0; fi

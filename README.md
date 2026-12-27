@@ -4,7 +4,7 @@
 
 An agent that reads a company's SEC filings and writes a one-page earnings brief. Every number links to the row of the filing it came from. Nine companies in the AI spending cycle have been checked by hand: Microsoft, Alphabet, Amazon, Meta, NVIDIA, AMD, Arista, Apple and Palantir. Any other company that files quarterly reports with the SEC works too, as a best effort.
 
-**The site: [earnings.derekxie.com](https://earnings.derekxie.com)**, in private preview for now. It opens with a key, and to everyone once `SITE_PUBLIC` in `wrangler.jsonc` is `"true"`. You can also [run it yourself](#run-it-yourself). `/usage` shows the owner what live runs cost, and always needs the key.
+**The site: [earnings.derekxie.com](https://earnings.derekxie.com).** Every saved brief is free to read, and so are the tables and charts of any other company. What costs money needs an access code: a brief nobody has asked for yet, and follow-up questions. So does `/usage`, which shows the owner what live runs cost. You can also [run it yourself](#run-it-yourself).
 
 Derek Xie directed this project and made the product decisions. It was built with Claude Code.
 
@@ -32,7 +32,7 @@ flowchart LR
 
 ## Use the tools from your own MCP client
 
-The MCP server allows 30 requests a minute. During the private preview, also add `--header "x-access-key: YOUR_KEY"` to this command.
+The MCP server allows 30 requests a minute. It needs the access code too, so add `--header "x-access-key: YOUR_CODE"` to this command.
 
 ```sh
 claude mcp add --transport http earnings-brief https://earnings.derekxie.com/mcp
@@ -85,7 +85,7 @@ You need Node 22, pnpm, a [Claude API key](https://platform.claude.com/), and an
 
 ```sh
 pnpm install
-printf 'ANTHROPIC_API_KEY=...\nSEC_CONTACT_EMAIL=...\n' > .dev.vars
+printf 'ANTHROPIC_API_KEY=...\nSEC_CONTACT_EMAIL=...\nSITE_ACCESS_KEY=pick-any-code\n' > .dev.vars
 pnpm build && pnpm dev
 ```
 

@@ -1,4 +1,4 @@
-/** The frame of the pages the Worker writes itself: the preview notice and the usage page. No scripts. */
+/** The frame of the pages the Worker writes itself: the notice on a closed site and the usage page. No scripts. */
 
 export const PRIVATE_HEADERS = { "cache-control": "no-store", "x-robots-tag": "noindex, nofollow" };
 

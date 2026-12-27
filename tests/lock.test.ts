@@ -33,14 +33,67 @@ test("only the exact word opens the site to everyone", async () => {
     expect((await visit("/", { ...LOCKED, ...(SITE_PUBLIC === undefined ? {} : { SITE_PUBLIC }) })).served).toBe(false);
 });
 
-test("the usage page needs the key even when the site is open", async () => {
-  const open: LockEnv = { SITE_PUBLIC: "true", SITE_ACCESS_KEY: KEY };
-  const refused = await visit("/usage", open);
-  expect([refused.response.status, refused.served]).toEqual([401, false]);
-  expect(await refused.response.text()).toContain("for the person who runs the app");
-  expect((await visit("/usage", { SITE_PUBLIC: "true" })).response.status).toBe(503);
-  expect((await visit(`/usage?key=${KEY}`, open)).header("location")).toBe("/usage");
-  expect((await visit("/usage", open, { cookie: await cookie() })).served).toBe(true);
+const OPEN: LockEnv = { SITE_PUBLIC: "true", SITE_ACCESS_KEY: KEY };
+
+test.each(["/", "/ko", "/briefs/MSFT.json", "/api/page?company=KO", "/api/briefs", "/api/status"])(
+  "%s is free on the open site",
+  async (path) => {
+    const { served, header } = await visit(path, OPEN);
+    expect(served).toBe(true);
+    expect(header("x-robots-tag")).toBeNull();
+    expect(header("cache-control")).toBe("public, max-age=300");
+  },
+);
+
+test("what costs money needs the code on the open site", async () => {
+  for (const [path, method] of [
+    ["/api/runs", "POST"],
+    ["/mcp", "POST"],
+    ["/usage", "GET"],
+  ] as const) {
+    const refused = await visit(path, OPEN, {}, method);
+    expect([path, refused.response.status, refused.served]).toEqual([path, 401, false]);
+    expect((await visit(path, { SITE_PUBLIC: "true" }, {}, method)).response.status).toBe(503);
+    expect((await visit(path, OPEN, { cookie: await cookie() }, method)).served).toBe(true);
+    expect((await visit(path, OPEN, { "x-access-key": KEY }, method)).served).toBe(true);
+  }
+  expect(await (await visit("/api/runs", OPEN, {}, "POST")).response.json()).toMatchObject({ reason: "access code" });
+  expect((await visit(`/usage?key=${KEY}`, OPEN)).header("location")).toBe("/usage");
+});
+
+test("the app knows who has the code", async () => {
+  const ask = async (headers: Record<string, string>) => {
+    let told: boolean | null = null;
+    await behindLock(new Request(`${SITE}/api/status`, { headers }), OPEN, async (hasCode) => {
+      told = hasCode;
+      return new Response();
+    });
+    return told;
+  };
+  expect(await ask({})).toBe(false);
+  expect(await ask({ cookie: "site_access=true" })).toBe(false);
+  expect(await ask({ cookie: await cookie() })).toBe(true);
+});
+
+const type = (path: string, body: BodyInit, headers: Record<string, string> = {}) =>
+  behindLock(new Request(`${SITE}${path}`, { method: "POST", body, headers }), OPEN, async () => {
+    throw new Error("Typing a code opens nothing by itself");
+  });
+
+test("the typed code becomes the same cookie", async () => {
+  const json = { "content-type": "application/json" };
+  const right = await type("/api/access", JSON.stringify({ code: ` ${KEY} ` }), json);
+  expect(right.status).toBe(204);
+  expect(right.headers.get("set-cookie")).toContain(await cookie());
+  for (const body of [JSON.stringify({ code: "nope" }), JSON.stringify({ code: 1 }), "null", "{"]) {
+    const wrong = await type("/api/access", body, json);
+    expect([wrong.status, wrong.headers.get("set-cookie")]).toEqual([401, null]);
+  }
+  const form = await type("/usage", new URLSearchParams({ code: KEY }));
+  expect([form.status, form.headers.get("location")]).toEqual([303, "/usage"]);
+  const wrongForm = await type("/usage", new URLSearchParams({ code: "nope" }));
+  expect(wrongForm.status).toBe(401);
+  expect(await wrongForm.text()).toContain("That isn’t the code");
 });
 
 test("a private site without a key set lets nobody in", async () => {
