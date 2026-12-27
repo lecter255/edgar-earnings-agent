@@ -29,7 +29,7 @@ test("the page shows what is spent, what is left and what each run cost", async 
     "12 runs cost $1.73",
     "9 runs, no details",
     "COST, new brief",
-    "under $0.01",
+    "&lt;$0.01",
     "running",
     "Turned away",
   ])

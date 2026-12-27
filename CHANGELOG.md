@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.0, 2026-12-27
+
+1. Follow-up questions use Claude Opus at medium effort. It was low since 1.3.0.
+2. A usage page for the owner, at `/usage`: what is spent and left, runs per day, and what each recent run cost. It needs the key even when the site is open, and holds no questions and nothing about visitors.
+
 ## 1.3.1, 2026-12-27
 
 1. The number checker reads amounts in filings that say once, at the top, that everything is in millions. Costco's does.

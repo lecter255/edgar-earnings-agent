@@ -71,6 +71,16 @@ jobs:
         run: |
           curl -sS --fail "$SITE/api/page?company=COST" -H "x-access-key: $SITE_ACCESS_KEY" |
             jq -e '{period: .filing.period, bestEffort: .filing.bestEffort, brief: (.brief.result.citations | {matched, numbers}?)}'
+      - name: The usage page opens with the key, and never without it
+        env:
+          SITE_ACCESS_KEY: ${{ secrets.SITE_ACCESS_KEY }}
+        run: |
+          [ "$(curl -s -o /dev/null -w '%{http_code}' "$SITE/usage")" != 200 ]
+          # Anyone can read this log, so it says only that the parts are there, and no amounts.
+          curl -sS --fail "$SITE/usage" -H "x-access-key: $SITE_ACCESS_KEY" > "$RUNNER_TEMP/usage.html"
+          for part in 'spent, ' 'Since launch' 'By day' 'no details'; do
+            grep -q "$part" "$RUNNER_TEMP/usage.html" || { echo "The usage page lacks: $part"; exit 1; }
+          done
       - name: A private site stays closed without the key
         run: |
           if grep -q '"SITE_PUBLIC": "true"' wrangler.jsonc; then exit 0; fi

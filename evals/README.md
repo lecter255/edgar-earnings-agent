@@ -72,7 +72,9 @@ Until December 27, 2026, word patterns sent lookups to Claude Sonnet at medium e
 | Average cost of a brief    | $0.162        | $0.153             |
 | Median time for a brief    | 21.9 s        | 17.8 s             |
 
-The routing made a question about 20% cheaper with this mix, because lookups went to Sonnet. It wasn't more accurate, so it's gone: the app now uses low effort for every question except the brief, which is written once and kept. For briefs, high effort showed no gain over low effort on these checks. They test whether a brief is correct and clear, not how deep it goes. The next section covers that. The judge ran at high effort for the first column and medium for the second.
+The routing made a question about 20% cheaper with this mix, because lookups went to Sonnet. It wasn't more accurate, so it's gone: the app now uses Opus for everything. Briefs, which are written once and kept, get high effort. Other questions got low effort at first, and get medium now. For briefs, high effort showed no gain over low effort on these checks. They test whether a brief is correct and clear, not how deep it goes. The next section covers that. The judge ran at high effort for the first column and medium for the second.
+
+Medium effort was then [tried on the 15 questions](reports/2026-12-27-follow-ups-medium.md) of the tuning set that aren't briefs, once each. All 15 passed, and the answers used 7,200 output tokens in total, against 8,200 at low effort. The average cost was $0.056 against $0.037. That gap isn't the effort: each of these runs paid to put the tools and instructions in the cache, where most of the low-effort runs, asked three times each, found them. A visitor who asks one question pays the higher price at either setting. One run each is too few to say which is better.
 
 ## Is high effort worth it for briefs?
 

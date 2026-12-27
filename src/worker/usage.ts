@@ -53,7 +53,7 @@ const time = (at: number) =>
 const date = (day: string) =>
   new Date(`${day}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 /** Checks for unrelated questions cost far less than a cent, and shouldn't look free. */
-const dollars = (usd: number) => (usd > 0 && usd < 0.005 ? "under $0.01" : `$${Math.max(0, usd).toFixed(2)}`);
+const dollars = (usd: number) => (usd > 0 && usd < 0.005 ? "&lt;$0.01" : `$${Math.max(0, usd).toFixed(2)}`);
 const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
@@ -69,6 +69,7 @@ progress::-webkit-progress-value { background: var(--brand) }
 progress::-moz-progress-bar { background: var(--brand) }
 table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums }
 th, td { padding: 10px 0 10px 10px; border-top: 1px solid var(--line); text-align: right; vertical-align: top }
+tbody th, td:last-child { white-space: nowrap }
 th:first-child, td:first-child { padding-left: 0; text-align: left }
 thead th { border-top: 0; color: var(--muted); font-size: 14px; line-height: 1.3; font-weight: 600; vertical-align: bottom }
 tbody th { font-weight: 600 }

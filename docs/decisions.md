@@ -36,13 +36,13 @@ It began with seven, the big cloud spenders and their main suppliers. Apple and 
 **Why.** The loop is where limits, retries, tracing and streaming live, and this project exists to show them. Managed Agents would be the better pick for a product that needs long sessions or a sandbox. This one needs neither.
 **What would change it.** Runs longer than a few minutes, or tools that need a file system.
 
-### 6. High effort once, low effort after that
+### 6. High effort once, medium effort after that
 
-**Choice.** Opus writes a brief at high effort. Every follow-up goes to Opus at low effort.
-**Alternatives.** The first version had word patterns that sent lookups to Sonnet and analysis to Opus at high effort.
+**Choice.** Opus writes a brief at high effort. Every follow-up goes to Opus at medium effort (`FOLLOW_UP_EFFORT` in `src/config.ts`).
+**Alternatives.** The first version had word patterns that sent lookups to Sonnet and analysis to Opus at high effort. Version 1.3 used low effort for all follow-ups.
 **Why.** A brief is paid for once and read by everyone. A follow-up is paid for each time and read by one person. The router could also pick high effort for a follow-up, because of one word in it.
-**Check.** The evals compared the router with Opus at low effort for everything. Both passed about the same number of runs, 77 and 79 of 84. A lookup costs more this way, $0.02 to $0.05 against $0.01, and an analysis costs less. High effort for briefs showed no gain on these checks. In a blind comparison of 15 pairs it explained the quarter better in 8 and worse in 2, for one cent and four seconds more, so briefs keep it.
-**What would change it.** Many plain lookups. Then Sonnet would be worth having back for those.
+**Check.** The evals compared the router with Opus at low effort for everything. Both passed about the same number of runs, 77 and 79 of 84. A lookup costs more this way, about $0.05 against $0.01, and an analysis costs less. Medium effort then answered 15 of those questions once each, all correctly, and wrote no more tokens than low did. Most of a lookup's cost is reading the instructions and the filing, and that's the same at any effort. High effort for briefs showed no gain on these checks. In a blind comparison of 15 pairs it explained the quarter better in 8 and worse in 2, for one cent and four seconds more, so briefs keep it.
+**What would change it.** Opening the site to everyone, which is when to look at the effort again. Many plain lookups too, because then Sonnet would be worth having back for those.
 
 ### 7. Pinned model IDs
 
@@ -176,3 +176,11 @@ They run every time, but their failures aren't looked at while the agent is bein
 **Alternatives.** Accounts, Cloudflare Access, or a password page.
 **Why.** It's how derekxie.com was private before its release, and it needs nothing but one secret. The cookie holds a hash, scripts can't read it, and a new key signs everyone out.
 **Limit.** Whoever has the link can pass it on. That's fine for a preview, not for private data.
+
+### 28. A usage page in the app
+
+**Choice.** The object that guards the budget also records each live run: when, which company, a brief or a follow-up, the model, and the cost. `/usage` shows it. The page needs the key even after the site opens to everyone.
+**Alternatives.** Read it in the Anthropic Console, or send it to an analytics service.
+**Why.** The Console knows the bill, but not whether a dollar went to a new brief or to a follow-up. The budget object already hears about every cost, so the record can't miss one.
+**Details.** It holds no question, no answer and nothing about the visitor. The page is plain HTML from the Worker, without scripts.
+**Limit.** It's an estimate from tokens and list prices, so the Console has the last word. Runs from before version 1.4 are only in the total.
