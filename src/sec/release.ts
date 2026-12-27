@@ -1,5 +1,13 @@
 import type { Company, Metric, Rule, Statement } from "./companies.ts";
-import { type Block, readBlocks } from "./html.ts";
+import {
+  type Anchors,
+  alignPeriods,
+  type BusinessLine,
+  keepWholeCompany,
+  pickStatements,
+  readBusinessLines,
+} from "./general.ts";
+import { type Block, readBlocks, type TableBlock } from "./html.ts";
 import { type Period, quarterIndex, samePeriod } from "./periods.ts";
 import { type Location, type Row, readTables, type Table, type Value } from "./tables.ts";
 
@@ -15,6 +23,8 @@ export interface MetricValue {
   at: Location;
   /** The smallest step the filing prints, in the same unit as `value`. */
   precision: number;
+  /** The document it came from, when that isn't the one the release is cited by. */
+  url?: string;
 }
 
 export interface PrintedValue {
@@ -40,6 +50,8 @@ export interface PrintedStatement {
   now: Period;
   before: Period | null;
   rows: PrintedRow[];
+  /** The quarterly report it came from, when the release leaves it out. */
+  report?: { url: string; filed: string };
 }
 
 export const rowId = ({ block, row }: Location) => `${block}-${row}`;
@@ -53,18 +65,25 @@ export interface Release {
   /** Sentences about one-time charges or gains that make the quarter hard to compare. */
   unusual: string[];
   statements: PrintedStatement[];
+  /** What revenue is made of, for a company without hand-checked instructions. */
+  lines?: BusinessLine[];
+  /** Which exhibit has the income statement, from 0. */
+  main: number;
+  /** The block each exhibit starts at. */
+  starts: number[];
   blocks: Block[];
 }
 
 const has = (table: Table, label: RegExp) => table.rows.some((row) => label.test(normal(row.label)));
 
 /** Labels vary in curly quotes, footnote marks and case between quarters. */
-function normal(label: string): string {
+export function normal(label: string): string {
   return label
     .toLowerCase()
     .replaceAll("’", "'")
     .replace(/\s*\((\d|\*)\)\s*$/, "")
     .replace(/\s*[*†:]+$/, "")
+    .replace(/(?<=[a-z]{2})\d$/, "")
     .trim();
 }
 
@@ -73,7 +92,7 @@ function statementOf(table: Table): Statement {
   if (has(table, /^(research and development|technology and infrastructure)$/) && has(table, /^income .*before/))
     return "income";
   if (
-    has(table, /property(,| and) equipment/) &&
+    has(table, /property(,|,? plant,?)? (and )?equipment/) &&
     has(table, /net income/) &&
     has(table, /operating activities|from operations/)
   )
@@ -82,7 +101,7 @@ function statementOf(table: Table): Statement {
 }
 
 function readRow(rule: Rule, metric: Metric, row: Row): boolean {
-  if (!rule.label.test(normal(row.label))) return false;
+  if (!rule.label?.test(normal(row.label))) return false;
   if (rule.section && !rule.section.test(normal(row.section))) return false;
   return metric.unit !== "percent" || row.values[0]?.percent === true;
 }
@@ -110,17 +129,47 @@ function toMetricValue(metric: Metric, table: Table, row: Row, value: Value, per
   };
 }
 
+/** A figure that only a sentence gives, such as "grew 148% year-over-year to $984 million". */
+function readSentence(rule: Rule, metric: Metric, blocks: Block[], current: Period): MetricValue[] {
+  for (const [index, block] of blocks.entries()) {
+    const match = block.kind === "text" && block.text.match(rule.sentence!);
+    if (!match) continue;
+    const { amount, scale } = match.groups as { amount: string; scale: string };
+    const unit = /billion/i.test(scale) ? 1e9 : 1e6;
+    return [
+      {
+        metric: metric.id,
+        name: metric.name,
+        value: Math.round(Number(amount) * unit),
+        unit: metric.unit,
+        period: current,
+        row: match[0],
+        at: { block: index, row: 0, cell: 0 },
+        precision: unit / 10 ** (amount.split(".")[1]?.length ?? 0),
+      },
+    ];
+  }
+  return [];
+}
+
 function findMetric(
   metric: Metric,
   tables: { table: Table; kind: Statement }[],
   current: Period,
+  blocks: Block[],
+  bestEffort: boolean,
 ): MetricValue[] | "conflict" {
   for (const rule of metric.rules) {
+    if (rule.sentence) {
+      const read = readSentence(rule, metric, blocks, current);
+      if (read.length) return read;
+      continue;
+    }
     const found: MetricValue[] = [];
     for (const { table, kind } of tables) {
       if (rule.in && rule.in !== "any" && kind !== rule.in) continue;
       if (rule.table && !rule.table.test(table.caption)) continue;
-      if (metric.unit === "USD" && table.scale === 1) continue;
+      if (metric.unit === "USD" && table.scale === 1 && !bestEffort) continue;
       for (const row of table.rows) {
         if (!readRow(rule, metric, row)) continue;
         if (metric.unit === "percent") {
@@ -169,7 +218,7 @@ export function readGuidance(blocks: Block[]): string[] {
   for (const block of blocks) {
     if (block.kind !== "text") continue;
     const text = block.text.replace(/^•\s*/, "");
-    if (text.length < 90 && /outlook|guidance/i.test(text)) {
+    if (text.length < 90 && /outlook|guidance/i.test(text) && !/\$\d/.test(text)) {
       inOutlook = true;
       continue;
     }
@@ -229,7 +278,11 @@ function printStatement(kind: PrintedStatement["kind"], table: Table, quarter: P
   for (const row of table.rows) {
     const pick = (period: Period | null): PrintedValue | null => {
       const value = period && row.values.find((v) => v.period && samePeriod(v.period, period));
-      return value ? { printed: value.printed, value: value.value, percent: value.percent } : null;
+      // Some filings put the closing parenthesis in a cell of its own.
+      const open = value && /^\$? ?\([^)]*$/.test(value.printed);
+      return value
+        ? { printed: open ? `${value.printed})` : value.printed, value: value.value, percent: value.percent }
+        : null;
     };
     const current = pick(now);
     if (!current && !pick(before)) continue;
@@ -242,22 +295,46 @@ function printStatement(kind: PrintedStatement["kind"], table: Table, quarter: P
   return { kind, scale: table.scale, now, before, rows };
 }
 
+/** A loss printed as a plain number under a label that can only mean a loss, and spending printed either way. */
+function withSign(metric: Metric, value: MetricValue): MetricValue {
+  if (metric.outflow) return { ...value, value: Math.abs(value.value) };
+  const label = normal(value.row);
+  const onlyLoss = /\bloss\b/.test(label) && !/income|earnings|profit|provision|\(loss\)/.test(label);
+  return onlyLoss ? { ...value, value: -Math.abs(value.value) } : value;
+}
+
 /** Reads one earnings release: its exhibits in order, press release first. */
-export function readRelease(company: Company, exhibits: string[]): Release {
+export function readRelease(
+  company: Company,
+  exhibits: string[],
+  anchors: Anchors = { income: [], cashflow: [], balance: [] },
+): Release {
   const documents = exhibits.map(readBlocks);
+  const repair = company.bestEffort
+    ? (table: Table, block: TableBlock) => {
+        alignPeriods(table, block, company.fiscalYearEndMonth);
+        keepWholeCompany(table);
+      }
+    : undefined;
+  const starts: number[] = [];
   let offset = 0;
-  const tables = documents
-    .flatMap((blocks) => {
-      const read = readTables(blocks, company.fiscalYearEndMonth, offset);
-      offset += blocks.length;
-      return read;
-    })
-    .map((table) => ({ table, kind: statementOf(table) }));
+  const read = documents.flatMap((blocks) => {
+    starts.push(offset);
+    const found = readTables(blocks, company.fiscalYearEndMonth, offset, repair);
+    offset += blocks.length;
+    return found;
+  });
+  const picked = company.bestEffort ? pickStatements(read, (row) => normal(row.label), anchors) : null;
+  const kindOf = (table: Table): Statement => {
+    if (!picked) return statementOf(table);
+    return (["income", "cashflow", "balance"] as const).find((kind) => picked[kind] === table) ?? "any";
+  };
+  const tables = read.map((table) => ({ table, kind: kindOf(table) }));
 
   const quarters = tables
     .filter((t) => t.kind === "income")
     .flatMap((t) => t.table.rows.flatMap((row) => row.values.map((v) => v.period)))
-    .filter((p): p is Period => p?.months === 3 && p.end !== null)
+    .filter((p): p is Period => p?.months === 3 && (p.end !== null || picked !== null))
     .sort((a, b) => quarterIndex(b) - quarterIndex(a));
   const period = quarters[0];
   if (!period) throw new Error(`No quarterly income statement found in ${company.ticker}'s release`);
@@ -265,11 +342,12 @@ export function readRelease(company: Company, exhibits: string[]): Release {
   const values: MetricValue[] = [];
   const missing: Release["missing"] = [];
   for (const metric of company.metrics) {
-    const found = findMetric(metric, tables, period);
+    const found = findMetric(metric, tables, period, documents.flat(), picked !== null);
     if (found === "conflict") missing.push({ metric: metric.id, name: metric.name, reason: "conflicting values" });
     else if (!found.length) missing.push({ metric: metric.id, name: metric.name, reason: "not found" });
-    else values.push(...found);
+    else values.push(...(picked ? found.map((value) => withSign(metric, value)) : found));
   }
+  const incomeBlock = tables.find((t) => t.kind === "income")!.table.rows[0]!.values[0]!.at.block;
   return {
     period,
     values,
@@ -280,6 +358,21 @@ export function readRelease(company: Company, exhibits: string[]): Release {
       const table = tables.find((t) => t.kind === kind)?.table;
       return (table && printStatement(kind, table, period)) || [];
     }),
+    ...(picked
+      ? {
+          lines: readBusinessLines(
+            read,
+            values.find((v) => v.metric === "revenue" && samePeriod(v.period, period)),
+            (metric, table, row, wanted) => {
+              const value = row.values.find((v) => v.period && !v.percent && samePeriod(v.period, wanted));
+              return value ? toMetricValue(metric, table, row, value, wanted) : null;
+            },
+            (row) => normal(row.label),
+          ),
+        }
+      : {}),
+    main: starts.findLastIndex((start) => start <= incomeBlock),
+    starts,
     blocks: documents.flat(),
   };
 }

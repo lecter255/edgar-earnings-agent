@@ -1,14 +1,14 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { beforeAll, expect, test } from "vitest";
-import { edgarPool, replayClient } from "../evals/replay.ts";
+import { openerOf, replayClient } from "../evals/replay.ts";
 import { createMcpServer, localRunner } from "../src/mcp/server.ts";
 
 const client = new Client({ name: "test", version: "1" });
 
 beforeAll(async () => {
   const [ours, theirs] = InMemoryTransport.createLinkedPair();
-  await createMcpServer(localRunner(edgarPool(replayClient()))).connect(theirs);
+  await createMcpServer(localRunner(openerOf(replayClient()))).connect(theirs);
   await client.connect(ours);
 });
 
@@ -86,7 +86,12 @@ test("a long section comes in parts with a map of headings", async () => {
 });
 
 test.each([
-  ["an uncovered company", "get_earnings_release", { company: "Tesla", quarter: "latest" }, "isn’t covered"],
+  [
+    "a company nobody has heard of",
+    "get_earnings_release",
+    { company: "Tesle", quarter: "latest" },
+    "isn’t in the SEC’s list",
+  ],
   ["an unreadable quarter", "get_earnings_release", { company: "AMD", quarter: "2026" }, "Q3 FY2026"],
   [
     "a made-up accession number",

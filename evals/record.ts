@@ -1,4 +1,7 @@
+import { charts } from "../src/app/charts.ts";
+import { filingView } from "../src/app/filing.ts";
 import { COMPANIES } from "../src/sec/companies.ts";
+import { openCompany } from "../src/sec/directory.ts";
 import { quarterFigures } from "../src/sec/figures.ts";
 import { quarterIndex } from "../src/sec/periods.ts";
 import { SECTIONS } from "../src/sec/sections.ts";
@@ -8,7 +11,8 @@ import { edgarPool, pacedSecClient, replayClient } from "./replay.ts";
 const contact = process.env.SEC_CONTACT_EMAIL;
 if (!contact) throw new Error("Set SEC_CONTACT_EMAIL. The SEC asks automated clients to say who they are.");
 
-const edgarFor = edgarPool(replayClient(pacedSecClient(contact)));
+const sec = replayClient(pacedSecClient(contact));
+const edgarFor = edgarPool(sec);
 const QUARTERS = 10;
 
 for (const company of COMPANIES) {
@@ -31,3 +35,13 @@ for (const company of COMPANIES) {
   }
   console.log(company.ticker, `${found.size} releases`);
 }
+
+// Companies read with general instructions: a drinks maker, a small bank, and a software company whose headings don't sit
+// over their columns. Toyota is a foreign company, which has no page.
+for (const ticker of ["KO", "TRST", "SNOW"]) {
+  const edgar = edgarFor(await openCompany(ticker, sec));
+  await filingView(edgar);
+  await charts(edgar);
+  console.log(ticker);
+}
+await openCompany("TM", sec).catch((error: Error) => console.log(error.message));

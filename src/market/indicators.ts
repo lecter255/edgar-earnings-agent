@@ -46,7 +46,7 @@ export function volumeAgainstAverage(days: Day[], length = 50): number | null {
   return usual ? percent(days.at(-1)!.volume, usual) : null;
 }
 
-/** The move after a report. All seven companies report after the close, so it starts from that day's close. */
+/** The move after a report. All the checked companies report after the close, so it starts from that day's close. */
 export function moveAfter(days: Day[], filed: string, tradingDays: number): number | null {
   const last = days.findLastIndex((day) => day.date <= filed);
   const after = days[last + tradingDays];

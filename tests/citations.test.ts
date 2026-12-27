@@ -110,6 +110,18 @@ test("reads amounts in a passage's tables at the scale the table gives", () => {
   expect(checkCitations("It lost $9.7 billion [[GOOGL.2026Q3.10-Q.mdna.3]].", [passage]).problems).toHaveLength(1);
 });
 
+test("reads a table's percentages where only the first row prints the sign", () => {
+  const passage: Source = {
+    ref: "KO.2026Q3.10-Q.mdna.2",
+    name: "MD&A",
+    url: null,
+    text: "Volume | Price | Total\nConsolidated | 7% | (1)% | 6%\nLatin America | 8 | 17 | 25\n\nEmployees | 41",
+  };
+  const cite = "[[KO.2026Q3.10-Q.mdna.2]]";
+  expect(checkCitations(`Latin America grew 25%, and price added 17 points ${cite}.`, [passage]).problems).toEqual([]);
+  expect(checkCitations(`It fell 41% ${cite}.`, [passage]).problems).toHaveLength(1);
+});
+
 test("a number needs its citation once per line", () => {
   const sources: Source[] = [
     { ref: "A.capex", name: "Capex", url: null, text: "$21.383 billion" },

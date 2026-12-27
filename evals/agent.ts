@@ -24,14 +24,14 @@ export interface AgentRun {
 
 /** Runs the same agent as the app, with the same tools over MCP, on the date given. */
 export async function askAgent(
-  edgarFor: EdgarFor,
+  openCompany: EdgarFor,
   question: string,
   asOf: string,
   { route = routeFor(question), apiKey }: { route?: Route; apiKey: string },
 ): Promise<AgentRun> {
   const [ours, theirs] = InMemoryTransport.createLinkedPair();
   const client = new Client({ name: "evals", version: "1.0.0" });
-  await createMcpServer(localRunner(edgarFor)).connect(theirs);
+  await createMcpServer(localRunner(openCompany)).connect(theirs);
   await client.connect(ours);
   const calls = new Map<string, AgentRun["calls"][number]>();
   const emit = (event: RunEvent) => {

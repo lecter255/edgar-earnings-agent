@@ -2,8 +2,19 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import type { Source } from "../../src/agent/citations.ts";
 import type { Charts as ChartData } from "../../src/app/charts.ts";
 import type { FilingView, TabId } from "../../src/app/filing.ts";
+import { briefQuestion } from "../../src/app/saved.ts";
 import { placeOf } from "./answer.ts";
-import { ask, COMPANIES, filingFor, isLive, marketToken, savedBrief, type Ticker } from "./api.ts";
+import {
+  ask,
+  checkedCompany,
+  companyPage,
+  filingFor,
+  isLive,
+  type Listed,
+  marketToken,
+  Said,
+  savedBrief,
+} from "./api.ts";
 import { Brief } from "./Brief.tsx";
 import { Charts } from "./Charts.tsx";
 import { Filing } from "./Filing.tsx";
@@ -18,33 +29,54 @@ const onPhoneChange = (update: () => void) => {
   return () => PHONE.removeEventListener("change", update);
 };
 
-const tickerIn = (path: string): Ticker =>
-  COMPANIES.find((c) => c.ticker === path.slice(1).toUpperCase())?.ticker ?? "MSFT";
+const tickerIn = (path: string) =>
+  (path.match(/^\/([a-z0-9.-]{1,10})\/?$/i)?.[1] ?? "MSFT").toUpperCase().replace(".", "-");
 
 export function App() {
-  const [ticker, setTicker] = useState(() => tickerIn(location.pathname));
+  /** `chosen` is set when the reader picked the company here, which asks for a brief too if it has none. */
+  const [place, setPlace] = useState<{ ticker: string; chosen?: Listed }>(() => ({
+    ticker: tickerIn(location.pathname),
+  }));
 
   useEffect(() => {
-    const onBack = () => setTicker(tickerIn(location.pathname));
+    const onBack = () => setPlace({ ticker: tickerIn(location.pathname) });
     addEventListener("popstate", onBack);
     return () => removeEventListener("popstate", onBack);
   }, []);
 
-  const go = (next: Ticker) => {
-    history.pushState(null, "", `/${next.toLowerCase()}`);
-    setTicker(next);
+  const choose = (company: Listed) => {
+    if (company.ticker === place.ticker) return;
+    history.pushState(null, "", `/${company.ticker.toLowerCase()}`);
+    setPlace({ ticker: company.ticker, chosen: company });
     scrollTo(0, 0);
   };
+  /** Some companies have several tickers and one page. */
+  const moveTo = useCallback((ticker: string) => {
+    history.replaceState(null, "", `/${ticker.toLowerCase()}`);
+    setPlace((from) => ({ ...from, ticker }));
+  }, []);
 
   // A new key drops everything about the last company: its conversation, its filing and any run under way.
-  return <Company key={ticker} ticker={ticker} go={go} />;
+  return <Company key={place.ticker} {...place} choose={choose} moveTo={moveTo} />;
 }
 
-function Company({ ticker, go }: { ticker: Ticker; go: (ticker: Ticker) => void }) {
-  const { name } = COMPANIES.find((c) => c.ticker === ticker)!;
+function Company({
+  ticker,
+  chosen,
+  choose,
+  moveTo,
+}: {
+  ticker: string;
+  chosen?: Listed;
+  choose: (company: Listed) => void;
+  moveTo: (ticker: string) => void;
+}) {
+  const checked = checkedCompany(ticker);
   const [home, setHome] = useState<FilingView | null>(null);
   const [charts, setCharts] = useState<ChartData | null>(null);
   const [turns, setTurns] = useState<Turn[]>([]);
+  /** Why the page can't show this company at all. */
+  const [noPage, setNoPage] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [live, setLive] = useState(true);
   const [token, setToken] = useState(marketToken.get);
@@ -59,18 +91,40 @@ function Company({ ticker, go }: { ticker: Ticker; go: (ticker: Ticker) => void 
   const filingRef = useRef<HTMLElement>(null);
   const briefRef = useRef<HTMLElement>(null);
 
+  const name = checked?.name ?? home?.company ?? chosen?.name ?? null;
   useEffect(() => {
-    document.title = `${name} · Earnings Brief`;
+    document.title = `${name ?? ticker} · Earnings Brief`;
+  }, [name, ticker]);
+
+  useEffect(() => {
     let current = true;
-    savedBrief(ticker).then(
-      (saved) => {
-        if (!current) return;
-        setHome(saved.filing);
-        setCharts(saved.charts);
-        setTurns([savedTurn(saved.question, saved.savedOn, saved.result)]);
-      },
-      () => current && setProblem("The saved brief didn’t load. Check your connection and reload the page."),
-    );
+    if (checkedCompany(ticker))
+      savedBrief(ticker).then(
+        (saved) => {
+          if (!current) return;
+          setHome(saved.filing);
+          setCharts(saved.charts);
+          setTurns([savedTurn(saved.question, saved.savedOn, saved.result)]);
+        },
+        () => current && setProblem("The saved brief didn’t load. Check your connection and reload the page."),
+      );
+    else
+      companyPage(ticker).then(
+        (page) => {
+          if (!current) return;
+          if (page.ticker !== ticker || !("filing" in page)) return moveTo(page.ticker);
+          setHome(page.filing);
+          setCharts(page.charts);
+          if (page.brief) setTurns([savedTurn(page.brief.question, page.brief.savedOn, page.brief.result)]);
+        },
+        (error) =>
+          current &&
+          setNoPage(
+            error instanceof Said
+              ? error.message
+              : "The filings didn’t load. Check your connection and reload the page.",
+          ),
+      );
     isLive().then(
       (open) => current && setLive(open),
       // Asking will say what's wrong, so there's no need to block it here.
@@ -80,7 +134,7 @@ function Company({ ticker, go }: { ticker: Ticker; go: (ticker: Ticker) => void 
       current = false;
       running.current?.abort();
     };
-  }, [ticker, name]);
+  }, [ticker, moveTo]);
 
   const phone = useSyncExternalStore(onPhoneChange, () => PHONE.matches);
   const filing = other ?? home;
@@ -109,6 +163,7 @@ function Company({ ticker, go }: { ticker: Ticker; go: (ticker: Ticker) => void 
       await ask(
         {
           question,
+          brief: isBrief,
           conversationId: conversationId.current,
           company: ticker,
           period: home.period,
@@ -129,6 +184,17 @@ function Company({ ticker, go }: { ticker: Ticker; go: (ticker: Ticker) => void 
       } else change((t) => ({ ...t, status: "failed", error: message }));
     }
   };
+
+  const writeBrief = () => home && send(briefQuestion(home.company, home.period), true);
+  // Picking a company asks for its brief, so nobody has to ask twice. A link doesn't, because then every crawler
+  // that follows one would pay for a brief.
+  const wantsBrief = useRef(chosen !== undefined && !checked);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once, when the page has loaded
+  useEffect(() => {
+    if (!home || !wantsBrief.current) return;
+    wantsBrief.current = false;
+    if (!turns.length) void writeBrief();
+  }, [home]);
 
   const changeToken = (next: string | null) => {
     if (next) marketToken.set(next);
@@ -193,7 +259,8 @@ function Company({ ticker, go }: { ticker: Ticker; go: (ticker: Ticker) => void 
     <Brief
       key="brief"
       ref={briefRef}
-      name={name}
+      name={name ?? ticker}
+      isNew={!checked}
       filing={home}
       turns={turns}
       problem={problem}
@@ -202,7 +269,8 @@ function Company({ ticker, go }: { ticker: Ticker; go: (ticker: Ticker) => void 
       changeToken={changeToken}
       selected={selected}
       openSource={openSource}
-      send={send}
+      send={(question) => send(question, false)}
+      writeBrief={writeBrief}
     />
   );
   const tables = (
@@ -227,26 +295,33 @@ function Company({ ticker, go }: { ticker: Ticker; go: (ticker: Ticker) => void 
 
   return (
     <div className="page">
-      <Header ticker={ticker} go={go} turn={turns[0] ?? null} />
+      <Header ticker={ticker} name={name} choose={choose} turn={turns[0] ?? null} />
       <main>
-        <div className="screen">
-          <div className="columns">{phone ? [tables, brief] : [brief, tables]}</div>
-          <RunBar turn={latest ?? null} />
-        </div>
-        {cameFromBrief && (
-          <button
-            type="button"
-            className="back"
-            onClick={() => {
-              setCameFromBrief(false);
-              const mark = briefRef.current?.querySelector('[data-selected="true"]') ?? briefRef.current;
-              mark?.scrollIntoView({ block: "center" });
-            }}
-          >
-            Back to the brief
-          </button>
+        {noPage ? (
+          <NoPage name={name ?? ticker} reason={noPage} />
+        ) : (
+          <>
+            {home?.bestEffort && <BestEffort {...home.bestEffort} name={home.company} form={home.form} />}
+            <div className="screen">
+              <div className="columns">{phone ? [tables, brief] : [brief, tables]}</div>
+              {(checked || latest) && <RunBar turn={latest ?? null} />}
+            </div>
+            {cameFromBrief && (
+              <button
+                type="button"
+                className="back"
+                onClick={() => {
+                  setCameFromBrief(false);
+                  const mark = briefRef.current?.querySelector('[data-selected="true"]') ?? briefRef.current;
+                  mark?.scrollIntoView({ block: "center" });
+                }}
+              >
+                Back to the brief
+              </button>
+            )}
+            {charts && home && <Charts charts={charts} filing={home} openTab={openTab} />}
+          </>
         )}
-        {charts && home && <Charts charts={charts} filing={home} openTab={openTab} />}
       </main>
       <footer className="foot">
         <p>
@@ -263,5 +338,43 @@ function Company({ ticker, go }: { ticker: Ticker; go: (ticker: Ticker) => void 
         </nav>
       </footer>
     </div>
+  );
+}
+
+/** Stands above a page that nobody has checked, so that its numbers aren't taken for the checked kind. */
+function BestEffort({
+  name,
+  form,
+  confirmed,
+  total,
+  missing,
+}: NonNullable<FilingView["bestEffort"]> & { name: string; form: string }) {
+  return (
+    <aside className="best-effort" aria-label="How far to trust this page">
+      <p>
+        <b>Best effort.</b> Nobody has checked how {name}’s filings are read.{" "}
+        {confirmed === total ? `All ${total}` : `${confirmed} of ${total}`} main figures match the company’s own data at
+        the SEC{confirmed === total ? "." : ", and the rest have nothing to compare with."}
+        {missing.length > 0 && ` Not found: ${missing.join(", ").toLowerCase()}.`}
+        {form !== "8-K" && ` Read from the Form ${form}, not a press release.`}
+      </p>
+    </aside>
+  );
+}
+
+function NoPage({ name, reason }: { name: string; reason: string }) {
+  // The server's reason can end with a link to the company's filings.
+  const [, words, link] = reason.match(/^(.*?)(?: Its filings are at (https:\/\/www\.sec\.gov\/\S+))?$/s) ?? [];
+  return (
+    <section className="no-page">
+      <h1>No page for {name}</h1>
+      <p role="alert">{words}</p>
+      {link && (
+        <p>
+          <a href={link}>See its filings on sec.gov</a>
+        </p>
+      )}
+      <p>Pick another company from the box at the top.</p>
+    </section>
   );
 }

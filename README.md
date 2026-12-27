@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/lecter255/edgar-earnings-agent/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/lecter255/edgar-earnings-agent/actions/workflows/ci.yml)
 
-An agent that reads a company's SEC filings and writes a one-page earnings brief. Every number links to the row of the filing it came from. It covers Microsoft, Alphabet, Amazon, Meta, NVIDIA, AMD and Arista.
+An agent that reads a company's SEC filings and writes a one-page earnings brief. Every number links to the row of the filing it came from. Nine companies in the AI spending cycle have been checked by hand: Microsoft, Alphabet, Amazon, Meta, NVIDIA, AMD, Arista, Apple and Palantir. Any other company that files quarterly reports with the SEC works too, as a best effort.
 
 **Try it: [earnings.derekxie.com](https://earnings.derekxie.com)**
 
@@ -23,9 +23,10 @@ flowchart LR
 
 1. **Tools.** An MCP server with four read-only tools: find filings, read an earnings release, get a metric over time, and read a section of a 10-K or 10-Q. A fifth reads share prices for people who bring their own token. The web app's agent and outside clients use the same server.
 2. **Parser.** Earnings releases are HTML tables made for people. The parser reads the figures, works out missing quarters from year-to-date totals, and computes changes, margins and free cash flow. The model never does arithmetic.
-3. **Agent loop.** Written directly on the Claude API, without a framework. A rule-based router sends lookups to the latest Claude Sonnet and analysis to the latest Claude Opus. Runs have limits on tool rounds, time and cost.
-4. **Citations.** The model marks each figure with the ref the tool gave it. Code then checks every number in the answer against that source, and the page turns it into a link to the printed row.
-5. **Hosting.** Cloudflare Workers. The loop, the parser and the MCP server run in Durable Objects.
+3. **Any other company.** The nine have reading rules of their own. The rest share one general set, and code compares each whole-company figure with what the company itself tagged for the SEC. A figure that disagrees is replaced by the tagged one, one with nothing to compare is marked, and a missing one is shown as missing. The page says how many matched.
+4. **Agent loop.** Written directly on the Claude API, without a framework. A rule-based router sends lookups to the latest Claude Sonnet and analysis to the latest Claude Opus. Runs have limits on tool rounds, time and cost.
+5. **Citations.** The model marks each figure with the ref the tool gave it. Code then checks every number in the answer against that source, and the page turns it into a link to the printed row.
+6. **Hosting.** Cloudflare Workers. The loop, the parser and the MCP server run in Durable Objects.
 
 [docs/decisions.md](docs/decisions.md) explains why, with the alternatives. [evals/README.md](evals/README.md) covers how it's tested.
 
@@ -72,6 +73,8 @@ The round fixed what it was meant to fix. The overall score didn't move, because
 
 A full brief takes about 26 seconds and costs about $0.20. A lookup takes about 3 seconds and costs about $0.01.
 
+All of these questions are about the first seven companies. Apple, Palantir and the best-effort companies came later and haven't been through the evals. Their figures are tested against the SEC's data.
+
 [evals/](evals/README.md) has the method, every failure and what changed between runs.
 
 ## Run it yourself
@@ -91,7 +94,8 @@ pnpm build && pnpm dev
 1. It has no analyst estimates, so it can't say whether a company beat them.
 2. Guidance given only on an earnings call isn't filed with the SEC. The brief says so instead of guessing.
 3. It can still be wrong. The citation check proves that a number matches its source, not that the sentence around it is right.
-4. It isn't financial advice, and it won't say what to buy.
+4. For a company outside the nine, a page can lack a table or a line of business, because every company lays out its release differently. Foreign companies that report on Form 6-K or 20-F, and funds, have no page.
+5. It isn't financial advice, and it won't say what to buy.
 
 ## License
 

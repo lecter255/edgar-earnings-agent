@@ -9,8 +9,8 @@ What was decided, what else was considered, and what would change the answer. Ne
 **Choice.** Parse Exhibit 99.1 of the 8-K, the press release a company files on earnings day. Use the SEC's XBRL API to fill in history.
 **Alternatives.** XBRL only, or a paid data vendor.
 **Why.** XBRL facts for a quarter arrive with the 10-Q, which can come days or weeks after the release. They also cover the whole company only, so AWS, Google Cloud and Azure aren't there. A vendor would hide the most interesting part of the work and couldn't be open to everyone.
-**Cost.** A parser with rules for each company, for seven companies. A company that redesigns its release can break it.
-**What would change it.** More than about 20 companies. Then a vendor, or a model that proposes rules with tests to check them.
+**Cost.** A parser with rules for each of nine companies. A company that redesigns its release can break it.
+**What would change it.** More than about 20 companies held to this standard. Then a vendor, or a model that proposes rules with tests to check them. Decision 24 covers the rest at a lower standard.
 
 ### 2. A hand-written metric map per company
 
@@ -23,9 +23,9 @@ What was decided, what else was considered, and what would change the answer. Ne
 
 Arista prints cash flow for the year to date only. The quarter is this total minus the one before. Those rows are marked as calculated, in the tool result and on the page.
 
-### 4. Seven companies
+### 4. Nine companies checked by hand
 
-They are the big cloud spenders and their main suppliers, so the same question works across all of them: is AI spending growing faster than the cash that pays for it? A narrow set makes it possible to check every figure.
+It began with seven, the big cloud spenders and their main suppliers. Apple and Palantir joined in 1.2.0. For the first seven, the same question works across all of them: is AI spending growing faster than the cash that pays for it? A narrow set makes it possible to check every figure.
 
 ## Agent
 
@@ -142,3 +142,15 @@ They run every time, but their failures aren't looked at while the agent is bein
 **Alternatives.** Leave a known habit in place, or tune until the fresh questions pass.
 **Why.** Briefs cited guidance too late, which a reader sees as a number without a link. To keep the score honest, new questions were written before the round was scored, and asked once.
 **Result.** That habit is gone, in 30 of 30 briefs. The overall score on unseen questions stayed at about 85%. Both are in the README.
+
+## Any company
+
+### 24. A best-effort page for every other company, checked against its own tags
+
+**Choice.** One general set of reading rules for every company that files 10-Qs. Code then compares each whole-company figure with what the company tagged for the SEC. The page carries a label with the count.
+**Alternatives.** Only the SEC's tagged data, only checked companies, or letting the model read the tables.
+**Why.** Tags alone have no business lines, no guidance, and nothing in the days between a release and its 10-Q. General rules alone would be wrong sometimes, with no sign of it. Together, each covers for the other: a figure that disagrees gives way to the tag, one the rules can't find is filled in from it, and a new quarter's figure can be trusted if the year-ago figure in the same row matches.
+**Business lines** have no tags to compare with here, so they're shown only when they add up to total revenue.
+**Check.** About 140 companies were tried, half of them picked at random. For those that file 10-Qs, nearly every main figure matched or was filled in from the tags.
+**Limits.** Foreign companies and funds get a plain reason instead of a page. When a release can't be read, the 10-Q stands in, which has no guidance.
+**Cost.** Tables and charts use no model. A brief is written when a reader picks the company, and kept for everyone after that, so each company's quarter is usually paid for once.

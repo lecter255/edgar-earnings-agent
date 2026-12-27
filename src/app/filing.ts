@@ -4,7 +4,7 @@ import { computedMetrics, type Figure, quarterFigures } from "../sec/figures.ts"
 import { type Period, periodLabel, quarterIndex } from "../sec/periods.ts";
 import { type PrintedStatement, type PrintedValue, rowId } from "../sec/release.ts";
 import { latestRelease } from "../sec/series.ts";
-import { refFor } from "../tools/tools.ts";
+import { coverageOf, missingFrom, refFor } from "../tools/tools.ts";
 
 export type TabId = "key" | "income" | "segments" | "cashflow" | "balance" | "guidance";
 
@@ -19,6 +19,8 @@ export interface TableRow {
   /** The year-ago value comes from the release a year earlier. */
   older?: boolean;
   heading?: boolean;
+  /** Taken from what the company tagged for the SEC, because the release doesn't show it. */
+  tagged?: boolean;
 }
 
 export interface TableTab {
@@ -42,6 +44,11 @@ export interface FilingView {
   periodEnd: string;
   filed: string;
   url: string;
+  /** 8-K for a press release, or the report that stands in for one. */
+  form: string;
+  /** For a company nobody has checked by hand: how many of its figures match what it tagged for the SEC, and which
+   * of the usual ones weren't found. */
+  bestEffort?: { confirmed: number; total: number; missing: string[] };
   tabs: TableTab[];
   guidance: {
     now: { id: string; text: string }[];
@@ -64,6 +71,20 @@ const KEY_BEFORE_GROWTH = [
   "eps_non_gaap",
 ];
 const KEY_AFTER_GROWTH = ["operating_cash_flow", "capex", "free_cash_flow"];
+/** The same for a company read with general instructions, where a bank has lines of its own. */
+const KEY_GENERAL = [
+  "revenue",
+  "net_interest_income",
+  "credit_loss_provision",
+  "gross_margin",
+  "operating_income",
+  "operating_margin",
+  "net_income",
+  "eps_diluted",
+  "operating_cash_flow",
+  "capex",
+  "free_cash_flow",
+];
 /** Worked-out rows added under the printed statement they belong to. */
 const ADDED: Partial<Record<TabId, string[]>> = {
   income: ["gross_margin", "operating_margin", "operating_expenses"],
@@ -106,6 +127,7 @@ function figureRow(f: Figure, ref: string, scale?: number): TableRow {
     before: f.before ? show(f.before.value) : "",
     change: f.before ? (change(f.value, f.before.value, f.unit, f.precision) ?? "") : "",
     ...(f.formula ? { calculated: true } : {}),
+    ...(f.tagged ? { tagged: true } : {}),
     ...(f.before?.fromOlderRelease ? { older: true } : {}),
   };
 }
@@ -146,7 +168,7 @@ function printedTab(statement: PrintedStatement, added: TableRow[]): TableTab {
   return {
     id: statement.kind,
     title: TITLES[statement.kind],
-    caption: `${SCALES[statement.scale] ?? "In dollars"}${statement.kind === "income" ? ", except per share amounts" : ""}. Unaudited.`,
+    caption: `${SCALES[statement.scale] ?? "In dollars"}${statement.kind === "income" ? ", except per share amounts" : ""}. Unaudited.${statement.report ? " From the quarterly report, because the release leaves it out." : ""}`,
     span: spanOf(statement.now),
     now: heading(statement.now),
     before: heading(statement.before),
@@ -156,12 +178,14 @@ function printedTab(statement: PrintedStatement, added: TableRow[]): TableTab {
 
 /** The release for one quarter, or the newest. Null when there is none. */
 export async function filingView(edgar: Edgar, quarter?: number): Promise<FilingView | null> {
+  const { bestEffort } = edgar.company;
   const release: ParsedRelease | null =
     quarter === undefined ? await latestRelease(edgar) : await edgar.release(quarter);
   if (!release) return null;
   const { ticker, name, growth, segments, metrics, notReported } = edgar.company;
   const index = quarterIndex(release.period);
   const figures = await quarterFigures(edgar, release);
+  if (!figures.length) return null;
   const ref = (id: string) => refFor(ticker, index, id);
   const rowsFor = (ids: string[], scale?: number) =>
     ids.flatMap((id) => {
@@ -169,7 +193,9 @@ export async function filingView(edgar: Edgar, quarter?: number): Promise<Filing
       return figure ? [figureRow(figure, ref(id), scale)] : [];
     });
 
-  const keyIds = [...KEY_BEFORE_GROWTH, ...(growth.metric === "revenue" ? [] : [growth.metric]), ...KEY_AFTER_GROWTH];
+  const keyIds = bestEffort
+    ? KEY_GENERAL
+    : [...KEY_BEFORE_GROWTH, ...(growth.metric === "revenue" ? [] : [growth.metric]), ...KEY_AFTER_GROWTH];
   const income = release.statements.find((s) => s.kind === "income");
   const tabs: TableTab[] = [];
   const quarterTab = (id: "key" | "segments", title: string, caption: string, rows: TableRow[]) => {
@@ -180,18 +206,34 @@ export async function filingView(edgar: Edgar, quarter?: number): Promise<Filing
       caption,
       span: "Three months ended",
       now: heading(release.period),
-      before: heading(income?.before ?? null),
+      before: heading(income?.before ?? null) || (rows.some((row) => row.before) ? "Year earlier" : ""),
       rows,
     });
   };
   const statement = (kind: PrintedStatement["kind"]) => {
     const printed = release.statements.find((s) => s.kind === kind);
-    if (!printed) return;
-    // Arista prints cash flow for the year to date only, so its quarter is worked out and gets rows of its own.
-    const quarterOnly = metrics
-      .filter((m) => m.rules.some((rule) => rule.in === kind) && figures.some((f) => f.id === m.id && f.formula))
+    // Arista prints cash flow for the year to date only, so its quarter is worked out and gets rows of its own. So
+    // does a figure that only the company's tags have.
+    const ownRow = metrics
+      .filter((m) => m.rules.some((rule) => rule.in === kind))
+      .filter((m) => figures.some((f) => f.id === m.id && (f.formula || f.tagged)))
       .map((m) => m.id);
-    const added = [...quarterOnly, ...(ADDED[kind] ?? [])];
+    const added = [...ownRow, ...(ADDED[kind] ?? [])];
+    if (!printed) {
+      const now = kind === "balance" ? { ...release.period, months: 0 as const } : release.period;
+      const rows = rowsFor(added);
+      if (bestEffort && ownRow.length)
+        tabs.push({
+          id: kind,
+          title: TITLES[kind],
+          caption: "The main lines, as the company tagged them for the SEC. The full table couldn’t be read.",
+          span: spanOf(now),
+          now: heading(now),
+          before: rows.some((row) => row.before) ? "Year earlier" : "",
+          rows,
+        });
+      return;
+    }
     tabs.push(printedTab(printed, rowsFor(added, printed.scale)));
   };
 
@@ -247,6 +289,8 @@ export async function filingView(edgar: Edgar, quarter?: number): Promise<Filing
     periodEnd: release.period.end ?? "",
     filed: release.filed,
     url: release.url,
+    form: release.form,
+    ...(bestEffort ? { bestEffort: { ...coverageOf(figures), missing: missingFrom(edgar, figures) } } : {}),
     tabs,
     guidance: {
       now: release.guidance.map((text, i) => ({ id: ref(`guidance.${i + 1}`), text })),

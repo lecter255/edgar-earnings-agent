@@ -3,7 +3,9 @@ import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/
 import { LIMITS } from "../config.ts";
 import { isToken, marketContext } from "../market/context.ts";
 import { createMcpServer, type RunTool } from "../mcp/server.ts";
-import { requireCompany, ToolError } from "../tools/tools.ts";
+import { COMPANIES } from "../sec/companies.ts";
+import { ToolError } from "../tools/tools.ts";
+import { resolve } from "./directory.ts";
 import type { Env } from "./env.ts";
 
 /** The name of the instance the app's own agent uses. Visitors get one named after their address, which the
@@ -21,14 +23,16 @@ export class McpEndpoint extends DurableObject<Env> {
   private recent: number[] = [];
 
   private readonly runTool: RunTool = async (name, input) => {
-    const { ticker } = requireCompany((input as { company: string }).company);
+    const { ticker } = await resolve(this.env, (input as { company: string }).company);
     const outcome = await this.env.COMPANY.getByName(ticker).runTool(name, input);
     if (!outcome.ok) throw new ToolError(outcome.message);
     return JSON.parse(outcome.json);
   };
 
   private async market(name: string, token: string): Promise<object> {
-    const company = requireCompany(name);
+    const company = await resolve(this.env, name);
+    // Many other companies report before trading opens, which would put the move on the wrong day.
+    if (!COMPANIES.some(({ ticker }) => ticker === company.ticker)) return marketContext(company, token, []);
     const { filings } = (await this.runTool("find_filings", {
       company: company.ticker,
       form: "earnings_release",

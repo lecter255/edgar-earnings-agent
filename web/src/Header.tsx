@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { COMPANIES, type Ticker } from "./api.ts";
+import { type ComponentProps, useEffect, useState } from "react";
+import { Picker } from "./Picker.tsx";
 import type { Turn } from "./turn.ts";
 
 type Theme = "light" | "dark";
@@ -50,29 +50,13 @@ function ThemeButton() {
 const day = (iso: string) =>
   new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 
-export function Header({ ticker, go, turn }: { ticker: Ticker; go: (ticker: Ticker) => void; turn: Turn | null }) {
+export function Header({ turn, ...picker }: { turn: Turn | null } & ComponentProps<typeof Picker>) {
   return (
     <header className="top">
       <a className="logo" href="/">
         Earnings Brief
       </a>
-      <nav className="tickers" aria-label="Companies">
-        {COMPANIES.map((company) => (
-          <a
-            key={company.ticker}
-            href={`/${company.ticker.toLowerCase()}`}
-            title={company.name}
-            aria-current={company.ticker === ticker ? "page" : undefined}
-            onClick={(event) => {
-              if (event.metaKey || event.ctrlKey || event.shiftKey) return;
-              event.preventDefault();
-              go(company.ticker);
-            }}
-          >
-            {company.ticker}
-          </a>
-        ))}
-      </nav>
+      <Picker {...picker} />
       <span className="status">
         {turn && (turn.savedOn ? `Saved run, ${day(turn.savedOn)}` : turn.status === "running" ? "Live" : "Live run")}
       </span>

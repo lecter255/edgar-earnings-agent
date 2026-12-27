@@ -7,7 +7,7 @@ import { type AgentRun, askAgent, secForEvals } from "./agent.ts";
 import { CASES, type Case } from "./cases.ts";
 import { type Check, codeChecks, judgeChecks } from "./grade.ts";
 import { judge } from "./judge.ts";
-import { edgarPool } from "./replay.ts";
+import { openerOf } from "./replay.ts";
 import { type CaseRun, type Report, writeReport } from "./report.ts";
 
 // Runs the eval and writes a dated report.
@@ -44,7 +44,7 @@ const inSplit = (c: Case) => {
 const cases = CASES.filter((c) => (only ? only.includes(c.id) : inSplit(c)));
 const jobs = cases.flatMap((wanted) => Array.from({ length: Number(args.reps) }, (_, rep) => ({ wanted, rep })));
 
-const edgarFor = edgarPool(secForEvals());
+const openCompany = openerOf(secForEvals());
 const client = new Anthropic({ apiKey, maxRetries: 6 });
 const evidenceDir = join(import.meta.dirname, "out", args.name);
 mkdirSync(evidenceDir, { recursive: true });
@@ -55,7 +55,7 @@ const evidenceOf = (run: AgentRun) =>
 async function runCase(wanted: Case, rep: number): Promise<CaseRun> {
   const base = { id: wanted.id, group: wanted.group, heldOut: wanted.heldOut === true, rep };
   try {
-    const run = await askAgent(edgarFor, wanted.question, wanted.asOf, {
+    const run = await askAgent(openCompany, wanted.question, wanted.asOf, {
       apiKey: apiKey!,
       ...(args["opus-low"] ? { route: { model: "opus", effort: "low", reason: "one setting for everything" } } : {}),
     });

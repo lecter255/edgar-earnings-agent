@@ -36,17 +36,17 @@ export interface Table {
   rows: Row[];
 }
 
-const NUMBER = /^\$?\s*(\()?\s*\$?\s*(\d[\d,]*(?:\.\d+)?|\.\d+)\s*(\))?\s*(%)?\s*\)?$/;
+const NUMBER = /^([-−])?\s*\$?\s*(\()?\s*\$?\s*(\d[\d,]*(?:\.\d+)?|\.\d+)\s*(\))?\s*(%)?\s*\)?$/;
 const YEAR = /^20[1-4]\d$/;
 const HEADING =
-  /ended|year to date|as of|january|february|march|april|may \d|june|july|august|september|october|november|december|\bq[1-4]\b|change|y\/y|q\/q|constant|impact|effect|reported|adjusted|gaap|unaudited|outlook|ttm|%/i;
+  /ended|year to date|as of|january|february|march|april|may \d|june|july|august|september|october|november|december|\b(?:jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec)\.? \d|\bq[1-4]\b|\b[1-4]q\d\d|\d\/\d\d?\/\d\d|(?:\d\d?|three|six|nine|twelve) (?:weeks|months)|(?:first|second|third|fourth)[ -]quarter|\d(?:st|nd|rd|th) qtr|[a-z]+-month period|percent$|\bincr|\bdecr|change|y\/y|q\/q|constant|impact|effect|reported|adjusted|gaap|unaudited|outlook|ttm|%/i;
 
 function readNumber(text: string): { value: number; percent: boolean } | null {
   if (text === "—" || text === "–" || text === "$—") return { value: 0, percent: false };
   const match = text.match(NUMBER);
   if (!match) return null;
-  const value = Number(match[2]!.replaceAll(",", ""));
-  return { value: match[1] ? -value : value, percent: Boolean(match[4]) };
+  const value = Number(match[3]!.replaceAll(",", ""));
+  return { value: match[1] || match[2] ? -value : value, percent: Boolean(match[5]) };
 }
 
 function isHeadingRow(cells: Cell[], sawData: boolean): boolean {
@@ -71,6 +71,8 @@ function readScale(text: string): number | null {
   if (/in billions|\$b\b/i.test(text)) return 1e9;
   if (/in millions|\(millions|\$m\b|millions\)/i.test(text)) return 1e6;
   if (/in thousands/i.test(text)) return 1e3;
+  if (/\bmillions\b/i.test(text)) return 1e6;
+  if (/\bthousands\b|\(000[’']?s\b|\b000[’']?s omitted/i.test(text)) return 1e3;
   return null;
 }
 
@@ -142,6 +144,14 @@ export function readTable(block: TableBlock, before: string, fiscalYearEndMonth:
     }
   }
 
+  // Or in the title, above columns that say only "2026" and "2025". It has to name one span, or it could be the wrong one.
+  const title = [before, ...titles].join(" ");
+  const spans = new Set(title.toLowerCase().match(/(?:months|weeks|quarters?|years?) ended/g));
+  if (spans.size === 1)
+    for (const value of rows.flatMap((row) => row.values))
+      if (!value.period && YEAR.test(value.heading))
+        value.period = readPeriod(`${title} ${value.heading}`, fiscalYearEndMonth);
+
   const labels = headings
     .flat()
     .map((c) => c.text)
@@ -171,8 +181,14 @@ function continuesTable(previous: Table, table: Table): boolean {
   return true;
 }
 
-/** Every table in the document, each with the few lines of text that introduce it. */
-export function readTables(blocks: Block[], fiscalYearEndMonth: number, offset = 0): Table[] {
+/** Every table in the document, each with the few lines of text that introduce it. `repair` gets each one before the
+ * pieces of a page-broken table are joined. */
+export function readTables(
+  blocks: Block[],
+  fiscalYearEndMonth: number,
+  offset = 0,
+  repair?: (table: Table, block: TableBlock) => void,
+): Table[] {
   const tables: Table[] = [];
   let before: string[] = [];
   for (const [index, block] of blocks.entries()) {
@@ -181,6 +197,7 @@ export function readTables(blocks: Block[], fiscalYearEndMonth: number, offset =
       before = before.slice(-4);
     } else {
       const table = readTable(block, before.join(" · "), fiscalYearEndMonth, offset + index);
+      repair?.(table, block);
       const previous = tables.at(-1);
       if (!previous || !continuesTable(previous, table)) tables.push(table);
       before = [];

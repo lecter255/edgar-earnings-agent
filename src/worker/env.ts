@@ -1,12 +1,14 @@
 import type { Budget } from "./budget.ts";
 import type { CompanyFilings } from "./company-filings.ts";
 import type { Conversation } from "./conversation.ts";
+import type { Directory } from "./directory.ts";
 import type { McpEndpoint } from "./mcp-endpoint.ts";
 import type { SecGate } from "./sec-gate.ts";
 
 export interface Env {
   ASSETS: Fetcher;
   COMPANY: DurableObjectNamespace<CompanyFilings>;
+  DIRECTORY: DurableObjectNamespace<Directory>;
   SEC_GATE: DurableObjectNamespace<SecGate>;
   MCP: DurableObjectNamespace<McpEndpoint>;
   CONVERSATION: DurableObjectNamespace<Conversation>;

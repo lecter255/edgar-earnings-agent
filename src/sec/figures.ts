@@ -1,3 +1,4 @@
+import { checkedFigures } from "./checks.ts";
 import type { Company, Metric, Unit } from "./companies.ts";
 import type { Edgar, ParsedRelease } from "./edgar.ts";
 import { type Period, quarterIndex } from "./periods.ts";
@@ -29,6 +30,11 @@ export interface Figure {
   at?: Location;
   note?: string;
   urls: string[];
+  /** For a company read with general instructions: whether the SEC's data API has the same figure, for this quarter
+   * or for the year-ago one beside it. */
+  checked?: boolean;
+  /** Taken from the SEC's data API, because the release doesn't show it. */
+  tagged?: boolean;
 }
 
 /** Subtract the rest from the first, take the first as a share of the second, or take what's left of that share. */
@@ -120,16 +126,18 @@ export async function quarterFigures(edgar: Edgar, release: ParsedRelease, asOf?
     from.values.find((v) => v.metric === metric.id && covers(v, index, months)) ?? null;
 
   let previous: ParsedRelease | null | undefined;
-  const figures: Figure[] = [];
-  for (const metric of edgar.company.metrics) {
+  let figures: Figure[] = [];
+  const { bestEffort, metrics } = edgar.company;
+  for (const metric of [...metrics, ...(release.lines ?? []).map((line) => line.metric)]) {
     const base = { id: metric.id, name: metric.name, unit: metric.unit, ...(metric.note ? { note: metric.note } : {}) };
     const total = toDate > 3 ? read(release, metric, quarter, toDate) : null;
     const direct = read(release, metric, quarter, 3);
     if (direct) {
       let yearAgo = read(release, metric, quarter - 4, 3);
       const printed = yearAgo !== null;
-      // Azure's growth rate is printed without last year's, which the release from a year ago has.
-      if (!yearAgo && metric.unit === "percent") {
+      // Azure's growth rate is printed without last year's, which the release from a year ago has. So is a figure
+      // that stands in a sentence.
+      if (!yearAgo && (metric.unit === "percent" || metric.rules.some((rule) => rule.sentence))) {
         const older = await edgar.release(quarter - 4, asOf);
         yearAgo = older && read(older, metric, quarter - 4, 3);
       }
@@ -141,7 +149,7 @@ export async function quarterFigures(edgar: Edgar, release: ParsedRelease, asOf?
         yearToDate: total?.value ?? null,
         row: direct.row,
         at: direct.at,
-        urls: [release.url],
+        urls: [direct.url ?? release.url],
       });
       continue;
     }
@@ -159,7 +167,7 @@ export async function quarterFigures(edgar: Edgar, release: ParsedRelease, asOf?
         yearToDate: null,
         row: balance.row,
         at: balance.at,
-        urls: [release.url],
+        urls: [balance.url ?? release.url],
       });
       continue;
     }
@@ -179,9 +187,11 @@ export async function quarterFigures(edgar: Edgar, release: ParsedRelease, asOf?
       formula: `first ${toDate} months less first ${toDate - 3} months`,
       row: total.row,
       at: total.at,
-      urls: [release.url, previous.url],
+      urls: [total.url ?? release.url, earlier.url ?? previous.url],
     });
   }
+
+  if (bestEffort) figures = await checkedFigures(edgar, release, figures, asOf);
 
   for (const computed of computedMetrics(edgar.company)) {
     const parts = computed.parts.map((id) => figures.find((f) => f.id === id)).filter((f) => f !== undefined);
@@ -201,6 +211,7 @@ export async function quarterFigures(edgar: Edgar, release: ParsedRelease, asOf?
       yearToDate: from((f) => f.yearToDate),
       formula: formulaOf(computed),
       parts: computed.parts,
+      ...(bestEffort ? { checked: parts.every((f) => f.checked) } : {}),
       urls: [...new Set(parts.flatMap((f) => f.urls))],
     });
   }

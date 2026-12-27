@@ -53,6 +53,6 @@ export function readAnswer(answer: string, sources: Source[], isBrief: boolean):
 
 /** What a ref such as MSFT.2027Q1.revenue points at. Null for the ones that name a passage in a 10-K or 10-Q. */
 export function placeOf(ref: string): { ticker: string; quarter: number } | null {
-  const match = ref.match(/^([A-Z]+)\.(\d{4})Q(\d)\.(?!10-)/);
+  const match = ref.match(/^([A-Z0-9-]+)\.(\d{4})Q(\d)\.(?!10-)/);
   return match && { ticker: match[1]!, quarter: Number(match[2]) * 4 + Number(match[3]) - 1 };
 }

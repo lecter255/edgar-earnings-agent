@@ -1,8 +1,9 @@
 import { z } from "zod";
 import { change, display } from "../format.ts";
-import { COMPANIES, type Company, findCompany } from "../sec/companies.ts";
+import { COMPANIES } from "../sec/companies.ts";
 import { type Edgar, type Filing, quarterOf } from "../sec/edgar.ts";
 import { computedMetrics, type Figure, formulaOf, quarterFigures } from "../sec/figures.ts";
+import { GENERAL_METRICS } from "../sec/general.ts";
 import { periodLabel, quarterIndex, toPeriod } from "../sec/periods.ts";
 import { SECTIONS, type SectionId } from "../sec/sections.ts";
 import { latestRelease, metricSeries } from "../sec/series.ts";
@@ -12,7 +13,12 @@ export class ToolError extends Error {}
 
 const TICKERS = COMPANIES.map((c) => c.ticker).join(", ");
 
-const company = z.string().max(60).describe(`Company name or ticker. Covered: ${TICKERS}.`);
+const company = z
+  .string()
+  .max(60)
+  .describe(
+    `Company name or ticker. Any company that files 10-Qs with the SEC works. The readings for ${TICKERS} were checked by hand; others are best effort.`,
+  );
 const asOf = z
   .string()
   .regex(/^\d{4}-\d\d-\d\d$/)
@@ -25,10 +31,9 @@ const quarter = z
     '"latest", or a quarter in the company’s own fiscal calendar such as "Q3 FY2026". Microsoft’s fiscal year ends in June and NVIDIA’s in January.',
   );
 
-const metricIds = [...new Set(COMPANIES.flatMap((c) => [...c.metrics, ...computedMetrics(c)].map((m) => m.id)))] as [
-  string,
-  ...string[],
-];
+const metricIds = [
+  ...new Set([...COMPANIES.flatMap((c) => [...c.metrics, ...computedMetrics(c)].map((m) => m.id)), ...GENERAL_METRICS]),
+] as [string, ...string[]];
 
 export const TOOLS = {
   find_filings: {
@@ -83,16 +88,8 @@ export const TOOLS = {
 
 export type ToolName = keyof typeof TOOLS;
 export type ToolInput<T extends ToolName> = z.infer<(typeof TOOLS)[T]["input"]>;
-export type EdgarFor = (company: Company) => Edgar;
-
-export function requireCompany(query: string): Company {
-  const found = findCompany(query);
-  if (!found)
-    throw new ToolError(
-      `“${query}” isn’t covered. This app covers ${COMPANIES.map((c) => `${c.name} (${c.ticker})`).join(", ")}.`,
-    );
-  return found;
-}
+/** Finds the company someone means and opens its filings. */
+export type EdgarFor = (company: string) => Promise<Edgar>;
 
 const clamp = (value: number | undefined, fallback: number, max: number) =>
   Math.min(max, Math.max(1, value ?? fallback));
@@ -166,10 +163,37 @@ const describe = (ticker: string, quarterNumber: number, f: Figure) => ({
   ...(f.yearToDate === null ? {} : { fiscal_year_to_date: display(f.yearToDate, f.unit, f.precision) }),
   ...(f.formula ? { formula: f.formula } : {}),
   ...(f.note ? { note: f.note } : {}),
+  ...(f.checked === false && !f.parts
+    ? { unconfirmed: "The company’s tagged data has nothing to compare it with." }
+    : {}),
 });
 
+/** How far a page read with general instructions can be trusted. */
+export function coverageOf(figures: Figure[]) {
+  const compared = figures.filter((f) => f.checked !== undefined && !f.parts);
+  return { confirmed: compared.filter((f) => f.checked).length, total: compared.length };
+}
+
+/** What every company's results have, so a reader would miss it. The rest depends on the kind of business. */
+const EXPECTED = ["revenue", "operating_income", "net_income", "eps_diluted", "operating_cash_flow", "capex"];
+
+export function missingFrom({ company }: Edgar, figures: Figure[]): string[] {
+  const isBank = figures.some((f) => f.id === "net_interest_income");
+  return company.metrics
+    .filter((m) => EXPECTED.includes(m.id) && !figures.some((f) => f.id === m.id))
+    .filter((m) => !(isBank && ["revenue", "operating_income", "capex"].includes(m.id)))
+    .map((m) => m.name.replace(/ \(.*\)$/, ""));
+}
+
+function coverageNote(figures: Figure[], form: string): string {
+  const { confirmed, total } = coverageOf(figures);
+  const source =
+    form === "8-K" ? "" : ` The numbers come from the Form ${form}, because no readable press release was found.`;
+  return `Best effort: nobody has checked by hand how this company’s filings are read. ${confirmed} of ${total} whole-company figures match what the company tagged for the SEC.${source}`;
+}
+
 async function getEarningsRelease(edgar: Edgar, input: ToolInput<"get_earnings_release">) {
-  const { ticker, name, notReported, segments } = edgar.company;
+  const { ticker, name, notReported, segments, bestEffort } = edgar.company;
   const wanted = parseQuarter(input.quarter);
   const release =
     wanted === "latest" ? await requireLatest(edgar, input.as_of) : await edgar.release(wanted, input.as_of);
@@ -197,6 +221,7 @@ async function getEarningsRelease(edgar: Edgar, input: ToolInput<"get_earnings_r
     period_end: release.period.end,
     filed: release.filed,
     source_url: release.url,
+    ...(bestEffort ? { coverage: coverageNote(figures, release.form) } : {}),
     metrics: figures
       .filter((f) => !computedMetrics(edgar.company).some((c) => c.id === f.id))
       .map((f) => describe(ticker, index, f)),
@@ -205,13 +230,13 @@ async function getEarningsRelease(edgar: Edgar, input: ToolInput<"get_earnings_r
       .map((f) => describe(ticker, index, f)),
     guidance: release.guidance.length
       ? release.guidance.map((text, i) => ({ ref: refFor(ticker, index, `guidance.${i + 1}`), text }))
-      : "The release gives no guidance figures. Guidance given on the earnings call isn’t filed with the SEC.",
+      : `The ${release.form === "8-K" ? "release" : `Form ${release.form}`} gives no guidance figures. Guidance given on the earnings call isn’t filed with the SEC.`,
     ...(release.unusual.length
       ? { unusual_items: release.unusual.map((text, i) => ({ ref: refFor(ticker, index, `unusual.${i + 1}`), text })) }
       : {}),
-    not_in_this_release: missing.map((m) =>
-      m.reason === "not found" ? m.name : `${m.name} (the release shows two different values)`,
-    ),
+    not_in_this_release: bestEffort
+      ? missingFrom(edgar, figures)
+      : missing.map((m) => (m.reason === "not found" ? m.name : `${m.name} (the release shows two different values)`)),
     about_this_company: notReported.map((n) => `${n.topic}: ${n.note}`),
   };
 }
@@ -284,7 +309,7 @@ async function getFilingSection(edgar: Edgar, input: ToolInput<"get_filing_secti
 
 /** Runs one tool on input that already matches its schema. */
 export async function runTool<T extends ToolName>(name: T, input: ToolInput<T>, edgarFor: EdgarFor): Promise<object> {
-  const edgar = edgarFor(requireCompany(input.company));
+  const edgar = await edgarFor(input.company);
   switch (name) {
     case "find_filings":
       return findFilings(edgar, input as ToolInput<"find_filings">);

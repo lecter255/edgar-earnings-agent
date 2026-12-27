@@ -125,27 +125,105 @@ a:hover {
   letter-spacing: -0.02em;
   text-decoration: none;
 }
-.tickers {
-  display: flex;
-  gap: 2px;
+.picker {
+  position: relative;
+  flex: 0 1 380px;
+  min-width: 0;
 }
-.tickers a {
-  display: grid;
-  place-items: center;
-  min-height: 44px;
-  padding: 0 11px;
-  color: var(--muted);
-  font-size: 15px;
-  font-weight: 500;
-  text-decoration: none;
+.picker > label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
-.tickers a:hover {
-  color: var(--ink);
-}
-.tickers [aria-current] {
-  color: var(--ink);
+.picker > input {
+  width: 100%;
+  height: 44px;
+  padding: 0 40px;
+  border: 1.5px solid var(--dash);
+  border-radius: 12px;
+  background: var(--tile);
+  font-size: 16px;
   font-weight: 700;
-  box-shadow: inset 0 -3px var(--brand);
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.picker > input:hover {
+  border-color: var(--brand);
+}
+.picker[data-open="true"] > input {
+  border-color: var(--brand);
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 25%, transparent);
+  font-weight: 500;
+  cursor: text;
+}
+.picker > input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+.picker > svg {
+  position: absolute;
+  top: 13px;
+  left: 13px;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.picker > .arrow {
+  right: 13px;
+  left: auto;
+}
+.options {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 6px);
+  right: 0;
+  left: 0;
+  max-height: min(560px, calc(100dvh - 90px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--tile);
+  box-shadow: 0 16px 40px rgb(0 0 0 / 0.22);
+}
+.options p {
+  padding: 8px 10px 4px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+.options .hint {
+  padding: 8px 10px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+.option {
+  display: grid;
+  grid-template-columns: 68px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 4px 10px;
+  border-radius: 9px;
+  font-size: 16px;
+  line-height: 1.3;
+  cursor: pointer;
+}
+.option[aria-selected="true"] {
+  background: var(--soft);
+  box-shadow: inset 3px 0 var(--brand);
+}
+.option i {
+  color: var(--muted);
+  font-size: 13px;
+  font-style: normal;
 }
 .status {
   margin-left: auto;
@@ -178,6 +256,48 @@ a:hover {
 
 .on-phone {
   display: none;
+}
+
+/* A company nobody has checked by hand */
+.best-effort {
+  padding: 12px 32px;
+  background: var(--soft);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.best-effort p {
+  max-width: 78em;
+}
+.no-page,
+.first-brief {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+}
+.no-page {
+  max-width: 720px;
+  min-height: 60vh;
+  padding: 56px 32px;
+}
+.no-page h1,
+.first-brief h1 {
+  font: 800 37px / 1.1 var(--head);
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.first-brief button {
+  min-height: 48px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--brand);
+  color: var(--brand-ink);
+  font-weight: 700;
+}
+.loading p {
+  padding: 24px 20px;
+  color: var(--muted);
 }
 
 /* The brief beside the filing */
@@ -1098,6 +1218,10 @@ form.prices {
   margin-top: -36px;
   pointer-events: none;
 }
+/* After a steep fall, the line itself is above the point. */
+.point .under {
+  margin-top: 9px;
+}
 .point span {
   bottom: -30px;
   color: var(--muted);
@@ -1190,9 +1314,6 @@ form.prices {
   .top {
     gap: 14px;
   }
-  .tickers a {
-    padding: 0 8px;
-  }
   .brief {
     padding-right: 28px;
   }
@@ -1219,13 +1340,26 @@ form.prices {
     gap: 0 16px;
     padding: 4px 20px 0;
   }
-  .tickers {
+  .picker {
     order: 3;
-    width: calc(100% + 40px);
-    margin: 0 -20px;
-    padding: 0 12px;
-    overflow-x: auto;
-    scrollbar-width: none;
+    flex: 1 0 100%;
+    padding-bottom: 10px;
+  }
+  .options {
+    top: calc(100% - 4px);
+    /* Leaves room for the keyboard. */
+    max-height: 52dvh;
+  }
+  .best-effort {
+    padding: 10px 20px;
+    font-size: 14px;
+  }
+  .no-page {
+    padding: 32px 20px;
+  }
+  .no-page h1,
+  .first-brief h1 {
+    font-size: 28px;
   }
   .columns {
     grid-template-columns: minmax(0, 1fr);

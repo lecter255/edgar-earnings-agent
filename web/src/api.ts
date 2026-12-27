@@ -1,8 +1,14 @@
 import type { RunEvent } from "../../src/agent/loop.ts";
 import type { FilingView } from "../../src/app/filing.ts";
-import type { SavedBrief } from "../../src/app/saved.ts";
+import type { CompanyPage, SavedBrief } from "../../src/app/saved.ts";
 
-export const COMPANIES = [
+export interface Listed {
+  ticker: string;
+  name: string;
+}
+
+/** The companies whose filings are read with instructions checked by hand. */
+export const COMPANIES: Listed[] = [
   { ticker: "MSFT", name: "Microsoft" },
   { ticker: "GOOGL", name: "Alphabet" },
   { ticker: "AMZN", name: "Amazon" },
@@ -10,17 +16,32 @@ export const COMPANIES = [
   { ticker: "NVDA", name: "NVIDIA" },
   { ticker: "AMD", name: "AMD" },
   { ticker: "ANET", name: "Arista" },
-] as const;
-export type Ticker = (typeof COMPANIES)[number]["ticker"];
+  { ticker: "AAPL", name: "Apple" },
+  { ticker: "PLTR", name: "Palantir" },
+];
+export const checkedCompany = (ticker: string) => COMPANIES.find((company) => company.ticker === ticker);
 
-async function json<T>(url: string): Promise<T> {
-  const response = await fetch(url);
+/** Something the server says that a reader can use, such as why a company has no page. */
+export class Said extends Error {}
+
+async function json<T>(url: string, signal?: AbortSignal): Promise<T> {
+  const response = await fetch(url, signal ? { signal } : {});
   const isJson = response.headers.get("content-type")?.includes("json");
+  if (!response.ok && isJson) {
+    const { error } = (await response.json()) as { error?: string };
+    if (error) throw new Said(error);
+  }
   if (!response.ok || !isJson) throw new Error(`${url}: ${response.status}`);
   return (await response.json()) as T;
 }
 
-export const savedBrief = (ticker: Ticker) => json<SavedBrief>(`/briefs/${ticker}.json`);
+/** Companies on the SEC's list whose name or ticker fits, without the checked ones. */
+export const searchCompanies = (query: string, signal: AbortSignal) =>
+  json<Listed[]>(`/api/companies?q=${encodeURIComponent(query)}`, signal);
+/** The page of a company with no saved file. Only the ticker comes back when it's a checked one under another ticker. */
+export const companyPage = (ticker: string) =>
+  json<CompanyPage | { ticker: string }>(`/api/page?company=${encodeURIComponent(ticker)}`);
+export const savedBrief = (ticker: string) => json<SavedBrief>(`/briefs/${ticker}.json`);
 export const filingFor = (ticker: string, quarter: number) =>
   json<FilingView>(`/api/filing?company=${ticker}&quarter=${quarter}`);
 
@@ -37,7 +58,14 @@ export const marketToken = {
 
 /** Asks a live question and hands over each event as it arrives. */
 export async function ask(
-  request: { question: string; conversationId: string; company: Ticker; period: string; marketToken?: string },
+  request: {
+    question: string;
+    brief: boolean;
+    conversationId: string;
+    company: string;
+    period: string;
+    marketToken?: string;
+  },
   hear: (event: RunEvent) => void,
   signal: AbortSignal,
 ): Promise<void> {

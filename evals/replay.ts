@@ -4,6 +4,7 @@ import { gunzipSync, gzipSync } from "node:zlib";
 import type { SecClient } from "../src/sec/client.ts";
 import { liveSecClient, SecError } from "../src/sec/client.ts";
 import type { Company } from "../src/sec/companies.ts";
+import { openCompany } from "../src/sec/directory.ts";
 import { Edgar } from "../src/sec/edgar.ts";
 import { memoryStore } from "../src/sec/store.ts";
 import type { EdgarFor } from "../src/tools/tools.ts";
@@ -51,7 +52,7 @@ export function replayClient(live?: SecClient): SecClient {
 }
 
 /** One reader per company, each with its own store, as in production. */
-export function edgarPool(sec: SecClient): EdgarFor {
+export function edgarPool(sec: SecClient): (company: Company) => Edgar {
   const pool = new Map<string, Edgar>();
   return (company: Company) => {
     let edgar = pool.get(company.ticker);
@@ -62,3 +63,9 @@ export function edgarPool(sec: SecClient): EdgarFor {
     return edgar;
   };
 }
+
+/** Opens whichever company the agent names, as in production. */
+export const openerOf =
+  (sec: SecClient, edgarFor = edgarPool(sec)): EdgarFor =>
+  async (company) =>
+    edgarFor(await openCompany(company, sec));
