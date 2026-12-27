@@ -33,6 +33,16 @@ test("only the exact word opens the site to everyone", async () => {
     expect((await visit("/", { ...LOCKED, ...(SITE_PUBLIC === undefined ? {} : { SITE_PUBLIC }) })).served).toBe(false);
 });
 
+test("the usage page needs the key even when the site is open", async () => {
+  const open: LockEnv = { SITE_PUBLIC: "true", SITE_ACCESS_KEY: KEY };
+  const refused = await visit("/usage", open);
+  expect([refused.response.status, refused.served]).toEqual([401, false]);
+  expect(await refused.response.text()).toContain("for the person who runs the app");
+  expect((await visit("/usage", { SITE_PUBLIC: "true" })).response.status).toBe(503);
+  expect((await visit(`/usage?key=${KEY}`, open)).header("location")).toBe("/usage");
+  expect((await visit("/usage", open, { cookie: await cookie() })).served).toBe(true);
+});
+
 test("a private site without a key set lets nobody in", async () => {
   for (const SITE_ACCESS_KEY of ["", undefined]) {
     const env: LockEnv = { SITE_PUBLIC: "false", ...(SITE_ACCESS_KEY === undefined ? {} : { SITE_ACCESS_KEY }) };

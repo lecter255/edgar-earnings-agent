@@ -10,8 +10,8 @@ import { BRIEF, FOLLOW_UP, type Route } from "../agent/router.ts";
 import { mcpToolbox } from "../agent/tools.ts";
 import { checkTopic } from "../agent/topic.ts";
 import { briefQuestion, isWorthKeeping } from "../app/saved.ts";
-import { LIMITS } from "../config.ts";
-import type { Permission } from "./budget.ts";
+import { LIMITS, MODELS } from "../config.ts";
+import type { About, Permission } from "./budget.ts";
 import type { BriefClaim } from "./company-filings.ts";
 import type { Env } from "./env.ts";
 import { MARKET_TOKEN_HEADER, OWN_AGENT } from "./mcp-endpoint.ts";
@@ -33,8 +33,9 @@ const LOOK_AGAIN_MS = 3_000;
 interface Asked {
   question: string;
   visitor: string;
-  /** The company and quarter on the reader's page. */
+  /** The company and quarter on the reader's page, and the company's ticker. */
   reading?: string;
+  ticker?: string;
   /** Set instead of a question for the brief of a company's newest quarter. */
   briefOf?: { ticker: string; name: string };
   /** The reader's own Tiingo token, for share prices. Passed on, and never saved. */
@@ -51,6 +52,8 @@ const REFUSALS: Record<Extract<Permission, { ok: false }>["reason"], string> = {
 
 const OFF_TOPIC =
   "I can only help with this company’s results, its filings, and how it compares with others. Try asking why a number changed, or what a term on this page means.";
+
+const settingOf = ({ model, effort }: Route) => `${MODELS[model].name}, ${effort} effort`;
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -84,14 +87,15 @@ export class Conversation extends DurableObject<Env> {
     if (saved && saved.questions >= LIMITS.questionsPerConversation)
       return Response.json({ error: "This conversation is full. Start a new one." }, { status: 409 });
     const runId = crypto.randomUUID();
-    const refusal = await this.refusal(runId, asked.visitor);
+    const about: About = { company: asked.ticker ?? "", kind: "follow-up", model: settingOf(FOLLOW_UP) };
+    const refusal = await this.refusal(runId, asked.visitor, about);
     if (refusal) return refusal;
     const { question, reading, visitor } = asked;
     const topic = await checkTopic(this.env.ANTHROPIC_API_KEY, { question, reading, previous: saved?.lastQuestion });
     const budget = this.env.BUDGET.getByName("all");
-    await budget.spend(topic.costUsd, visitor);
+    await budget.spend(runId, topic.costUsd, visitor);
     if (!topic.related) {
-      await budget.finish(runId);
+      await budget.finish(runId, MODELS.haiku.name);
       return Response.json({ error: OFF_TOPIC, reason: "off topic" }, { status: 422 });
     }
 
@@ -143,7 +147,8 @@ export class Conversation extends DurableObject<Env> {
 
     const { period } = claim;
     const runId = crypto.randomUUID();
-    const refusal = await this.refusal(runId, asked.visitor);
+    const about: About = { company: ticker, kind: "brief", model: settingOf(BRIEF) };
+    const refusal = await this.refusal(runId, asked.visitor, about);
     if (refusal) {
       await company.releaseBrief(period, false);
       return refusal;
@@ -172,8 +177,8 @@ export class Conversation extends DurableObject<Env> {
   }
 
   /** A reply when the budget doesn't allow this run, and null when it does. */
-  private async refusal(runId: string, visitor: string): Promise<Response | null> {
-    const permission = await this.env.BUDGET.getByName("all").start(runId, visitor);
+  private async refusal(runId: string, visitor: string, about: About): Promise<Response | null> {
+    const permission = await this.env.BUDGET.getByName("all").start(runId, visitor, about);
     if (permission.ok) return null;
     return Response.json({ error: REFUSALS[permission.reason], reason: permission.reason }, { status: 429 });
   }
@@ -235,7 +240,7 @@ export class Conversation extends DurableObject<Env> {
         history,
         sources,
         emit,
-        spent: (usd) => budget.spend(usd, visitor),
+        spent: (usd) => budget.spend(runId, usd, visitor),
         ...(signal ? { signal } : {}),
       });
     } finally {

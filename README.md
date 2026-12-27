@@ -4,7 +4,7 @@
 
 An agent that reads a company's SEC filings and writes a one-page earnings brief. Every number links to the row of the filing it came from. Nine companies in the AI spending cycle have been checked by hand: Microsoft, Alphabet, Amazon, Meta, NVIDIA, AMD, Arista, Apple and Palantir. Any other company that files quarterly reports with the SEC works too, as a best effort.
 
-**The site: [earnings.derekxie.com](https://earnings.derekxie.com)**, in private preview for now. It opens with a key, and to everyone once `SITE_PUBLIC` in `wrangler.jsonc` is `"true"`. You can also [run it yourself](#run-it-yourself).
+**The site: [earnings.derekxie.com](https://earnings.derekxie.com)**, in private preview for now. It opens with a key, and to everyone once `SITE_PUBLIC` in `wrangler.jsonc` is `"true"`. You can also [run it yourself](#run-it-yourself). `/usage` shows the owner what live runs cost, and always needs the key.
 
 Derek Xie directed this project and made the product decisions. It was built with Claude Code.
 
@@ -24,7 +24,7 @@ flowchart LR
 1. **Tools.** An MCP server with four read-only tools: find filings, read an earnings release, get a metric over time, and read a section of a 10-K or 10-Q. A fifth reads share prices for people who bring their own token. The web app's agent and outside clients use the same server.
 2. **Parser.** Earnings releases are HTML tables made for people. The parser reads the figures, works out missing quarters from year-to-date totals, and computes changes, margins and free cash flow. The model never does arithmetic.
 3. **Any other company.** The nine have reading rules of their own. The rest share one general set, and code compares each whole-company figure with what the company itself tagged for the SEC. A figure that disagrees is replaced by the tagged one, one with nothing to compare is marked, and a missing one is shown as missing. The page says how many matched.
-4. **Agent loop.** Written directly on the Claude API, without a framework. The latest Claude Opus writes a brief at high effort, once for each company and quarter, and every later reader gets the same one. Follow-up questions go to Opus at low effort. Before that, the latest Claude Haiku turns away questions that have nothing to do with the company, for a small part of a cent. Runs have limits on tool rounds, time and cost.
+4. **Agent loop.** Written directly on the Claude API, without a framework. The latest Claude Opus writes a brief at high effort, once for each company and quarter, and every later reader gets the same one. Follow-up questions go to Opus at medium effort. Before that, the latest Claude Haiku turns away questions that have nothing to do with the company, for a small part of a cent. Runs have limits on tool rounds, time and cost.
 5. **Citations.** The model marks each figure with the ref the tool gave it. Code then checks every number in the answer against that source, and the page turns it into a link to the printed row.
 6. **Hosting.** Cloudflare Workers. The loop, the parser and the MCP server run in Durable Objects.
 
@@ -73,7 +73,7 @@ The round fixed what it was meant to fix. The overall score didn't move, because
 
 A full brief takes about 26 seconds and costs about $0.20.
 
-These scores are from before December 27, when follow-ups moved to Opus at low effort. Until then, lookups went to Claude Sonnet and analysis to Opus at high effort. The new setting was already tested on the same 28 questions and passed 79 of 84. With it, a lookup takes about 3 seconds and costs $0.02 to $0.05.
+These scores are from before December 27, when all follow-ups moved to Opus, first at low effort and then at medium. Until then, lookups went to Claude Sonnet and analysis to Opus at high effort. Low effort for everything passed 79 of 84 on the same 28 questions. Medium was only tried on 15 of them, once each, and passed all 15. A lookup takes about 4 seconds and costs about $0.05, and a question that needs explaining costs about $0.10.
 
 All of these questions are about the first seven companies. Apple, Palantir and the best-effort companies came later and haven't been through the evals. Their figures are tested against the SEC's data.
 

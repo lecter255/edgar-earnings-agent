@@ -22,4 +22,5 @@ An agent that writes earnings briefs from SEC filings, with every number linked 
 6. The SEC contact address and API keys never go in the repository, in logs or in a message to anyone but the SEC.
 7. Work that takes CPU runs in a Durable Object. A plain Worker gets 10 ms.
 8. The site is private unless `SITE_PUBLIC` in `wrangler.jsonc` is `"true"`. The key is the Actions secret `SITE_ACCESS_KEY`, and never goes in the repository or a log.
-9. Merging to main deploys, after CI passes on that commit.
+9. Before `SITE_PUBLIC` becomes `"true"`, look again at `FOLLOW_UP_EFFORT` in `src/config.ts`, and take "private preview" out of README.md and derekxie.com. `/usage` stays behind the key.
+10. Merging to main deploys, after CI passes on that commit.
