@@ -1,3 +1,4 @@
+import type { SavedCompany } from "./directory.ts";
 import { privatePage } from "./private-page.ts";
 
 /** What live runs have cost, for the owner. It never holds a question, an answer or anything about a visitor. */
@@ -74,7 +75,9 @@ th:first-child, td:first-child { padding-left: 0; text-align: left }
 thead th { border-top: 0; color: var(--muted); font-size: 14px; line-height: 1.3; font-weight: 600; vertical-align: bottom }
 tbody th { font-weight: 600 }
 small { display: block; color: var(--muted); font-size: 14px; font-weight: 400 }
-.note { font-size: 15px }`;
+.note { font-size: 15px }
+form button { min-height: 44px; padding: 0 16px; border: 1.5px solid var(--muted); border-radius: 12px; background: transparent; color: inherit; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer }
+form button:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px }`;
 
 function dayTable({ days, before, since }: Usage): string {
   const rows = days.map(
@@ -100,7 +103,18 @@ function runTable(runs: LoggedRun[]): string {
 <table><thead><tr><th scope="col">Run</th><th scope="col">Cost</th></tr></thead><tbody>${rows.join("")}</tbody></table>`;
 }
 
-export function usagePage(usage: Usage): Response {
+function briefTable(companies: SavedCompany[]): string {
+  if (companies.length === 0) return "";
+  const rows = companies.map(({ ticker, name, listed }) => {
+    const button = `<button aria-label="${listed ? "Hide" : "Show"} ${escapeHtml(name)}">${listed ? "Hide" : "Show"}</button>`;
+    return `<tr><td><b>${escapeHtml(name)}</b><small>${escapeHtml(ticker)}, ${listed ? "on the public list" : "hidden from the list"}</small></td><td><form method="post"><input type="hidden" name="ticker" value="${escapeHtml(ticker)}"><input type="hidden" name="listed" value="${!listed}">${button}</form></td></tr>`;
+  });
+  return `<h2 id="briefs">Saved briefs anyone can see</h2>
+<p class="note">Each brief written with the code joins the public company list. Hiding a company takes it off the list, but its page still opens for someone who types its name.</p>
+<table><tbody>${rows.join("")}</tbody></table>`;
+}
+
+export function usagePage(usage: Usage, companies: SavedCompany[]): Response {
   const { open, budget, total } = usage;
   const left = Math.max(0, budget.usd - budget.spent);
   const body = `<p class="name">Earnings Brief usage</p>
@@ -109,6 +123,7 @@ export function usagePage(usage: Usage): Response {
 <p>The budget is ${dollars(budget.usd)} until ${time(Date.parse(budget.ends))}. Live questions are ${open ? "open" : "closed"}. Since launch, ${plural(total.runs, "run")} cost ${dollars(total.usd)}.</p>
 <p class="note">This is the app’s own count, worked out from tokens and list prices. The amount you’re billed is in the <a href="https://platform.claude.com/">Anthropic Console</a>, which also has the evals. Each release asks one question as a test, and it’s counted here.</p>
 ${dayTable(usage)}
+${briefTable(companies)}
 ${runTable(usage.runs)}
 <p class="note" style="margin-top:28px">Times are Pacific. Questions and visitors aren’t recorded here.</p>
 <nav><a href="/">Open the app</a></nav>`;

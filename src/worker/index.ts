@@ -128,11 +128,20 @@ async function answer(request: Request, env: Env, hasCode: boolean): Promise<Res
           { headers: { "cache-control": "no-store" } },
         );
       case "GET /api/briefs":
-        return Response.json(await env.DIRECTORY.getByName("all").savedBriefs(), {
-          headers: { "cache-control": "no-store" },
-        });
+        return Response.json(
+          (await env.DIRECTORY.getByName("all").savedBriefs())
+            .filter((company) => company.listed)
+            .map(({ ticker, name }) => ({ ticker, name })),
+          { headers: { "cache-control": "no-store" } },
+        );
       case `GET ${USAGE_PATH}`:
-        return usagePage(await env.BUDGET.getByName("all").usage());
+        return usagePage(await env.BUDGET.getByName("all").usage(), await env.DIRECTORY.getByName("all").savedBriefs());
+      case `POST ${USAGE_PATH}`: {
+        const form = await request.formData();
+        const ticker = form.get("ticker");
+        if (isTicker(ticker)) await env.DIRECTORY.getByName("all").setListed(ticker, form.get("listed") === "true");
+        return new Response(null, { status: 303, headers: { location: `${USAGE_PATH}#briefs` } });
+      }
       case "GET /health":
         return new Response("ok");
     }

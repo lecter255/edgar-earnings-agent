@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.1, 2026-12-27
+
+1. The usage page can take a company off the public list of saved briefs, and put it back.
+
 ## 1.5.0, 2026-12-27
 
 1. The site is open. Every page, table, chart and saved brief is free to read, without a key.

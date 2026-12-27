@@ -128,13 +128,14 @@ export async function behindLock(
       { status: 401, headers: PRIVATE_HEADERS },
     );
   }
-  if (request.method === "POST" && url.pathname === USAGE_PATH) {
+  const hasCode = same(cookieIn(request) ?? "", expected) || (await matches(request.headers.get(ACCESS_HEADER)));
+  // With the code, the same address takes the usage page's own buttons.
+  if (request.method === "POST" && url.pathname === USAGE_PATH && !hasCode) {
     if (!(await matches(await typedCode(request)))) return refusal(url, 401, isPublic, true);
     const headers = { ...PRIVATE_HEADERS, location: USAGE_PATH, "set-cookie": cookie };
     return new Response(null, { status: 303, headers });
   }
 
-  const hasCode = same(cookieIn(request) ?? "", expected) || (await matches(request.headers.get(ACCESS_HEADER)));
   if (closed && !hasCode) return refusal(url, 401, isPublic);
   const response = await open(hasCode);
   if (isPublic) return response;

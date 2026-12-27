@@ -18,6 +18,8 @@ const FRESH_MS = 24 * 3_600_000;
 /** After a failed refresh, use the old list this long before trying again. */
 const RETRY_MS = 10 * 60_000;
 
+export type SavedCompany = Pick<Listing, "ticker" | "name"> & { listed: boolean };
+
 /** The SEC's list of companies and their tickers. There is one of these for the whole app, so the list is fetched once
  * a day and searched in memory. */
 export class Directory extends DurableObject<Env> {
@@ -27,7 +29,10 @@ export class Directory extends DurableObject<Env> {
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
-    ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS briefs (ticker TEXT PRIMARY KEY, name TEXT NOT NULL)");
+    ctx.storage.sql.exec(`
+      CREATE TABLE IF NOT EXISTS briefs (ticker TEXT PRIMARY KEY, name TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS unlisted (ticker TEXT PRIMARY KEY);
+    `);
   }
 
   /** Remembers that a company has a saved brief, so that the page can list it. */
@@ -36,10 +41,20 @@ export class Directory extends DurableObject<Env> {
   }
 
   /** The best-effort companies with a saved brief. The checked ones always have one, as a file. */
-  savedBriefs(): Pick<Listing, "ticker" | "name">[] {
+  savedBriefs(): SavedCompany[] {
     return this.ctx.storage.sql
-      .exec<{ ticker: string; name: string }>("SELECT ticker, name FROM briefs ORDER BY name COLLATE NOCASE")
-      .toArray();
+      .exec<{ ticker: string; name: string; listed: number }>(
+        `SELECT ticker, name, ticker NOT IN (SELECT ticker FROM unlisted) AS listed FROM briefs
+          ORDER BY name COLLATE NOCASE`,
+      )
+      .toArray()
+      .map((company) => ({ ...company, listed: company.listed === 1 }));
+  }
+
+  /** Takes a company off the public list, or puts it back. Its page still opens for whoever looks it up. */
+  setListed(ticker: string, listed: boolean): void {
+    if (listed) this.ctx.storage.sql.exec("DELETE FROM unlisted WHERE ticker = ?", ticker);
+    else this.ctx.storage.sql.exec("INSERT OR IGNORE INTO unlisted VALUES (?)", ticker);
   }
 
   private listings(): Promise<Listing[]> {
