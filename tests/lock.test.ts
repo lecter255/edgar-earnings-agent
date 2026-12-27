@@ -45,10 +45,14 @@ test.each(["/", "/ko", "/briefs/MSFT.json", "/api/page?company=KO", "/api/briefs
   },
 );
 
+test("the MCP server is open on the open site, because its caller pays for the model", async () => {
+  expect((await visit("/mcp", OPEN, {}, "POST")).served).toBe(true);
+  expect((await visit("/mcp", LOCKED, {}, "POST")).response.status).toBe(401);
+});
+
 test("what costs money needs the code on the open site", async () => {
   for (const [path, method] of [
     ["/api/runs", "POST"],
-    ["/mcp", "POST"],
     ["/usage", "GET"],
   ] as const) {
     const refused = await visit(path, OPEN, {}, method);

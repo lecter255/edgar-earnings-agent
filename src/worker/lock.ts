@@ -1,7 +1,7 @@
 /** Asks for the access code before anything that costs money or belongs to the owner.
  *
- * With SITE_PUBLIC set to exactly "true" (in wrangler.jsonc), pages, tables and saved briefs are open to everyone. Live
- * runs, the MCP server and the usage page need the code. With anything else, the whole site does.
+ * With SITE_PUBLIC set to exactly "true" (in wrangler.jsonc), pages, tables, saved briefs and the MCP server are open to
+ * everyone. Live runs and the usage page need the code. With anything else, the whole site does.
  *
  * The code is SITE_ACCESS_KEY. A reader types it once, or opens the site with ?key=<code>, and the browser gets a cookie
  * for 90 days. Programs send it in the `x-access-key` header. A new code signs everyone out. Without one set, what needs
@@ -23,7 +23,7 @@ export const NEEDS_CODE = "access code";
 
 /** What needs the code on a public site. Each of these either costs money or shows what was spent. */
 const needsCode = (request: Request, { pathname }: URL) =>
-  pathname === USAGE_PATH || pathname === "/mcp" || (pathname === "/api/runs" && request.method === "POST");
+  pathname === USAGE_PATH || (pathname === "/api/runs" && request.method === "POST");
 const COOKIE = "site_access";
 const MAX_AGE = 90 * 86_400;
 

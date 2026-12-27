@@ -73,6 +73,11 @@ jobs:
               jq -ce '{ticker, period: .filing.period, newer, brief: (.brief.result.citations | {matched, numbers}?)}'
           done
           curl -sS --fail "$SITE/api/briefs" | jq -e 'length > 0'
+      - name: Anyone can use the MCP server
+        run: |
+          grep -q '"SITE_PUBLIC": "true"' wrangler.jsonc || exit 0
+          curl -sS --fail "$SITE/mcp" -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' \
+            -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | jq -e '.result.tools | length == 4'
       - name: The usage page opens with the key, and never without it
         env:
           SITE_ACCESS_KEY: ${{ secrets.SITE_ACCESS_KEY }}
@@ -93,7 +98,6 @@ jobs:
           refused -X POST -H 'content-type: application/json' -d '{"question":"What was revenue?","company":"MSFT"}' "$SITE/api/runs"
           refused -X POST -H 'content-type: application/json' -d '{"brief":true,"company":"TSLA"}' "$SITE/api/runs"
           refused -X POST -H 'content-type: application/json' -d '{"code":"not-the-code"}' "$SITE/api/access"
-          refused -X POST -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' "$SITE/mcp"
           refused "$SITE/usage"
       - name: A private site stays closed without the key
         run: |
