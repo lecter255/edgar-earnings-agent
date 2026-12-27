@@ -4,6 +4,7 @@ import { COMPANIES } from "../sec/companies.ts";
 import { NoPage } from "../sec/directory.ts";
 import { resolve } from "./directory.ts";
 import type { Env } from "./env.ts";
+import { behindLock } from "./lock.ts";
 
 export { Budget } from "./budget.ts";
 export { CompanyFilings } from "./company-filings.ts";
@@ -102,37 +103,39 @@ async function companyData(url: URL, env: Env, kind: "filing" | "charts"): Promi
   });
 }
 
-export default {
-  async fetch(request, env): Promise<Response> {
-    const url = new URL(request.url);
-    const route = `${request.method} ${url.pathname}`;
-    try {
-      if (Number(request.headers.get("content-length")) > LIMITS.requestBytes) return failure(413, "That’s too long.");
-      if (url.pathname === "/mcp") return await env.MCP.getByName(await visitorId(request)).fetch(request);
-      switch (route) {
-        case "POST /api/runs":
-          return await startRun(request, env);
-        case "GET /api/filing":
-          return await companyData(url, env, "filing");
-        case "GET /api/charts":
-          return await companyData(url, env, "charts");
-        case "GET /api/page":
-          return await companyPage(url, env);
-        case "GET /api/companies":
-          return await search(url, env);
-        case "GET /api/status":
-          return Response.json({ live: await env.BUDGET.getByName("all").isOpen() });
-        case "GET /health":
-          return new Response("ok");
-      }
-      return url.pathname.startsWith("/api/") ? failure(404, "Not found.") : await env.ASSETS.fetch(request);
-    } catch (error) {
-      if (error instanceof NoPage) return failure(404, error.message);
-      // A class doesn't survive a call to a Durable Object, but its message does.
-      if (error instanceof SecError || /^SEC EDGAR|^Too many people/.test(String((error as Error)?.message)))
-        return failure(502, (error as Error).message);
-      console.error(route, error);
-      return failure(500, "Something went wrong on our side.");
+async function answer(request: Request, env: Env): Promise<Response> {
+  const url = new URL(request.url);
+  const route = `${request.method} ${url.pathname}`;
+  try {
+    if (Number(request.headers.get("content-length")) > LIMITS.requestBytes) return failure(413, "That’s too long.");
+    if (url.pathname === "/mcp") return await env.MCP.getByName(await visitorId(request)).fetch(request);
+    switch (route) {
+      case "POST /api/runs":
+        return await startRun(request, env);
+      case "GET /api/filing":
+        return await companyData(url, env, "filing");
+      case "GET /api/charts":
+        return await companyData(url, env, "charts");
+      case "GET /api/page":
+        return await companyPage(url, env);
+      case "GET /api/companies":
+        return await search(url, env);
+      case "GET /api/status":
+        return Response.json({ live: await env.BUDGET.getByName("all").isOpen() });
+      case "GET /health":
+        return new Response("ok");
     }
-  },
+    return url.pathname.startsWith("/api/") ? failure(404, "Not found.") : await env.ASSETS.fetch(request);
+  } catch (error) {
+    if (error instanceof NoPage) return failure(404, error.message);
+    // A class doesn't survive a call to a Durable Object, but its message does.
+    if (error instanceof SecError || /^SEC EDGAR|^Too many people/.test(String((error as Error)?.message)))
+      return failure(502, (error as Error).message);
+    console.error(route, error);
+    return failure(500, "Something went wrong on our side.");
+  }
+}
+
+export default {
+  fetch: (request, env) => behindLock(request, env, () => answer(request, env)),
 } satisfies ExportedHandler<Env>;

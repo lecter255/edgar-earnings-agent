@@ -34,26 +34,53 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
-      - run: pnpm exec wrangler deploy
-      - name: Set the Worker's secrets
+      - name: A private site needs a key
+        env:
+          SITE_ACCESS_KEY: ${{ secrets.SITE_ACCESS_KEY }}
+        run: |
+          grep -q '"SITE_PUBLIC": "true"' wrangler.jsonc || [ ${#SITE_ACCESS_KEY} -ge 16 ] ||
+            { echo "Add the secret SITE_ACCESS_KEY, with at least 16 characters, before making the site private."; exit 1; }
+      # With the secrets in the same step, the new version never runs without its key.
+      - name: Deploy with the Worker's secrets
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY_APP }}
           SEC_CONTACT_EMAIL: ${{ secrets.SEC_CONTACT_EMAIL }}
+          SITE_ACCESS_KEY: ${{ secrets.SITE_ACCESS_KEY }}
         run: |
-          jq -n '{ANTHROPIC_API_KEY: env.ANTHROPIC_API_KEY, SEC_CONTACT_EMAIL: env.SEC_CONTACT_EMAIL}' |
-            pnpm exec wrangler secret bulk
+          umask 077
+          jq -n '{ANTHROPIC_API_KEY: env.ANTHROPIC_API_KEY, SEC_CONTACT_EMAIL: env.SEC_CONTACT_EMAIL}
+            + (if env.SITE_ACCESS_KEY == "" then {} else {SITE_ACCESS_KEY: env.SITE_ACCESS_KEY} end)' > "$RUNNER_TEMP/secrets.json"
+          pnpm exec wrangler deploy --secrets-file "$RUNNER_TEMP/secrets.json"
       - name: The site answers and serves MCP
+        env:
+          SITE_ACCESS_KEY: ${{ secrets.SITE_ACCESS_KEY }}
         run: |
           # The previous version can keep answering for a few seconds after a deploy.
           works() {
             curl -sS --fail "$SITE/health" &&
-            curl -sS --fail "$SITE/mcp" \
+            curl -sS --fail "$SITE/mcp" -H "x-access-key: $SITE_ACCESS_KEY" \
               -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' \
               -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | jq -e '.result.tools | length == 4' &&
-            curl -sS --fail "$SITE/api/charts?company=MSFT" | jq -e '.growth.points | length >= 6'
+            curl -sS --fail "$SITE/api/charts?company=MSFT" -H "x-access-key: $SITE_ACCESS_KEY" | jq -e '.growth.points | length >= 6'
           }
           for attempt in 1 2 3 4 5 6 7 8; do works && exit 0; sleep 10; done
           exit 1
+      - name: A best-effort page opens, with its brief if one is kept
+        env:
+          SITE_ACCESS_KEY: ${{ secrets.SITE_ACCESS_KEY }}
+        run: |
+          curl -sS --fail "$SITE/api/page?company=COST" -H "x-access-key: $SITE_ACCESS_KEY" |
+            jq -e '{period: .filing.period, bestEffort: .filing.bestEffort, brief: (.brief.result.citations | {matched, numbers}?)}'
+      - name: A private site stays closed without the key
+        run: |
+          if grep -q '"SITE_PUBLIC": "true"' wrangler.jsonc; then exit 0; fi
+          for path in / /msft /briefs/MSFT.json /api/status /mcp; do
+            status=$(curl -s -o /dev/null -w '%{http_code}' "$SITE$path")
+            echo "$path $status"
+            [ "$status" = 401 ] || exit 1
+          done
       - name: A live question gets a cited answer
+        env:
+          SITE_ACCESS_KEY: ${{ secrets.SITE_ACCESS_KEY }}
         run: |
           pnpm ask "$SITE" "What was Azure's revenue last quarter, and how fast did it grow?"

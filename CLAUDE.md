@@ -21,4 +21,5 @@ An agent that writes earnings briefs from SEC filings, with every number linked 
 5. Don't look at failures in held-out eval cases while improving the agent.
 6. The SEC contact address and API keys never go in the repository, in logs or in a message to anyone but the SEC.
 7. Work that takes CPU runs in a Durable Object. A plain Worker gets 10 ms.
-8. Merging to main deploys, after CI passes on that commit.
+8. The site is private unless `SITE_PUBLIC` in `wrangler.jsonc` is `"true"`. The key is the Actions secret `SITE_ACCESS_KEY`, and never goes in the repository or a log.
+9. Merging to main deploys, after CI passes on that commit.

@@ -4,7 +4,7 @@
 
 An agent that reads a company's SEC filings and writes a one-page earnings brief. Every number links to the row of the filing it came from. Nine companies in the AI spending cycle have been checked by hand: Microsoft, Alphabet, Amazon, Meta, NVIDIA, AMD, Arista, Apple and Palantir. Any other company that files quarterly reports with the SEC works too, as a best effort.
 
-**Try it: [earnings.derekxie.com](https://earnings.derekxie.com)**
+**The site: [earnings.derekxie.com](https://earnings.derekxie.com)**, in private preview for now. It opens with a key, and to everyone once `SITE_PUBLIC` in `wrangler.jsonc` is `"true"`. You can also [run it yourself](#run-it-yourself).
 
 Derek Xie directed this project and made the product decisions. It was built with Claude Code.
 
@@ -32,7 +32,7 @@ flowchart LR
 
 ## Use the tools from your own MCP client
 
-The MCP server is open, with a limit of 30 requests a minute.
+The MCP server allows 30 requests a minute. During the private preview, also add `--header "x-access-key: YOUR_KEY"` to this command.
 
 ```sh
 claude mcp add --transport http earnings-brief https://earnings.derekxie.com/mcp
@@ -73,7 +73,7 @@ The round fixed what it was meant to fix. The overall score didn't move, because
 
 A full brief takes about 26 seconds and costs about $0.20.
 
-These scores are from before December 27, when follow-ups moved to Opus at low effort. Until then, lookups went to Claude Sonnet and analysis to Opus at high effort. The new setting was already tested on the same 28 questions and passed 79 of 84. With it, a lookup takes about 3 seconds and costs about $0.02.
+These scores are from before December 27, when follow-ups moved to Opus at low effort. Until then, lookups went to Claude Sonnet and analysis to Opus at high effort. The new setting was already tested on the same 28 questions and passed 79 of 84. With it, a lookup takes about 3 seconds and costs $0.02 to $0.05.
 
 All of these questions are about the first seven companies. Apple, Palantir and the best-effort companies came later and haven't been through the evals. Their figures are tested against the SEC's data.
 
